@@ -1,0 +1,4995 @@
+{
+"T16FW": {
+"text": "Assignment of Role to Release Code",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "FRGGR",
+"key": true,
+"elem": "FRGGR",
+"domain": "FRGGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Release group",
+"check": "T16FG"
+},
+{
+"name": "FRGCO",
+"key": true,
+"elem": "FRGCO",
+"domain": "FRGCO",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Release code",
+"check": "T16FC"
+},
+{
+"name": "WERKS",
+"key": true,
+"elem": "WERKS_D",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Plant",
+"check": "T001W"
+},
+{
+"name": "OTYPE",
+"key": false,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "T778O"
+},
+{
+"name": "OBJID",
+"key": false,
+"elem": "ACTORID",
+"domain": "HROBJID_12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Agent ID in Organizational Management",
+"check": ""
+}
+]
+},
+"T77S0": {
+"text": "System Table",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "GRPID",
+"key": true,
+"elem": "GRPID",
+"domain": "CHAR5",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Group Name",
+"check": ""
+},
+{
+"name": "SEMID",
+"key": true,
+"elem": "SEMID",
+"domain": "PSMID",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Semantic Abbreviation",
+"check": ""
+},
+{
+"name": "GSVAL",
+"key": false,
+"elem": "GSVAL",
+"domain": "CHAR10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Value of Semantic Abbreviation",
+"check": ""
+}
+]
+},
+"HRP1218": {
+"text": "DB Table for Infotype 1218",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PLVAR",
+"key": true,
+"elem": "PLVAR",
+"domain": "PLVAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Plan Version",
+"check": "T778P"
+},
+{
+"name": "OTYPE",
+"key": true,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "T778O"
+},
+{
+"name": "OBJID",
+"key": true,
+"elem": "HROBJID",
+"domain": "HROBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Object ID",
+"check": "PLOGI"
+},
+{
+"name": "SUBTY",
+"key": true,
+"elem": "SUBTYP",
+"domain": "SUBTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Subtype",
+"check": "T778U"
+},
+{
+"name": "ISTAT",
+"key": true,
+"elem": "ISTAT_D",
+"domain": "ISTAT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Planning Status",
+"check": "T778S"
+},
+{
+"name": "BEGDA",
+"key": true,
+"elem": "BEGDATUM",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDATUM",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "VARYF",
+"key": true,
+"elem": "VARYF",
+"domain": "CHAR10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Variation Field for File PLOG",
+"check": ""
+},
+{
+"name": "SEQNR",
+"key": true,
+"elem": "SEQNR",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Infotype Record With Same Key",
+"check": ""
+},
+{
+"name": "INFTY",
+"key": false,
+"elem": "INFOTYP",
+"domain": "INFOTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Infotype",
+"check": "T778T"
+},
+{
+"name": "OTJID",
+"key": false,
+"elem": "OTJID",
+"domain": "CHAR10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Concatenation of Object Type and Object ID",
+"check": ""
+},
+{
+"name": "AEDTM",
+"key": false,
+"elem": "AEDTM",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Changed on",
+"check": ""
+},
+{
+"name": "UNAME",
+"key": false,
+"elem": "USRNAME",
+"domain": "CHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "User Name",
+"check": ""
+},
+{
+"name": "REASN",
+"key": false,
+"elem": "REASN",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reason",
+"check": ""
+},
+{
+"name": "HISTO",
+"key": false,
+"elem": "HISTO",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Historical Record Flag",
+"check": ""
+},
+{
+"name": "ITXNR",
+"key": false,
+"elem": "ITXNR",
+"domain": "NUM08",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Text Module for Infotype",
+"check": ""
+},
+{
+"name": "EXT_OTYPE",
+"key": false,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "T778O"
+},
+{
+"name": "EXT_OBJID",
+"key": false,
+"elem": "OBJEKTID",
+"domain": "NUM08",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Object ID",
+"check": ""
+},
+{
+"name": "REL_PRIOX",
+"key": false,
+"elem": "PRIOX",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Priority",
+"check": ""
+},
+{
+"name": "TABNR",
+"key": false,
+"elem": "HRTABNR",
+"domain": "HRTABNR",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Reference Number to Table Part",
+"check": "HRITABNR"
+}
+]
+},
+"HRT1218": {
+"text": "Table Part Infotype 1214",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "TABNR",
+"key": true,
+"elem": "HRTABNR",
+"domain": "HRTABNR",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Reference Number to Table Part",
+"check": "HRITABNR"
+},
+{
+"name": "TABSEQNR",
+"key": true,
+"elem": "HRTABSEQNR",
+"domain": "NUM06",
+"type": "NUMC",
+"len": 6,
+"dec": 0,
+"text": "Sequence Number in Table Part of Table Infotype",
+"check": ""
+},
+{
+"name": "DATAFLOW",
+"key": false,
+"elem": "SWA_DAFLOW",
+"domain": "SWA_DAFLOW",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Workflow Binding: Binding Time",
+"check": ""
+},
+{
+"name": "ELEMENT",
+"key": false,
+"elem": "SWC_ELEM",
+"domain": "SWC_ELEM",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Element",
+"check": ""
+},
+{
+"name": "TAB_INDEX",
+"key": false,
+"elem": "SWC_INDEX",
+"domain": "SWC_INDEX",
+"type": "NUMC",
+"len": 6,
+"dec": 0,
+"text": "Index for table element",
+"check": ""
+},
+{
+"name": "REFTYPE",
+"key": false,
+"elem": "SWC_REFTYP",
+"domain": "SWC_REFTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Dictionary",
+"check": ""
+},
+{
+"name": "REFOBJTYPE",
+"key": false,
+"elem": "SWO_OBJTYP",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Object Type",
+"check": "TOJTB"
+},
+{
+"name": "REFSTRUCT",
+"key": false,
+"elem": "SWC_REFSTR",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Reference table",
+"check": "*"
+},
+{
+"name": "REFFIELD",
+"key": false,
+"elem": "SWC_REFFLD",
+"domain": "FDNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Reference field",
+"check": "*"
+},
+{
+"name": "ATTRTYPE",
+"key": false,
+"elem": "SWO_ATTYPE",
+"domain": "SWO_ATTYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Attribute type",
+"check": ""
+},
+{
+"name": "ELEMLENGTH",
+"key": false,
+"elem": "SWC_LENGTH",
+"domain": "SWC_LENGTH",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Length of the field in bytes",
+"check": ""
+},
+{
+"name": "TYPE",
+"key": false,
+"elem": "SWC_TYPE",
+"domain": "INTTYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ABAP Type of Element",
+"check": ""
+},
+{
+"name": "FLENG",
+"key": false,
+"elem": "SWC_LENGTH",
+"domain": "SWC_LENGTH",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Length of the field in bytes",
+"check": ""
+},
+{
+"name": "EXPR_LOW",
+"key": false,
+"elem": "RO_EXPR",
+"domain": "CHAR120",
+"type": "CHAR",
+"len": 120,
+"dec": 0,
+"text": "Expression in a Responsibility",
+"check": ""
+},
+{
+"name": "EXPR_HIGH",
+"key": false,
+"elem": "RO_EXPR",
+"domain": "CHAR120",
+"type": "CHAR",
+"len": 120,
+"dec": 0,
+"text": "Expression in a Responsibility",
+"check": ""
+}
+]
+},
+"TMDIR": {
+"text": "Table for administering methods in a class",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "CLASSNAME",
+"key": true,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+},
+{
+"name": "METHODINDX",
+"key": true,
+"elem": "SEOMTDINDX",
+"domain": "SEOMTDINDX",
+"type": "NUMC",
+"len": 5,
+"dec": 0,
+"text": "Index for method include",
+"check": ""
+},
+{
+"name": "METHODNAME",
+"key": false,
+"elem": "SEOCPDNAME",
+"domain": "CHAR61",
+"type": "CHAR",
+"len": 61,
+"dec": 0,
+"text": "Full Component Name",
+"check": ""
+},
+{
+"name": "FLAGS",
+"key": false,
+"elem": "",
+"domain": "",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "",
+"check": ""
+}
+]
+},
+"CREP": {
+"text": "KPRO CMS: Content Repositories",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "CREP_ID",
+"key": true,
+"elem": "SCMS_CREP",
+"domain": "SCMS_CREP",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Storage Repository for Physical Objects",
+"check": ""
+},
+{
+"name": "CREP_TYPE",
+"key": false,
+"elem": "SCMS_CRTYP",
+"domain": "SCMS_CRTYP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Repository Type (R/3 Database, HTTP Content Server)",
+"check": ""
+},
+{
+"name": "CREP_STYPE",
+"key": false,
+"elem": "SCMS_CRSTP",
+"domain": "SCMS_CRSTP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Repository Sub-Type",
+"check": ""
+},
+{
+"name": "CREA_USER",
+"key": false,
+"elem": "SDOK_CRUSR",
+"domain": "USERNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Created by",
+"check": ""
+},
+{
+"name": "CREA_TIME",
+"key": false,
+"elem": "SDOK_CRTST",
+"domain": "SDOK_TSTMP",
+"type": "NUMC",
+"len": 14,
+"dec": 0,
+"text": "Creation time (UTC)",
+"check": ""
+},
+{
+"name": "CHNG_USER",
+"key": false,
+"elem": "SDOK_CHUSR",
+"domain": "USERNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last changed by",
+"check": ""
+},
+{
+"name": "CHNG_TIME",
+"key": false,
+"elem": "SDOK_CHTST",
+"domain": "SDOK_TSTMP",
+"type": "NUMC",
+"len": 14,
+"dec": 0,
+"text": "Time of change (UTC)",
+"check": ""
+}
+]
+},
+"CREP_HTTP": {
+"text": "KPRO CMS: Content Repositories (HTTP",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "CREP_ID",
+"key": true,
+"elem": "SCMS_CREP",
+"domain": "SCMS_CREP",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Storage Repository for Physical Objects",
+"check": "*"
+},
+{
+"name": "VERSION",
+"key": false,
+"elem": "SCMS_CRVHT",
+"domain": "SCMS_CRVHT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "CMS interface version (http)",
+"check": ""
+},
+{
+"name": "FE_PROT",
+"key": false,
+"elem": "SAEPROTOKO",
+"domain": "SADC8_PROT",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "SAP ArchiveLink: Storage connection protocol",
+"check": ""
+},
+{
+"name": "ARCHIVPATH",
+"key": false,
+"elem": "SAEARCPATH",
+"domain": "SADCK70",
+"type": "CHAR",
+"len": 70,
+"dec": 0,
+"text": "SAP ArchiveLink: Standard archive path",
+"check": ""
+},
+{
+"name": "BASICPATH",
+"key": false,
+"elem": "SAEBASPATH",
+"domain": "SADCK70",
+"type": "CHAR",
+"len": 70,
+"dec": 0,
+"text": "SAP ArchiveLink: Basic path for storage server on R/3 server",
+"check": ""
+},
+{
+"name": "SPOOL_DEV",
+"key": false,
+"elem": "RSPOPNAME",
+"domain": "RSPOPNAME",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Spool: Output device",
+"check": "*"
+},
+{
+"name": "HTTP_SERV",
+"key": false,
+"elem": "SCMS_COSSV",
+"domain": "PHOST",
+"type": "CHAR",
+"len": 64,
+"dec": 0,
+"text": "Host name of HTTP server",
+"check": ""
+},
+{
+"name": "HTTP_PORT",
+"key": false,
+"elem": "SCMS_COSPO",
+"domain": "SCMS_PORT",
+"type": "NUMC",
+"len": 5,
+"dec": 0,
+"text": "Content Server Port",
+"check": ""
+},
+{
+"name": "HTTP_SPORT",
+"key": false,
+"elem": "SCMS_COSPS",
+"domain": "SCMS_PORT",
+"type": "NUMC",
+"len": 5,
+"dec": 0,
+"text": "SSL port of Content Server",
+"check": ""
+},
+{
+"name": "HTTP_SCRPT",
+"key": false,
+"elem": "SCMS_COSC",
+"domain": "SADSCRIPT",
+"type": "CHAR",
+"len": 70,
+"dec": 0,
+"text": "Content Server HTTP Script",
+"check": ""
+},
+{
+"name": "HTTP_NOSIG",
+"key": false,
+"elem": "SCMS_NSIHT",
+"domain": "SCMS_NSIHT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "No signature",
+"check": ""
+},
+{
+"name": "HTTP_FE",
+"key": false,
+"elem": "SCMS_FHTSA",
+"domain": "SCMS_HTTPS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Availability of HTTPs on frontend",
+"check": ""
+},
+{
+"name": "HTTP_BE",
+"key": false,
+"elem": "SCMS_BHTSA",
+"domain": "SCMS_HTTPS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Availability of HTTPS on backend",
+"check": ""
+}
+]
+},
+"CREPDESCR": {
+"text": "KPRO CMS: Descriptions of Content Repositories",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "CREP_ID",
+"key": true,
+"elem": "SCMS_CREP",
+"domain": "SCMS_CREP",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Storage Repository for Physical Objects",
+"check": "CREP"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "DESCRIPT",
+"key": false,
+"elem": "SCMS_CRDES",
+"domain": "TEXT50",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Short description",
+"check": ""
+}
+]
+},
+"DRAO": {
+"text": "Originals for documents",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DOKAR",
+"key": true,
+"elem": "DOKAR",
+"domain": "DOKAR",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Document Type",
+"check": "TDWA"
+},
+{
+"name": "DOKNR",
+"key": true,
+"elem": "DOKNR",
+"domain": "DOKNR",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Document number",
+"check": "DRAW"
+},
+{
+"name": "DOKVR",
+"key": true,
+"elem": "DOKVR",
+"domain": "DOKVR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Document version",
+"check": ""
+},
+{
+"name": "DOKTL",
+"key": true,
+"elem": "DOKTL_D",
+"domain": "DOKTL",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Document part",
+"check": ""
+},
+{
+"name": "APPNR",
+"key": true,
+"elem": "APPNR",
+"domain": "APPNR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Application number 1 or 2",
+"check": ""
+},
+{
+"name": "ZAEHL",
+"key": true,
+"elem": "OBZAE",
+"domain": "NUM4",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Counter key",
+"check": ""
+},
+{
+"name": "ORLN",
+"key": false,
+"elem": "ORLN",
+"domain": "NUM12",
+"type": "NUMC",
+"len": 12,
+"dec": 0,
+"text": "File length of original",
+"check": ""
+},
+{
+"name": "ORBKL",
+"key": false,
+"elem": "ORBKL",
+"domain": "SYBIN2",
+"type": "INT2",
+"len": 5,
+"dec": 0,
+"text": "Block length for original",
+"check": ""
+},
+{
+"name": "ORBLK",
+"key": false,
+"elem": "ORBLK",
+"domain": "ORBLK",
+"type": "LRAW",
+"len": 2550,
+"dec": 0,
+"text": "Data block for original data",
+"check": ""
+}
+]
+},
+"SWELTS": {
+"text": "UTC Data for Event Log",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "EVENT_ID",
+"key": true,
+"elem": "SWE_EVTID",
+"domain": "SWE_EVTID",
+"type": "NUMC",
+"len": 20,
+"dec": 0,
+"text": "ID of an event instance",
+"check": "SWELOG"
+},
+{
+"name": "UTC",
+"key": false,
+"elem": "TIMESTAMP",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+}
+]
+},
+"SWFREVTLOG": {
+"text": "Event Log",
+"category": "TRANSP",
+"delivery": "L",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "LOGGUID",
+"key": true,
+"elem": "GUID_16",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "GUID in 'RAW' format",
+"check": ""
+},
+{
+"name": "EVENT_ID",
+"key": false,
+"elem": "SWE_EVTID",
+"domain": "SWE_EVTID",
+"type": "NUMC",
+"len": 20,
+"dec": 0,
+"text": "ID of an event instance",
+"check": ""
+},
+{
+"name": "OBJCATEG",
+"key": false,
+"elem": "SWFECLSTYP",
+"domain": "SWFECLSTYP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type Category",
+"check": ""
+},
+{
+"name": "OBJTYPE",
+"key": false,
+"elem": "SIBFTYPEID",
+"domain": "SIBFTYPEID",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Type of Objects in Persistent Object References",
+"check": ""
+},
+{
+"name": "EVENT",
+"key": false,
+"elem": "SWO_EVENT",
+"domain": "SWC_ELEM",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Event",
+"check": ""
+},
+{
+"name": "OBJKEY",
+"key": false,
+"elem": "SIBFBORIID",
+"domain": "SIBFBORIID",
+"type": "CHAR",
+"len": 70,
+"dec": 0,
+"text": "Instance Ident. in BOR Compat. Persistent Object References",
+"check": ""
+},
+{
+"name": "RECTYPE",
+"key": false,
+"elem": "SWFERECTYP",
+"domain": "SWFERECTYP",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Name of Receiver Type",
+"check": ""
+},
+{
+"name": "RECCATEG",
+"key": false,
+"elem": "SIBFCATID",
+"domain": "SIBFCATID",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Category of Objects in Persistent Object References",
+"check": ""
+},
+{
+"name": "RECTYPEID",
+"key": false,
+"elem": "SIBFTYPEID",
+"domain": "SIBFTYPEID",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Type of Objects in Persistent Object References",
+"check": ""
+},
+{
+"name": "RECKEY",
+"key": false,
+"elem": "SIBFBORIID",
+"domain": "SIBFBORIID",
+"type": "CHAR",
+"len": 70,
+"dec": 0,
+"text": "Instance Ident. in BOR Compat. Persistent Object References",
+"check": ""
+},
+{
+"name": "ERROR",
+"key": false,
+"elem": "SWE_ERROR",
+"domain": "SWE_ERROR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Event Trace: Error Number",
+"check": ""
+},
+{
+"name": "RECMODE",
+"key": false,
+"elem": "SWFERECMOD",
+"domain": "SWFERECMOD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for Event Handler",
+"check": ""
+},
+{
+"name": "RECCLASS",
+"key": false,
+"elem": "SWFERECCLS",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Class Name of Handler",
+"check": ""
+},
+{
+"name": "RECINTERF",
+"key": false,
+"elem": "SWFERECITF",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Interface Name of Handler",
+"check": ""
+},
+{
+"name": "RECMETH",
+"key": false,
+"elem": "SWFERECMET",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of Handler Method",
+"check": ""
+},
+{
+"name": "RECMETYP",
+"key": false,
+"elem": "SWFEMETTYP",
+"domain": "SWFEMETTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Method Type",
+"check": ""
+},
+{
+"name": "RECFB",
+"key": false,
+"elem": "SWE_RECFB",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of Receiver Function Module",
+"check": "*"
+},
+{
+"name": "RFCDEST",
+"key": false,
+"elem": "RFCDEST",
+"domain": "RFCDEST",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Logical Destination (Specified in Function Call)",
+"check": "*"
+},
+{
+"name": "CHECKFB",
+"key": false,
+"elem": "SWE_CHKFB",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of Check Function Module",
+"check": "*"
+},
+{
+"name": "RECGETFB",
+"key": false,
+"elem": "SWE_RECTFB",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of Receiver Type Function Module",
+"check": "*"
+},
+{
+"name": "OTYPE",
+"key": false,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "*"
+},
+{
+"name": "OBJID",
+"key": false,
+"elem": "ACTORID",
+"domain": "HROBJID_12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Agent ID in Organizational Management",
+"check": ""
+},
+{
+"name": "CREA_STMP",
+"key": false,
+"elem": "TZNTSTMPS",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+},
+{
+"name": "USERNAME",
+"key": false,
+"elem": "SYUNAME",
+"domain": "SYCHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "User Name",
+"check": ""
+},
+{
+"name": "TIMESTAMP",
+"key": false,
+"elem": "TZNTSTMPL",
+"domain": "TZNTSTMPL",
+"type": "DEC",
+"len": 21,
+"dec": 7,
+"text": "UTC time stamp in long form (YYYYMMDDhhmmss,mmmuuun)",
+"check": ""
+},
+{
+"name": "PROGNAME",
+"key": false,
+"elem": "SYREPID",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "ABAP Program: Current Main Program",
+"check": "*"
+},
+{
+"name": "TRFC_ID",
+"key": false,
+"elem": "SWE_TRFCID",
+"domain": "SWE_TRFCID",
+"type": "CHAR",
+"len": 24,
+"dec": 0,
+"text": "TRFC_ID of triggered receiver function module",
+"check": ""
+},
+{
+"name": "MSGID",
+"key": false,
+"elem": "SYMSGID",
+"domain": "ARBGB",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Message Class",
+"check": "*"
+},
+{
+"name": "MSGNO",
+"key": false,
+"elem": "SYMSGNO",
+"domain": "SYMSGNO",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Message Number",
+"check": ""
+},
+{
+"name": "MSGV1",
+"key": false,
+"elem": "SYMSGV",
+"domain": "SYCHAR50",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Message Variable",
+"check": ""
+},
+{
+"name": "MSGV2",
+"key": false,
+"elem": "SYMSGV",
+"domain": "SYCHAR50",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Message Variable",
+"check": ""
+},
+{
+"name": "MSGV3",
+"key": false,
+"elem": "SYMSGV",
+"domain": "SYCHAR50",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Message Variable",
+"check": ""
+},
+{
+"name": "MSGV4",
+"key": false,
+"elem": "SYMSGV",
+"domain": "SYCHAR50",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Message Variable",
+"check": ""
+}
+]
+},
+"DBTABLOG": {
+"text": "Log Records of Table Changes",
+"category": "TRANSP",
+"delivery": "L",
+"fields": [
+{
+"name": "LOGDATE",
+"key": true,
+"elem": "SYDATS",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "(8-character) Date for SYST",
+"check": ""
+},
+{
+"name": "LOGTIME",
+"key": true,
+"elem": "SYTIME",
+"domain": "SYTIME",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "TIME Data Element for SYST",
+"check": ""
+},
+{
+"name": "LOGID",
+"key": true,
+"elem": "LOGID",
+"domain": "CHAR18",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Unique identification of an entry in DBTABLOG",
+"check": ""
+},
+{
+"name": "TABNAME",
+"key": false,
+"elem": "TABNAME",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Table Name",
+"check": "*"
+},
+{
+"name": "LOGKEY",
+"key": false,
+"elem": "LOGKEY",
+"domain": "CHAR250",
+"type": "CHAR",
+"len": 250,
+"dec": 0,
+"text": "Variable key part of table",
+"check": ""
+},
+{
+"name": "HOSTNAME",
+"key": false,
+"elem": "MSHOST",
+"domain": "MSHOST",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Host Name",
+"check": ""
+},
+{
+"name": "USERNAME",
+"key": false,
+"elem": "XUBNAME",
+"domain": "XUBNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "User Name in User Master Record",
+"check": "*"
+},
+{
+"name": "TCODE",
+"key": false,
+"elem": "TCODE",
+"domain": "TCODE",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Transaction Code",
+"check": "*"
+},
+{
+"name": "PROGNAME",
+"key": false,
+"elem": "PROGRAMM",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "ABAP Program Name",
+"check": "*"
+},
+{
+"name": "OPTYPE",
+"key": false,
+"elem": "OPTYPE",
+"domain": "OPTYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Operation type of SQL statement",
+"check": ""
+},
+{
+"name": "VERSNO",
+"key": false,
+"elem": "CHAR2",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Version Number Component",
+"check": ""
+},
+{
+"name": "LANGUAGE",
+"key": false,
+"elem": "SYLANGU",
+"domain": "SYLANGU",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": ""
+},
+{
+"name": "DATALN",
+"key": false,
+"elem": "DATALN",
+"domain": "DATALN",
+"type": "INT2",
+"len": 5,
+"dec": 0,
+"text": "Actual length of vardata",
+"check": ""
+},
+{
+"name": "LOGDATA",
+"key": false,
+"elem": "LOGDATA",
+"domain": "LOGDATA",
+"type": "LRAW",
+"len": 16000,
+"dec": 0,
+"text": "Modified Data Record",
+"check": ""
+}
+]
+},
+"TPLOG": {
+"text": "Logging of tp Calls",
+"category": "TRANSP",
+"delivery": "L",
+"fields": [
+{
+"name": "HOST",
+"key": true,
+"elem": "SYHOST",
+"domain": "HOST_ID",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Application Server",
+"check": ""
+},
+{
+"name": "PID",
+"key": true,
+"elem": "WPPID",
+"domain": "WPPID",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Process Identification",
+"check": ""
+},
+{
+"name": "USERNAME",
+"key": true,
+"elem": "SYUNAME",
+"domain": "SYCHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "User Name",
+"check": ""
+},
+{
+"name": "SYDATE",
+"key": true,
+"elem": "SYDATUM",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "System Date",
+"check": ""
+},
+{
+"name": "SYTIME",
+"key": true,
+"elem": "SYTIME",
+"domain": "SYTIME",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "TIME Data Element for SYST",
+"check": ""
+},
+{
+"name": "COUNTER",
+"key": true,
+"elem": "COUNTER",
+"domain": "COUNTER",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Counter",
+"check": ""
+},
+{
+"name": "CLIENT",
+"key": false,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "CMDSTRING",
+"key": false,
+"elem": "TEXT80",
+"domain": "TEXT80UEB",
+"type": "CHAR",
+"len": 80,
+"dec": 0,
+"text": "Text (80 Characters)",
+"check": ""
+},
+{
+"name": "RETCODE",
+"key": false,
+"elem": "TRRETCODE",
+"domain": "TRRETCODE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Return code",
+"check": ""
+},
+{
+"name": "CMDSTRNG2",
+"key": false,
+"elem": "",
+"domain": "",
+"type": "CHAR",
+"len": 175,
+"dec": 0,
+"text": "",
+"check": ""
+}
+]
+},
+"NRIV_LOKAL": {
+"text": "Local NRIV for multiprocessor machines",
+"category": "TRANSP",
+"delivery": "L",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "INSTANZ",
+"key": true,
+"elem": "NRINSTANZ",
+"domain": "CHAR20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Instance name (Number ranges in distributed systems)",
+"check": ""
+},
+{
+"name": "OBJECT",
+"key": true,
+"elem": "NROBJ",
+"domain": "NROBJ",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Name of number range object",
+"check": "TNRO"
+},
+{
+"name": "SUBOBJECT",
+"key": true,
+"elem": "NRSOBJ",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Number range object subobject value",
+"check": ""
+},
+{
+"name": "NRRANGENR",
+"key": true,
+"elem": "NRNR",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number range number",
+"check": ""
+},
+{
+"name": "TOYEAR",
+"key": true,
+"elem": "NRYEAR",
+"domain": "GJAHR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "To fiscal year",
+"check": ""
+},
+{
+"name": "FROMNR",
+"key": false,
+"elem": "NRFROM",
+"domain": "CHAR20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "From number",
+"check": ""
+},
+{
+"name": "TONUMBER",
+"key": false,
+"elem": "NRTO",
+"domain": "CHAR20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "To number",
+"check": ""
+},
+{
+"name": "NRLEVEL",
+"key": false,
+"elem": "NRLEVEL",
+"domain": "NUMC20",
+"type": "NUMC",
+"len": 20,
+"dec": 0,
+"text": "Number range status",
+"check": ""
+},
+{
+"name": "EXTERNIND",
+"key": false,
+"elem": "NRIND",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Internal (' ') or external ('X') number range flag",
+"check": ""
+},
+{
+"name": "G_FROMNR",
+"key": false,
+"elem": "NRFROM",
+"domain": "CHAR20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "From number",
+"check": ""
+},
+{
+"name": "G_TONR",
+"key": false,
+"elem": "NRTO",
+"domain": "CHAR20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "To number",
+"check": ""
+}
+]
+},
+"AGR_1250": {
+"text": "Authorization data for the activity group",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "SYMANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client ID",
+"check": "T000"
+},
+{
+"name": "AGR_NAME",
+"key": true,
+"elem": "AGR_NAME",
+"domain": "AGR_NAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Role Name",
+"check": "AGR_DEFINE"
+},
+{
+"name": "COUNTER",
+"key": true,
+"elem": "MENU_NUM_6",
+"domain": "NUM06",
+"type": "NUMC",
+"len": 6,
+"dec": 0,
+"text": "Menu ID for BIW",
+"check": ""
+},
+{
+"name": "OBJECT",
+"key": false,
+"elem": "XUOBJECT",
+"domain": "XUOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Authorization Object",
+"check": "TOBJ"
+},
+{
+"name": "AUTH",
+"key": false,
+"elem": "XUAUTH",
+"domain": "XUAUTH",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Authorization name in user master maintenance",
+"check": "USR12"
+},
+{
+"name": "VARIANT",
+"key": false,
+"elem": "TPR_VARI",
+"domain": "TPR_VARI",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Variants for Profile Generator",
+"check": ""
+},
+{
+"name": "MODIFIED",
+"key": false,
+"elem": "TPR_ST_MOD",
+"domain": "TPR_ST_MOD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Object status",
+"check": ""
+},
+{
+"name": "DELETED",
+"key": false,
+"elem": "TPR_ST_DEL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ID whether object is deleted",
+"check": ""
+},
+{
+"name": "COPIED",
+"key": false,
+"elem": "TPR_ST_COP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ID whether object is copied",
+"check": ""
+},
+{
+"name": "NEU",
+"key": false,
+"elem": "TPR_ST_NEW",
+"domain": "TPR_ST_NEW",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ID whether object is new",
+"check": ""
+},
+{
+"name": "NODE",
+"key": false,
+"elem": "SEU_ID",
+"domain": "SEU_ID",
+"type": "NUMC",
+"len": 6,
+"dec": 0,
+"text": "Internal: Node ID",
+"check": ""
+},
+{
+"name": "ATEXT",
+"key": false,
+"elem": "XUTEXT",
+"domain": "XUTEXT",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Texts in user master/authorizations",
+"check": ""
+}
+]
+},
+"USVART": {
+"text": "Possible authorization fields as variables",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "LANGU",
+"key": true,
+"elem": "XULANGU",
+"domain": "LANG",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Logon Language",
+"check": ""
+},
+{
+"name": "VARBL",
+"key": true,
+"elem": "XUVARIABLE",
+"domain": "XUVALUE",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Variable Name",
+"check": "USVAR"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "XUTEXT",
+"domain": "XUTEXT",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Texts in user master/authorizations",
+"check": ""
+}
+]
+},
+"SEOCOMPODF": {
+"text": "Definition class/interface component",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "CLSNAME",
+"key": true,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": "SEOCLASS"
+},
+{
+"name": "CMPNAME",
+"key": true,
+"elem": "SEOCMPNAME",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Component name",
+"check": "SEOCOMPO"
+},
+{
+"name": "VERSION",
+"key": true,
+"elem": "SEOVERSION",
+"domain": "SEOVERSION",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Version indicator (active/inactive)",
+"check": ""
+},
+{
+"name": "ALIAS",
+"key": false,
+"elem": "SEOALIAS",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator alias component",
+"check": ""
+},
+{
+"name": "REDEFIN",
+"key": false,
+"elem": "SEOREDEFIN",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator redefined",
+"check": ""
+},
+{
+"name": "EXPOSURE",
+"key": false,
+"elem": "SEOEXPOSE",
+"domain": "SEOEXPOSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Visibility of a class or component",
+"check": ""
+},
+{
+"name": "STATE",
+"key": false,
+"elem": "SEOSTATE",
+"domain": "SEOSTATE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Status of a class or component",
+"check": ""
+},
+{
+"name": "EDITORDER",
+"key": false,
+"elem": "SEOORDER",
+"domain": "",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Editing sequence",
+"check": ""
+},
+{
+"name": "LOCKED",
+"key": false,
+"elem": "SEOLOCKED",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator is locked and cannot be changed",
+"check": ""
+},
+{
+"name": "DISPID",
+"key": false,
+"elem": "INT4",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Natural number",
+"check": ""
+},
+{
+"name": "R3RELEASE",
+"key": false,
+"elem": "SAPRELEASE",
+"domain": "CHAR10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "SAP Release",
+"check": ""
+},
+{
+"name": "AUTHOR",
+"key": false,
+"elem": "CNAM",
+"domain": "SYCHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Author",
+"check": ""
+},
+{
+"name": "CREATEDON",
+"key": false,
+"elem": "RDIR_CDATE",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Created on",
+"check": ""
+},
+{
+"name": "CHANGEDBY",
+"key": false,
+"elem": "UNAM",
+"domain": "SYCHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last changed by",
+"check": ""
+},
+{
+"name": "CHANGEDON",
+"key": false,
+"elem": "RDIR_UDATE",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Changed On",
+"check": ""
+},
+{
+"name": "MTDDECLTYP",
+"key": false,
+"elem": "SEOMTDDECL",
+"domain": "SEOMTDDECL",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Method declaration level",
+"check": ""
+},
+{
+"name": "MTDABSTRCT",
+"key": false,
+"elem": "SEOABSTRCT",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag for abstract class or method",
+"check": ""
+},
+{
+"name": "MTDFINAL",
+"key": false,
+"elem": "SEOFINAL",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag for final class/method",
+"check": ""
+},
+{
+"name": "DSRNOTEOM",
+"key": false,
+"elem": "SEONOTEOM",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Not-at-End-of-Mode Flag (only for destructors)",
+"check": ""
+},
+{
+"name": "EDTX",
+"key": false,
+"elem": "EDTX",
+"domain": "RDIR_FUNC",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Editor lock flag",
+"check": ""
+},
+{
+"name": "MTDNEWEXC",
+"key": false,
+"elem": "SEONEWEXC",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Method adapted to new exceptions",
+"check": ""
+},
+{
+"name": "MTDREPLACE",
+"key": false,
+"elem": "SEOMTDREPL",
+"domain": "SEOMTDREPL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Replacement of Core Class Method",
+"check": ""
+},
+{
+"name": "MTDOPTNL",
+"key": false,
+"elem": "SEOMTDOPTNL",
+"domain": "SEOMTDOPTNL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Defines runtime behavior of not implemented interface method",
+"check": ""
+},
+{
+"name": "ATTDECLTYP",
+"key": false,
+"elem": "SEOATTDECL",
+"domain": "SEOATTDECL",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Attribute declaration level",
+"check": ""
+},
+{
+"name": "ATTDYNAMIC",
+"key": false,
+"elem": "SEODYNAMIC",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator virtual attribute",
+"check": ""
+},
+{
+"name": "ATTGETMTD",
+"key": false,
+"elem": "SEOCMPNAME",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Component name",
+"check": ""
+},
+{
+"name": "ATTSETMTD",
+"key": false,
+"elem": "SEOCMPNAME",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Component name",
+"check": ""
+},
+{
+"name": "ATTRDONLY",
+"key": false,
+"elem": "SEORDONLY",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Only readable attribute indicator",
+"check": ""
+},
+{
+"name": "ATTVALUE",
+"key": false,
+"elem": "SEOVALUE",
+"domain": "TEXT132",
+"type": "CHAR",
+"len": 132,
+"dec": 0,
+"text": "Initial value",
+"check": ""
+},
+{
+"name": "ATTPERSIST",
+"key": false,
+"elem": "SEOPERSIST",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag for persistent attribute",
+"check": ""
+},
+{
+"name": "ATTBUSOBJ",
+"key": false,
+"elem": "SEOBUSOBJ",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Business Object Attribute Indicator",
+"check": ""
+},
+{
+"name": "ATTKEYFLD",
+"key": false,
+"elem": "SEOKEYFLD",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Key Attribute for a Business Object",
+"check": ""
+},
+{
+"name": "ATTEXPVIRT",
+"key": false,
+"elem": "SEOEXPOSE",
+"domain": "SEOEXPOSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Visibility of a class or component",
+"check": ""
+},
+{
+"name": "EVTDECLTYP",
+"key": false,
+"elem": "SEOEVTDECL",
+"domain": "SEOEVTDECL",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Event declaration level",
+"check": ""
+},
+{
+"name": "TYPDUMMY",
+"key": false,
+"elem": "",
+"domain": "",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "",
+"check": ""
+},
+{
+"name": "TYPTYPE",
+"key": false,
+"elem": "SEOTYPTYPE",
+"domain": "SEOTYPTYPE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Typing",
+"check": ""
+},
+{
+"name": "TYPE",
+"key": false,
+"elem": "RS38L_TYP",
+"domain": "RS38L_TYP",
+"type": "CHAR",
+"len": 132,
+"dec": 0,
+"text": "Associated Type of an Interface Parameter",
+"check": ""
+},
+{
+"name": "TABLEOF",
+"key": false,
+"elem": "SEOTABLEOF",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Table indicator",
+"check": ""
+},
+{
+"name": "SRCROW1",
+"key": false,
+"elem": "TOKEN_ROW",
+"domain": "SABP_INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Number of source line where token appears (>= 1)",
+"check": ""
+},
+{
+"name": "SRCCOLUMN1",
+"key": false,
+"elem": "TOKEN_COL",
+"domain": "SABP_INT2",
+"type": "INT2",
+"len": 5,
+"dec": 0,
+"text": "Column position of token (>= 0)",
+"check": ""
+},
+{
+"name": "SRCROW2",
+"key": false,
+"elem": "TOKEN_ROW",
+"domain": "SABP_INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Number of source line where token appears (>= 1)",
+"check": ""
+},
+{
+"name": "SRCCOLUMN2",
+"key": false,
+"elem": "TOKEN_COL",
+"domain": "SABP_INT2",
+"type": "INT2",
+"len": 5,
+"dec": 0,
+"text": "Column position of token (>= 0)",
+"check": ""
+},
+{
+"name": "REFCLSNAME",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": "SEOCLASS"
+},
+{
+"name": "REFINTNAME",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+},
+{
+"name": "REFCMPNAME",
+"key": false,
+"elem": "SEOCMPNAME",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Component name",
+"check": "SEOCOMPO"
+},
+{
+"name": "BCMTDINST",
+"key": false,
+"elem": "SEOMTDINST",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Instantiation Method",
+"check": ""
+},
+{
+"name": "BCMTDCAT",
+"key": false,
+"elem": "SEOMTDCAT",
+"domain": "SEOCMPCAT",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Method Category",
+"check": ""
+},
+{
+"name": "BCMTDDIA",
+"key": false,
+"elem": "SEOMTDDIA",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Online Method",
+"check": ""
+},
+{
+"name": "BCMTDCOM",
+"key": false,
+"elem": "SEOMTDCOM",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Commitment Control",
+"check": ""
+},
+{
+"name": "BCMTDSYN",
+"key": false,
+"elem": "SEOMTDSYN",
+"domain": "SEOMTDSYN",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Return Value (synchronous/asynchronous)",
+"check": ""
+},
+{
+"name": "BCEVTCAT",
+"key": false,
+"elem": "SEOEVTCAT",
+"domain": "SEOCMPCAT",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Event Category",
+"check": ""
+},
+{
+"name": "TYPESRC_LENG",
+"key": false,
+"elem": "",
+"domain": "",
+"type": "INT2",
+"len": 5,
+"dec": 0,
+"text": "",
+"check": ""
+},
+{
+"name": "TYPESRC",
+"key": false,
+"elem": "",
+"domain": "",
+"type": "LCHR",
+"len": 9999,
+"dec": 0,
+"text": "",
+"check": ""
+}
+]
+},
+"SEOSUBCO": {
+"text": "Class/interface subcomponent",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "CLSNAME",
+"key": true,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": "SEOCLASS"
+},
+{
+"name": "CMPNAME",
+"key": true,
+"elem": "SEOCMPNAME",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Component name",
+"check": "SEOCOMPO"
+},
+{
+"name": "SCONAME",
+"key": true,
+"elem": "SEOSCONAME",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Subcomponent name",
+"check": ""
+},
+{
+"name": "CMPTYPE",
+"key": false,
+"elem": "SEOCMPTYPE",
+"domain": "SEOCMPTYPE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Component type",
+"check": ""
+},
+{
+"name": "MTDTYPE",
+"key": false,
+"elem": "SEOMTDTYPE",
+"domain": "SEOMTDTYPE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Method category",
+"check": ""
+},
+{
+"name": "SCOTYPE",
+"key": false,
+"elem": "SEOSCOTYPE",
+"domain": "SEOSCOTYPE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Subcomponent type",
+"check": ""
+}
+]
+},
+"TOJTB": {
+"text": "Business object repository: Basic data",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "NAME",
+"key": true,
+"elem": "OJ_NAME",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Object type",
+"check": ""
+},
+{
+"name": "ACTIVE",
+"key": false,
+"elem": "SWO_ACTIVE",
+"domain": "SWC_BOOL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Object type generated",
+"check": ""
+},
+{
+"name": "ACTIVELANG",
+"key": false,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "*"
+},
+{
+"name": "PARENT",
+"key": false,
+"elem": "SWO_PARENT",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Supertype",
+"check": "TOJTB"
+},
+{
+"name": "PROGNAME",
+"key": false,
+"elem": "SWO_PROGR",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Implementation program",
+"check": "TRDIR"
+},
+{
+"name": "EDITELEM",
+"key": false,
+"elem": "SWC_OBJEDE",
+"domain": "SWC_EDITEL",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Object name",
+"check": ""
+},
+{
+"name": "EPRIMETHOD",
+"key": false,
+"elem": "SWO_EPRMET",
+"domain": "SWC_EDITEL",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Default method",
+"check": ""
+},
+{
+"name": "EPRIATTRIB",
+"key": false,
+"elem": "SWO_EPRATT",
+"domain": "SWC_EDITEL",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Default attribute",
+"check": ""
+},
+{
+"name": "APPLIC",
+"key": false,
+"elem": "SWO_APPLIC",
+"domain": "PAPPL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Application",
+"check": "TAPLP"
+},
+{
+"name": "NOCLIENT",
+"key": false,
+"elem": "SWO_CL000",
+"domain": "SWC_BOOL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Cross-client object type",
+"check": ""
+},
+{
+"name": "CREA_USER",
+"key": false,
+"elem": "SWO_CREABY",
+"domain": "XUBNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "First changed by",
+"check": "*"
+},
+{
+"name": "CREA_DATE",
+"key": false,
+"elem": "SWO_CREADA",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date of first change",
+"check": ""
+},
+{
+"name": "CREA_TIME",
+"key": false,
+"elem": "SWO_CREATI",
+"domain": "SYTIME",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Time of first change",
+"check": ""
+},
+{
+"name": "CREA_REL",
+"key": false,
+"elem": "SWO_CREARE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release at Creation",
+"check": ""
+},
+{
+"name": "CHAN_USER",
+"key": false,
+"elem": "SWO_CHANBY",
+"domain": "XUBNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last changed by",
+"check": "*"
+},
+{
+"name": "CHAN_DATE",
+"key": false,
+"elem": "SWO_CHANDA",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date of Last Change",
+"check": ""
+},
+{
+"name": "CHAN_TIME",
+"key": false,
+"elem": "SWO_CHANTI",
+"domain": "SYTIME",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Last changed at",
+"check": ""
+},
+{
+"name": "CHAN_REL",
+"key": false,
+"elem": "SWO_CHANRE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Last Changed in Release",
+"check": ""
+},
+{
+"name": "VERSION",
+"key": false,
+"elem": "SWO_VERS",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Object type version",
+"check": ""
+},
+{
+"name": "ACTV_USER",
+"key": false,
+"elem": "SWO_ACTVBY",
+"domain": "XUBNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last activated by",
+"check": "*"
+},
+{
+"name": "ACTV_DATE",
+"key": false,
+"elem": "SWO_ACTVDA",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date of last activation",
+"check": ""
+},
+{
+"name": "ACTV_TIME",
+"key": false,
+"elem": "SWO_ACTVTI",
+"domain": "SYTIME",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Time of last activation",
+"check": ""
+},
+{
+"name": "TRANSNUM",
+"key": false,
+"elem": "SWO_TRANS",
+"domain": "TRKORR",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Last change by transport",
+"check": "E070"
+},
+{
+"name": "CCHILDREN",
+"key": false,
+"elem": "SWO_CCHILD",
+"domain": "NUMC04",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Number of direct children",
+"check": ""
+},
+{
+"name": "WINHLPFILE",
+"key": false,
+"elem": "SWO_WINHFL",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "WinHelp file name",
+"check": ""
+},
+{
+"name": "WINHLPIND",
+"key": false,
+"elem": "SWO_WINHID",
+"domain": "NUMC10",
+"type": "NUMC",
+"len": 10,
+"dec": 0,
+"text": "WinHelp index",
+"check": ""
+},
+{
+"name": "MAXHLPIND",
+"key": false,
+"elem": "SWO_WINHID",
+"domain": "NUMC10",
+"type": "NUMC",
+"len": 10,
+"dec": 0,
+"text": "WinHelp index",
+"check": ""
+},
+{
+"name": "CLSID",
+"key": false,
+"elem": "SWO_OLECID",
+"domain": "CHAR38",
+"type": "CHAR",
+"len": 38,
+"dec": 0,
+"text": "OLE class ID",
+"check": ""
+},
+{
+"name": "CLSID_OLB",
+"key": false,
+"elem": "SWO_OLEOLB",
+"domain": "CHAR38",
+"type": "CHAR",
+"len": 38,
+"dec": 0,
+"text": "OLE class ID type OLB",
+"check": ""
+},
+{
+"name": "OBJTYPECLS",
+"key": false,
+"elem": "SWO_OTCLAS",
+"domain": "SWO_OTCLAS",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type Class",
+"check": ""
+},
+{
+"name": "UDMENTID",
+"key": false,
+"elem": "UDDMODL",
+"domain": "UDDMODL",
+"type": "CHAR",
+"len": 26,
+"dec": 0,
+"text": "Data Model Name",
+"check": "DM40L"
+},
+{
+"name": "AGGREGTYPE",
+"key": false,
+"elem": "SWO_AGTYPE",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Aggregate Object Type",
+"check": "TOJTB"
+},
+{
+"name": "OWNOBJTYPE",
+"key": false,
+"elem": "SWO_OWNOBJ",
+"domain": "SWC_BOOL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Object type will be redefined",
+"check": ""
+},
+{
+"name": "OWNHANDLE",
+"key": false,
+"elem": "SWO_OWNHND",
+"domain": "SWC_BOOL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Own object handle",
+"check": ""
+},
+{
+"name": "OBJCLASS",
+"key": false,
+"elem": "SWO_OBJCLS",
+"domain": "SWO_OBJCLS",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Object classification",
+"check": ""
+},
+{
+"name": "KEYLENGTH",
+"key": false,
+"elem": "SWO_KEYLEN",
+"domain": "NUMC2",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Length of type-specific key",
+"check": ""
+},
+{
+"name": "MODELONLY",
+"key": false,
+"elem": "SWO_FLGMOD",
+"domain": "SWO_FLGMOD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Release status object type",
+"check": ""
+},
+{
+"name": "OBSOLETE",
+"key": false,
+"elem": "SWO_OBSOL",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release in which object type was set as obsolete",
+"check": ""
+},
+{
+"name": "REL_USER",
+"key": false,
+"elem": "SWO_RELEBY",
+"domain": "XUBNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Released By",
+"check": "*"
+},
+{
+"name": "REL_DATE",
+"key": false,
+"elem": "SWO_RELEDA",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date of release",
+"check": ""
+},
+{
+"name": "REL_REL",
+"key": false,
+"elem": "SWO_RELERE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release for release",
+"check": ""
+}
+]
+},
+"TOJTT": {
+"text": "Texts Basic Data",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "NAME",
+"key": true,
+"elem": "OJ_NAME",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Object type",
+"check": "TOJTB"
+},
+{
+"name": "LANGUAGE",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "NTEXT",
+"key": false,
+"elem": "OJ_NTEXT",
+"domain": "TEXT80",
+"type": "CHAR",
+"len": 80,
+"dec": 0,
+"text": "Description",
+"check": ""
+},
+{
+"name": "STEXT",
+"key": false,
+"elem": "OJ_STEXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Name",
+"check": ""
+}
+]
+},
+"TDWD": {
+"text": "Data Carrier/Network Nodes",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "DTTRG",
+"key": true,
+"elem": "DTTRG",
+"domain": "DTTRG",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Name of Data Carrier",
+"check": ""
+},
+{
+"name": "TYPDT",
+"key": false,
+"elem": "TYPDT",
+"domain": "TYPDT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Data carrier type",
+"check": "TDWE"
+},
+{
+"name": "NTADR",
+"key": false,
+"elem": "NTADR",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Network address",
+"check": ""
+},
+{
+"name": "CVTEXT",
+"key": false,
+"elem": "CVTEXT",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Description",
+"check": ""
+},
+{
+"name": "SERVERPATH",
+"key": false,
+"elem": "SERVERPATH",
+"domain": "TEXT70",
+"type": "CHAR",
+"len": 70,
+"dec": 0,
+"text": "Path to vault where application files are stored",
+"check": ""
+},
+{
+"name": "FTP_CNAME",
+"key": false,
+"elem": "FTP_CNAME",
+"domain": "TEXT255",
+"type": "CHAR",
+"len": 255,
+"dec": 0,
+"text": "Name of DVA computer (vault)",
+"check": ""
+},
+{
+"name": "INACTIVE",
+"key": false,
+"elem": "DMS_DATACARRIER_INACTIVE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: data carrier inactive",
+"check": ""
+}
+]
+},
+"TDWP": {
+"text": "Workstation Applications",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DAPPL",
+"key": true,
+"elem": "DAPPL",
+"domain": "DAPPL",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Application",
+"check": ""
+},
+{
+"name": "APPLB",
+"key": false,
+"elem": "APPLB",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Authorization to start application",
+"check": ""
+},
+{
+"name": "ARCHIVID",
+"key": false,
+"elem": "ARCHIVID",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Archive ID",
+"check": ""
+},
+{
+"name": "CVTEXT",
+"key": false,
+"elem": "CVTEXT",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Description",
+"check": ""
+},
+{
+"name": "APPSFX",
+"key": false,
+"elem": "APPSFX",
+"domain": "TEXT3",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "File suffix for application",
+"check": ""
+},
+{
+"name": "DATEIFRMT",
+"key": false,
+"elem": "DATEIFRMT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Generic file formats",
+"check": ""
+},
+{
+"name": "CADRELEV",
+"key": false,
+"elem": "CADRELEV",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Application can be used with SAP-CAD dialog interface",
+"check": ""
+},
+{
+"name": "NO_TMP_NAM",
+"key": false,
+"elem": "NO_TMP_NAM",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: no renaming of temporary file",
+"check": ""
+},
+{
+"name": "MIMETYPE",
+"key": false,
+"elem": "W3CONTTYPE",
+"domain": "W3_CONTTYP",
+"type": "CHAR",
+"len": 128,
+"dec": 0,
+"text": "HTML content type",
+"check": ""
+},
+{
+"name": "COMPONENT_USE",
+"key": false,
+"elem": "DMS_COMPONENT_USE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Additional Files Supported",
+"check": ""
+},
+{
+"name": "LANG_VERS_USE",
+"key": false,
+"elem": "DMS_LANG_VERSION_USE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Language version supported",
+"check": ""
+},
+{
+"name": "CONTENT_VERS_USE",
+"key": false,
+"elem": "DMS_CONTENT_VERSION_USE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Content Versions Supported",
+"check": ""
+},
+{
+"name": "NO_FILE_CHECK",
+"key": false,
+"elem": "DMS_NO_FILE_CHECK",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Do not check original file",
+"check": ""
+},
+{
+"name": "DEL_FILE",
+"key": false,
+"elem": "DMS_FILE_DELETE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Delete local file after successful check-in",
+"check": ""
+},
+{
+"name": "ASK_UPDATE",
+"key": false,
+"elem": "DMS_FILE_ASK_UPDATE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Dialog if you want to overwrite files on the frontend",
+"check": ""
+},
+{
+"name": "APPL_ICON",
+"key": false,
+"elem": "DMS_APPL_ICON",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Pushbutton for Application",
+"check": ""
+},
+{
+"name": "KW_CLASS",
+"key": false,
+"elem": "KW_CLASS",
+"domain": "KW_CLASS",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Info category",
+"check": ""
+},
+{
+"name": "KW_RFCDES",
+"key": false,
+"elem": "RFCDEST",
+"domain": "RFCDEST",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Logical Destination (Specified in Function Call)",
+"check": "*"
+},
+{
+"name": "KW_SOURCE",
+"key": false,
+"elem": "RFCDEST",
+"domain": "RFCDEST",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Logical Destination (Specified in Function Call)",
+"check": "*"
+}
+]
+},
+"TDWO": {
+"text": "Document Management Object Link",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DOKAR",
+"key": true,
+"elem": "DOKAR",
+"domain": "DOKAR",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Document Type",
+"check": "TDWA"
+},
+{
+"name": "DOKOB",
+"key": true,
+"elem": "DOKOB",
+"domain": "DOKOB",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Linked SAP Object",
+"check": ""
+},
+{
+"name": "ONEONLY",
+"key": false,
+"elem": "ONEONLY",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: only 1:n ratios allowed",
+"check": ""
+},
+{
+"name": "DYNPRONR",
+"key": false,
+"elem": "DYNPRONR",
+"domain": "DYNPRONR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Screen number",
+"check": ""
+},
+{
+"name": "VOBJ",
+"key": false,
+"elem": "TABELLE",
+"domain": "OBJEKTTAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of database table for object",
+"check": "TCLO"
+},
+{
+"name": "ALE_MAINT",
+"key": false,
+"elem": "ALE_MAINT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "You cannot maintain the object links via ALE",
+"check": ""
+},
+{
+"name": "ALE_COPY",
+"key": false,
+"elem": "ALE_OBJ_COPY",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: object link unchanged in target system",
+"check": ""
+},
+{
+"name": "ADDITION_DATA",
+"key": false,
+"elem": "ADDITION_DATA",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Additional functions for object links active",
+"check": ""
+},
+{
+"name": "DELETE_LOCK",
+"key": false,
+"elem": "DMS_DELETE_LOCK",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Deletion lock for linked documents",
+"check": ""
+},
+{
+"name": "NEW_VERS_CONTROL",
+"key": false,
+"elem": "DMS_OBJ_NEW_VERSION_CONTROL",
+"domain": "DMS_OBJ_NEW_VERSION_CONTROL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Controls behavior of links when a new version is created",
+"check": ""
+},
+{
+"name": "SET_VERSION",
+"key": false,
+"elem": "SET_VERSION",
+"domain": "SET_VER",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Display Document Versions",
+"check": ""
+},
+{
+"name": "CREATE_DOC",
+"key": false,
+"elem": "CREATE_DOC",
+"domain": "CREATE_DOC",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Create documents",
+"check": ""
+},
+{
+"name": "ALE_OBJPK",
+"key": false,
+"elem": "ALE_OBJPK",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Object Check using ALE",
+"check": ""
+}
+]
+},
+"TDWOT": {
+"text": "Texts for Object Links in Document Management",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "DOKOB",
+"key": true,
+"elem": "DOKOB",
+"domain": "DOKOB",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Linked SAP Object",
+"check": "*"
+},
+{
+"name": "KTXT",
+"key": false,
+"elem": "TDWOT_KTXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Object Description",
+"check": ""
+},
+{
+"name": "OBJAB",
+"key": false,
+"elem": "CA_OBJAB",
+"domain": "CA_OBJTY",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Language-dependent object type",
+"check": ""
+}
+]
+},
+"AGR_HIER": {
+"text": "Table for Structure Information for Menu",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "SYMANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client ID",
+"check": "T000"
+},
+{
+"name": "AGR_NAME",
+"key": true,
+"elem": "AGR_NAME",
+"domain": "AGR_NAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Role Name",
+"check": "AGR_DEFINE"
+},
+{
+"name": "OBJECT_ID",
+"key": true,
+"elem": "MENU_NUM_8",
+"domain": "NUM08",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Counter for Menu ID",
+"check": ""
+},
+{
+"name": "PARENT_ID",
+"key": false,
+"elem": "MENU_NUM_8",
+"domain": "NUM08",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Counter for Menu ID",
+"check": ""
+},
+{
+"name": "FOLDER",
+"key": false,
+"elem": "MENU_FLAG",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Customized ('C') or standard menu ('S') flag",
+"check": ""
+},
+{
+"name": "SORT_ORDER",
+"key": false,
+"elem": "MENU_NUM_8",
+"domain": "NUM08",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Counter for Menu ID",
+"check": ""
+},
+{
+"name": "REPORTTYPE",
+"key": false,
+"elem": "REPORTTYPE",
+"domain": "CHAR2REP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Report type",
+"check": "*"
+},
+{
+"name": "REPORT",
+"key": false,
+"elem": "EXTDREPORT",
+"domain": "EXTDREPORT",
+"type": "CHAR",
+"len": 48,
+"dec": 0,
+"text": "Extended Program Name",
+"check": ""
+},
+{
+"name": "MENU_LEVEL",
+"key": false,
+"elem": "MENU_NUM_2",
+"domain": "NUM02",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Level in the menu",
+"check": ""
+},
+{
+"name": "SAP_GUID",
+"key": false,
+"elem": "HIER_GUID",
+"domain": "SYCHAR32",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Unique ID - 32 characters",
+"check": ""
+},
+{
+"name": "ATTRIBUTES",
+"key": false,
+"elem": "MENU_ATTR",
+"domain": "CHAR10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Attributes of the menu",
+"check": ""
+},
+{
+"name": "TARGET_SYS",
+"key": false,
+"elem": "RFCDEST",
+"domain": "RFCDEST",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Logical Destination (Specified in Function Call)",
+"check": "*"
+},
+{
+"name": "X_POS",
+"key": false,
+"elem": "MENU_NUM_5",
+"domain": "NUM05",
+"type": "NUMC",
+"len": 5,
+"dec": 0,
+"text": "Counter for menu ID",
+"check": ""
+},
+{
+"name": "Y_POS",
+"key": false,
+"elem": "MENU_NUM_5",
+"domain": "NUM05",
+"type": "NUMC",
+"len": 5,
+"dec": 0,
+"text": "Counter for menu ID",
+"check": ""
+},
+{
+"name": "BOOK_INFO",
+"key": false,
+"elem": "COLOR_INFO",
+"domain": "COLOR_INFO",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Structures: name of the structure",
+"check": ""
+},
+{
+"name": "SOURCE_AGR",
+"key": false,
+"elem": "AGR_NAME",
+"domain": "AGR_NAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Role Name",
+"check": "*"
+},
+{
+"name": "ICON",
+"key": false,
+"elem": "MENU_ICON",
+"domain": "CHAR128_CASE",
+"type": "CHAR",
+"len": 128,
+"dec": 0,
+"text": "Icons for Role Menu Entries",
+"check": ""
+},
+{
+"name": "FLAGS",
+"key": false,
+"elem": "MENU_FLAGS",
+"domain": "CHAR16",
+"type": "CHAR",
+"len": 16,
+"dec": 0,
+"text": "Attributes for Menu Entry",
+"check": ""
+},
+{
+"name": "APPL_ALIAS",
+"key": false,
+"elem": "MENU_DETAILS_ALIAS",
+"domain": "TEXT60",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Application Alias",
+"check": ""
+}
+]
+},
+"TNROT": {
+"text": "Text for number range object",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "OBJECT",
+"key": true,
+"elem": "NROBJ",
+"domain": "NROBJ",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Name of number range object",
+"check": "TNRO"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "NROBJTXT",
+"domain": "TEXT60",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Number range object text",
+"check": ""
+},
+{
+"name": "TXTSHORT",
+"key": false,
+"elem": "NROBJSTXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Number range object text",
+"check": ""
+}
+]
+},
+"HRS1206": {
+"text": "Standard Infotype 1206 (SAP",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "OTYPE",
+"key": true,
+"elem": "HR_SOTYPE",
+"domain": "HRSOTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Standard Object Type",
+"check": "T788O"
+},
+{
+"name": "OBJID",
+"key": true,
+"elem": "HR_SOBJID",
+"domain": "HR_SOBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Object ID of Standard Object",
+"check": "HRSOBJECT"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "AEDTM",
+"key": false,
+"elem": "AEDTM",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Changed on",
+"check": ""
+},
+{
+"name": "UNAME",
+"key": false,
+"elem": "USRNAME",
+"domain": "CHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "User Name",
+"check": ""
+},
+{
+"name": "WITEXT",
+"key": false,
+"elem": "WITEXT",
+"domain": "TEXT120",
+"type": "CHAR",
+"len": 120,
+"dec": 0,
+"text": "Work Item Text",
+"check": ""
+}
+]
+},
+"ARCH_OBJ": {
+"text": "Objects for archiving and reorganization",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "OBJECT",
+"key": true,
+"elem": "OBJCT_TR01",
+"domain": "OBJCT_TR01",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Archiving Object",
+"check": ""
+},
+{
+"name": "APPLIC",
+"key": false,
+"elem": "APPLI_TR01",
+"domain": "APPLI_TR01",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Application area",
+"check": ""
+},
+{
+"name": "REORGA_PRG",
+"key": false,
+"elem": "RRGID_TR01",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Write Program",
+"check": "TRDIR"
+},
+{
+"name": "RETRIE_PRG",
+"key": false,
+"elem": "RRTID_TR01",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Reload program",
+"check": "TRDIR"
+},
+{
+"name": "DELETE_PRG",
+"key": false,
+"elem": "DELETE_PRG",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of delete program",
+"check": "TRDIR"
+},
+{
+"name": "ARCH_ENQUE",
+"key": false,
+"elem": "ARCH_ENQU_",
+"domain": "ARCH_ENQUE",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Lock object for archiving and reorganization",
+"check": "ARCH_ENQUE"
+},
+{
+"name": "ARCH_CONV",
+"key": false,
+"elem": "ARCH_CONV",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Module pool for generated conversion routines",
+"check": "TRDIR"
+},
+{
+"name": "ARCH_XPRA",
+"key": false,
+"elem": "ARCH_XPRA",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Module Pool for XPRAs of an Archiving Object",
+"check": "TRDIR"
+},
+{
+"name": "ARCH_GENER",
+"key": false,
+"elem": "ARCH_GENE_",
+"domain": "X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Archiving Object Was Generated",
+"check": ""
+},
+{
+"name": "ARCH_CLIEN",
+"key": false,
+"elem": "ARCH_CLIEN",
+"domain": "X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Cross-Client Archiving",
+"check": ""
+},
+{
+"name": "EXIT_PROG",
+"key": false,
+"elem": "RKZ_PGMNA",
+"domain": "PGMNA",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Program name for user exits",
+"check": ""
+},
+{
+"name": "EXIT_ROUT",
+"key": false,
+"elem": "RKZ_ROUT",
+"domain": "ROUTINE",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Routine name of user exit",
+"check": ""
+},
+{
+"name": "REORGA_TXT",
+"key": false,
+"elem": "REORGA_TXT",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Document for Archiving Program Hints",
+"check": ""
+},
+{
+"name": "DELETE_TXT",
+"key": false,
+"elem": "DELETE_TXT",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Information for Delete Program",
+"check": ""
+},
+{
+"name": "RETRIE_TXT",
+"key": false,
+"elem": "RETRIE_TXT",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Document for Reload Program Hints",
+"check": ""
+},
+{
+"name": "STOP_DIALO",
+"key": false,
+"elem": "ARCH_BACKG",
+"domain": "X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicates whether the dialog mode has be to ended",
+"check": ""
+},
+{
+"name": "FIRST_PRG",
+"key": false,
+"elem": "FIRST_PRG",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Preprocessing Program of an Archiving Object",
+"check": "TRDIR"
+},
+{
+"name": "LAST_PRG",
+"key": false,
+"elem": "LAST_PRG",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Postprocessing Program for Archiving Object",
+"check": "TRDIR"
+},
+{
+"name": "FIRST_TXT",
+"key": false,
+"elem": "FIRST_TXT",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Document for Preprocessing Program Information",
+"check": ""
+},
+{
+"name": "LAST_TXT",
+"key": false,
+"elem": "LAST_TXT",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Document with Information on Postprocessing Program",
+"check": ""
+},
+{
+"name": "CALL_DELET",
+"key": false,
+"elem": "ARCH_DELET",
+"domain": "X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Delete jobs to start after write phase",
+"check": ""
+},
+{
+"name": "USE_INDEX",
+"key": false,
+"elem": "USE_INDEX",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Index Can Be Built for Data Object",
+"check": ""
+},
+{
+"name": "UFFCTR",
+"key": false,
+"elem": "UFFCTR",
+"domain": "UFFCTR",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Application Component",
+"check": "DF14L"
+},
+{
+"name": "IDXBUI_PRG",
+"key": false,
+"elem": "IDXBUI_PRG",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of Index Build Program",
+"check": "TRDIR"
+},
+{
+"name": "IDXDEL_PRG",
+"key": false,
+"elem": "IDXDEL_PRG",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of Index Delete Program",
+"check": "TRDIR"
+},
+{
+"name": "ARCH_GUILT",
+"key": false,
+"elem": "ARCH_GUILT",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicates Whether \"Invalid\" Indicator Can Be Reset",
+"check": ""
+},
+{
+"name": "RELOADFILE",
+"key": false,
+"elem": "RELOADFILE",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Creation of reload files",
+"check": ""
+},
+{
+"name": "INDXFLAG",
+"key": false,
+"elem": "READFLAG",
+"domain": "X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Archive Selection (in)active",
+"check": ""
+},
+{
+"name": "READTEXT",
+"key": false,
+"elem": "READTEXT",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Document for info read program",
+"check": ""
+},
+{
+"name": "INTERRUPT",
+"key": false,
+"elem": "ARCH_INTER",
+"domain": "",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "It is possible to interrupt session for the archiving object",
+"check": ""
+},
+{
+"name": "XML",
+"key": false,
+"elem": "ARCH_XML",
+"domain": "",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "XML Archiving Object",
+"check": ""
+},
+{
+"name": "XML_ROUT",
+"key": false,
+"elem": "ARCH_XMLRT",
+"domain": "",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "XML Archive Routing Possible",
+"check": ""
+}
+]
+},
+"TCDOB": {
+"text": "Objects for change document creation",
+"category": "POOL",
+"delivery": "S",
+"fields": [
+{
+"name": "OBJECT",
+"key": true,
+"elem": "CDOBJECTCL",
+"domain": "OBJECTCL",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Object class",
+"check": ""
+},
+{
+"name": "TABNAME",
+"key": true,
+"elem": "CDTABNAME",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Change document creation: Table name",
+"check": "*"
+},
+{
+"name": "MULTCASE",
+"key": false,
+"elem": "CDMULTCASE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Create change documents: 'X'=Multiple case, ' '=Single case",
+"check": ""
+},
+{
+"name": "DOCUDEL",
+"key": false,
+"elem": "CDDOCUDEL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Change document creation: 'X'=Field doc.when deleting",
+"check": ""
+},
+{
+"name": "DOCUINS",
+"key": false,
+"elem": "CDDOCUINS",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Create Change Document: \"X\" = Field Documentation for Insert",
+"check": ""
+},
+{
+"name": "REFNAME",
+"key": false,
+"elem": "CDTABNAME",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Change document creation: Table name",
+"check": "*"
+},
+{
+"name": "OLDTABNAME",
+"key": false,
+"elem": "CDTABNAME",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Change document creation: Table name",
+"check": "*"
+},
+{
+"name": "ARCHMULT",
+"key": false,
+"elem": "CDARCHMULT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Multi-Record Processing in Archiving",
+"check": ""
+},
+{
+"name": "DOCUD_NOIF",
+"key": false,
+"elem": "CDDOCUDEL_NOIF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "CDs: 'X'=Single Field Documentation (No Initial Delete)",
+"check": ""
+},
+{
+"name": "DOCUI_IF",
+"key": false,
+"elem": "CDDOCUINS_IF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Change Document: 'X'=Single Field Docu./Insert w./Initial",
+"check": ""
+}
+]
+},
+"TCDOBT": {
+"text": "Texts for objects for change document creation",
+"category": "POOL",
+"delivery": "S",
+"fields": [
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "OBJECT",
+"key": true,
+"elem": "CDOBJECTCL",
+"domain": "OBJECTCL",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Object class",
+"check": "TCDOB"
+},
+{
+"name": "OBTEXT",
+"key": false,
+"elem": "CDOBTEXT",
+"domain": "TEXT60",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Change document object text",
+"check": ""
+}
+]
+},
+"SSM_CUST": {
+"text": "Set Values for the Session Manager / Profile Generator",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "ID",
+"key": true,
+"elem": "SSM_ID",
+"domain": "SSM_ID",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Table row name",
+"check": ""
+},
+{
+"name": "PATH",
+"key": false,
+"elem": "SSM_PATH",
+"domain": "PATHEXTERN",
+"type": "CHAR",
+"len": 200,
+"dec": 0,
+"text": "Field attributes",
+"check": ""
+}
+]
+},
+"PRGN_STAT": {
+"text": "Session Manager status table",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "STAT_GRP",
+"key": true,
+"elem": "MENU_NUM_3",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Session Manager property",
+"check": ""
+},
+{
+"name": "STEP_NR",
+"key": true,
+"elem": "MENU_NUM_3",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Session Manager property",
+"check": ""
+},
+{
+"name": "STEP_DATE",
+"key": false,
+"elem": "SSM_DATE",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date of Program Run",
+"check": ""
+},
+{
+"name": "STEP_TIME",
+"key": false,
+"elem": "SSM_TIME",
+"domain": "RKZ_TIME",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Run time",
+"check": ""
+},
+{
+"name": "STEP_USER",
+"key": false,
+"elem": "SSM_USER",
+"domain": "SYCHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "User who generated the menu",
+"check": ""
+},
+{
+"name": "TCODE",
+"key": false,
+"elem": "TCODE",
+"domain": "TCODE",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Transaction Code",
+"check": "*"
+},
+{
+"name": "FLAGS",
+"key": false,
+"elem": "SYREPID",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "ABAP Program: Current Main Program",
+"check": "*"
+},
+{
+"name": "RELEASE",
+"key": false,
+"elem": "SYSAPRL",
+"domain": "SYCHAR04",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release of SAP System",
+"check": ""
+}
+]
+},
+"TTXER": {
+"text": "Text Processing: Text ID Groups",
+"category": "POOL",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "TDOBJECT",
+"key": true,
+"elem": "TDOBJECT",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Texts: application object",
+"check": "TTXOB"
+},
+{
+"name": "TXTGR",
+"key": true,
+"elem": "TXTGR",
+"domain": "TXTGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Text Determination Procedure",
+"check": "TTXG"
+},
+{
+"name": "LFDTX",
+"key": true,
+"elem": "LFDTX",
+"domain": "LFDTX",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Sequential number of text ID group",
+"check": ""
+},
+{
+"name": "TDID",
+"key": false,
+"elem": "TDID",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text ID",
+"check": "TTXS"
+},
+{
+"name": "REDUP",
+"key": false,
+"elem": "REDUP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reference/duplication indicator for copying texts",
+"check": ""
+},
+{
+"name": "FEHGR",
+"key": false,
+"elem": "FEHGR",
+"domain": "FEHGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Incompletion procedure for sales document",
+"check": "TVUV"
+},
+{
+"name": "TXPFL",
+"key": false,
+"elem": "TXPFL",
+"domain": "TXPFL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Text is mandatory or should be displayed",
+"check": ""
+}
+]
+},
+"WBCROSSI": {
+"text": "Index for Includes - Where-Used List Workbench",
+"category": "TRANSP",
+"delivery": "L",
+"fields": [
+{
+"name": "OTYPE",
+"key": true,
+"elem": "CHAR2",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Version Number Component",
+"check": ""
+},
+{
+"name": "NAME",
+"key": true,
+"elem": "EU_LNAME",
+"domain": "EU_LNAME",
+"type": "CHAR",
+"len": 120,
+"dec": 0,
+"text": "ABAP Workbench: LIMU Name",
+"check": ""
+},
+{
+"name": "INCLUDE",
+"key": true,
+"elem": "PROGRAMM",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "ABAP Program Name",
+"check": "*"
+},
+{
+"name": "MASTER",
+"key": true,
+"elem": "MASTER",
+"domain": "PROGNAME",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "ABAP/4 main program",
+"check": ""
+},
+{
+"name": "STATE",
+"key": true,
+"elem": "R3STATE",
+"domain": "R3STATE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ABAP: Program Status (Active, Saved, Transported...)",
+"check": ""
+}
+]
+},
+"TBD22": {
+"text": "ALE: mapping IDoc fields to change document fields",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MESTYP",
+"key": true,
+"elem": "EDI_MESTYP",
+"domain": "EDI_MESTYP",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Message Type",
+"check": "EDMSG"
+},
+{
+"name": "SEGTYP",
+"key": true,
+"elem": "EDILSEGTYP",
+"domain": "EDILSEGTYP",
+"type": "CHAR",
+"len": 27,
+"dec": 0,
+"text": "Segment type",
+"check": "EDISEGMENT"
+},
+{
+"name": "FLDNAME",
+"key": true,
+"elem": "FIELDNAME",
+"domain": "FDNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Field Name",
+"check": "*"
+},
+{
+"name": "CDOBJCL",
+"key": true,
+"elem": "CDOBJECTCL",
+"domain": "OBJECTCL",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Object class",
+"check": ""
+},
+{
+"name": "CDTABNAME",
+"key": true,
+"elem": "TABNAME",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Table Name",
+"check": "*"
+},
+{
+"name": "CDFLDNAME",
+"key": true,
+"elem": "FIELDNAME",
+"domain": "FDNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Field Name",
+"check": "*"
+}
+]
+},
+"IDOCREL": {
+"text": "Links between IDoc and application object",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ROLE_A",
+"key": true,
+"elem": "ROLEID",
+"domain": "SYSUUID_22",
+"type": "CHAR",
+"len": 22,
+"dec": 0,
+"text": "Object Relationship Service : Role GUID",
+"check": ""
+},
+{
+"name": "ROLE_B",
+"key": true,
+"elem": "ROLEID",
+"domain": "SYSUUID_22",
+"type": "CHAR",
+"len": 22,
+"dec": 0,
+"text": "Object Relationship Service : Role GUID",
+"check": ""
+},
+{
+"name": "RELATIONID",
+"key": false,
+"elem": "BINRELID",
+"domain": "SYSUUID_22",
+"type": "CHAR",
+"len": 22,
+"dec": 0,
+"text": "Object Relationship Service : GUID binary link",
+"check": ""
+},
+{
+"name": "BRELTYP",
+"key": false,
+"elem": "BINRELTYP",
+"domain": "BINRELTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Relationship type",
+"check": "*"
+},
+{
+"name": "UTCTIME",
+"key": false,
+"elem": "TZNTSTMPS",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+}
+]
+}
+}

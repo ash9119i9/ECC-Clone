@@ -1,0 +1,11 @@
+{
+  "name": "ecc-sim-abap",
+  "private": true,
+  "type": "module",
+  "description": "Runs the custom ABAP programs of the simulated ECC. npm ci, then: node run.js DB PROGRAM '{\"p_bukrs\":\"1000\"}'",
+  "dependencies": {
+    "@abaplint/core": "2.120.149",
+    "@abaplint/runtime": "2.15.6",
+    "@abaplint/transpiler": "2.15.6"
+  }
+}

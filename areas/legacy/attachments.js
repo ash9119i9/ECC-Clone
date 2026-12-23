@@ -1,0 +1,78 @@
+// Papers and files that hang on documents: attachments of generic object services, scanned bills and printed outputs in ArchiveLink, drawings in document management.
+// The database has the links and the names. The files are on content servers outside, so nobody can read them here.
+import { addDays, pad, weekday } from '../../core/util.js';
+import { pack } from '../../connector/clusters.js';
+import { guid } from './workflow.js';
+import { put, lines } from '../kit.js';
+
+const OLD = 'Z1', NOW = 'Z2', OUT = 'Z3';
+// SAP object | document type | text | file type | repository | table
+const LINKS = lines(`BUS2081|ZMMINVOICE|Supplier bill, scanned|PDF|${NOW}|TOA01
+BKPF|ZFIINVOICE|Bill without order, scanned|PDF|${NOW}|TOA01
+EKKO|MEOORDER|Purchase order, printed|PDF|${OUT}|TOA01
+VBRK|SDOINVOICE|Invoice to customer, printed|PDF|${OUT}|TOA01
+LFA1|ZVENDDOC|Vendor papers: GST, PAN, bank letter|TIF|${NOW}|TOA01`);
+const NAMES = { BUS2012: ['Quotation {n}.pdf', 'comparison.xls', 'RE_ Rate approval.msg', 'Quot rev2 final.pdf', 'scan{n}.pdf', 'PI_{n}.pdf', 'Angebot {n}.pdf'], BUS2014: ['Rate contract signed.pdf', 'Annexure A prices.xls', 'Contract {n} scan.pdf'], LFA1: ['GST certificate.pdf', 'PAN card.jpg', 'Cancelled cheque.pdf', 'MSME cert.pdf', 'Vendor form.doc'], BKPF: ['JV support {n}.xls', 'working.xls', 'approval mail.msg', 'Provision calc FINAL.xls'], BUS2038: ['IMG_{n}.jpg', 'IMG_{n}.jpg', 'photo.jpg', 'WhatsApp Image {n}.jpeg'], BUS2032: ['Customer PO {n}.pdf', 'PO.pdf', 'mail order.msg', 'Drawing approved.pdf'], EQUI: ['Manual.pdf', 'Nameplate.jpg', 'Warranty card.pdf'] };
+const NOTES = ['Spoke to supplier, will send Friday.', 'Hold, see mail.', 'Rate checked with old order.', 'Short closed as told by plant head.', 'Party ka phone nahi lag raha.', 'Waiting for debit note.', 'Checked, ok to pay.'];
+
+export function attachmentSettings(sys, c) {
+  const { db } = sys, L = sys.legacy, by = sys.users.basisTeam?.[0] ?? 'SAP', host = (db.query("SELECT RFCOPTIONS o FROM RFCDES WHERE RFCOPTIONS LIKE 'H=%.local%'")[0]?.o.match(/\.(\w+\.local)/)?.[1] ?? 'plant.local');
+  const at = d => d + '110000', repo = (id, text, server, on, type = '04') => { put(sys, 'TOAAR', { ARCHIV_ID: id, INTERFACE: 'HTTP', ARCHIVNAME: text.slice(0, 32), PROTOKOLL: 'OAHTTP02', VERSION: '0046', HTTP: 'X', HTTP_SERV: `${server}.${host}`, SCRIPT: 'ContentServer/ContentServer.dll', CREA_USER: by, CREA_TIME: at(on), CHNG_USER: by, CHNG_TIME: at(on) }); crep(id, text, server, on, type); };
+  const crep = (id, text, server, on, type = '04') => { put(sys, 'CREP', { CREP_ID: id, CREP_TYPE: type, CREP_STYPE: '01', CREA_USER: by, CREA_TIME: at(on), CHNG_USER: by, CHNG_TIME: at(on) }); put(sys, 'CREPDESCR', { CREP_ID: id, LANGU: 'E', DESCRIPT: text }); if (server) put(sys, 'CREP_HTTP', { CREP_ID: id, VERSION: '0046', HTTP_SERV: `${server}.${host}`, HTTP_PORT: 1090, HTTP_SCRPT: 'ContentServer/ContentServer.dll', FE_PROT: 'HTTP', HTTP_FE: 'X', HTTP_BE: 'X' }); };
+  repo(NOW, 'Scanned documents', 'csprd01', '20190318'); repo(OUT, 'Printed outputs as PDF', 'csprd01', '20190402'); crep('DMS_PRD', 'Drawings and specifications', 'csprd01', '20180910'); crep('SOFFDB', 'SAPoffice documents in the database', '', '20140301', '01');
+  const types = { PDF: 'application/pdf', TIF: 'image/tiff', JPG: 'image/jpeg', DOC: 'application/msword' }; for (const [k, v] of Object.entries(types)) put(sys, 'TOADD', { DOC_TYPE: k, MIMETYPE: v });
+  for (const [o, a, text, type, archive] of LINKS) { put(sys, 'TOADV', { AR_OBJECT: a, DOC_TYPE: type, STANDARD: a[0] === 'Z' ? '' : 'X' }); put(sys, 'TOASP', { AR_OBJECT: a, LANGUAGE: 'E', OBJECTTEXT: text }); put(sys, 'TOAVE', { AR_OBJECT: a, OBJECTTEXT: text, DOC_TYPE: type, STANDARD: a[0] === 'Z' ? '' : 'X' }); put(sys, 'TOAOM', { SAP_OBJECT: o, AR_OBJECT: a, AR_STATUS: 'X', ARCHIV_ID: archive, CONNECTION: 'TOA01', DOC_TYPE: type, EXPIRY_TIM: o === 'LFA1' ? '0000' : '0096' }); }
+  // Document types, statuses, workstation programs and file servers of document management
+  for (const [t, text, cls] of [['DRW', 'Design drawing', 'X'], ['ZSP', 'Specification', 'X'], ['ZTC', 'Test certificate', '']]) {
+    put(sys, 'TDWA', { DOKAR: t, STAEN: 'X', VERVG: 'X', NUMVG: 'X', ALTDY: 100, KPRO_USE: 'X', FILELEN: 0 }); put(sys, 'TDWAT', { CVLANG: 'E', DOKAR: t, DARTXT: text }); put(sys, 'TDWO', { DOKAR: t, DOKOB: 'MARA', DYNPRONR: '201', CREATE_DOC: '1' });
+    for (const [s, a, b, x] of [['IA', 'FR', '', { PRFAW: 'I' }], ['FR', 'OB', 'IA', { FRKNZ: 'X', DOSAR: 'S' }], ['OB', '', '', { DOSAR: 'O' }]]) put(sys, 'TDWS', { DOKAR: t, DOKST: s, SVOR1: a, SVOR2: b, ...x });
+  }
+  for (const [s, k, t] of [['IA', 'WK', 'In work'], ['FR', 'RE', 'Released'], ['OB', 'OB', 'Obsolete']]) put(sys, 'TDWST', { CVLANG: 'E', DOKST: s, STABK: k, DOSTX: t });
+  for (const [o, t] of [['MARA', 'Material'], ['EQUI', 'Equipment'], ['EKPO', 'Purchase order item']]) put(sys, 'TDWOT', { LANGU: 'E', DOKOB: o, KTXT: t }); for (const [d, t, m, x] of [['PDF', 'Acrobat', 'application/pdf', 'pdf'], ['DWG', 'AutoCAD', 'image/vnd.dwg', 'dwg'], ['TIF', 'Scanned drawing', 'image/tiff', 'tif']]) put(sys, 'TDWP', { DAPPL: d, CVTEXT: t, MIMETYPE: m, APPSFX: x });
+  put(sys, 'TDWD', { DTTRG: 'FILESRV', TYPDT: 'PC', CVTEXT: 'Drawing office share until 2018', SERVERPATH: '\\\\filesrv01\\drawings\\' });
+  L.repositories = [OLD, NOW, OUT];
+}
+
+export function attachments(sys, c) {
+  const { db } = sys, r = sys.rng.fork('legacy/attachments'), L = sys.legacy, q = (s, ...a) => db.query(s, ...a), end = c.end, A = L.files = { orphan: [], drawings: [], ok: [] }, utc = (d, t) => +(d + t), clock = () => `${pad(r.int(8, 19), 2)}${pad(r.int(0, 59), 2)}${pad(r.int(0, 59), 2)}`;
+  // --- ArchiveLink: scanned bills, papers of vendors, printed orders and invoices
+  const link = (t, SAP_OBJECT, OBJECT_ID, ARCHIV_ID, AR_OBJECT, AR_DATE, keep) => db.insert(t, { SAP_OBJECT, OBJECT_ID, ARCHIV_ID, ARC_DOC_ID: guid(r), AR_OBJECT, AR_DATE, DEL_DATE: keep ? addDays(AR_DATE, 2922) : '', RESERVE: 'PDF' }), scan = d => { const x = addDays(d, r.weighted([[0, 6], [1, 3], [3, 1]])); return x > end ? end : x; };
+  for (const x of q('SELECT BELNR n, GJAHR j, CPUDT d FROM RBKP ORDER BY 1,2')) if (r.chance(.94)) link('TOA01', 'BUS2081', x.n + x.j, NOW, 'ZMMINVOICE', scan(x.d), true); for (const x of q("SELECT BUKRS b, BELNR n, GJAHR j, CPUDT d FROM BKPF WHERE TCODE IN ('FB60','FV60') AND CPUDT>=? ORDER BY 1,2,3", c.start)) if (r.chance(.8)) link('TOA01', 'BKPF', x.b + x.n + x.j, NOW, 'ZFIINVOICE', scan(x.d), true);
+  const paper = L.printed = r.chance(.6) ? ['EF', 'V3'] : ['EF']; for (const [k, o, a, len] of [['EF', 'EKKO', 'MEOORDER', 10], ['V3', 'VBRK', 'SDOINVOICE', 10]]) if (paper.includes(k)) for (const x of q("SELECT OBJKY o, MIN(ERDAT) d FROM NAST WHERE KAPPL=? AND VSTAT='1' AND NACHA='1' GROUP BY 1 ORDER BY 1", k)) link('TOA01', o, x.o.slice(0, len), OUT, a, x.d, true);
+  for (const v of q('SELECT LIFNR n, ERDAT d FROM LFA1 ORDER BY 1')) if (r.chance(v.d < '20190318' ? .5 : .75)) link('TOA01', 'LFA1', v.n, v.d < '20190318' ? OLD : NOW, 'ZVENDDOC', v.d < '20140401' ? addDays('20140401', r.int(10, 900)) : v.d);
+  // Bills of the first years. The documents are archived, the links stayed. They name the repository of the old scanning system.
+  const y0 = r.int(900, 1900); for (let i = 0, n = 5105600000 + r.int(1, 60); i < y0; i++) { n += r.int(1, 3); const d = addDays('20140405', Math.floor(i / y0 * 1700)); if (weekday(d)) link('TOA01', 'BUS2081', `${n}${+d.slice(4, 6) > 3 ? d.slice(0, 4) : d.slice(0, 4) - 1}`, OLD, 'ZMMINVOICE', d); }
+
+  // --- Attachments of generic object services
+  let no = r.int(20000, 90000); const FOL = 'FOL29000000000004', yr = d => pad(+d.slice(2, 4) + 18, 2), name = new Map(q("SELECT BNAME b, 0 n FROM USR02").map(x => [x.b, 1]));
+  const attach = (type, key, who, d, t = clock(), note) => {
+    const id = pad(no += r.int(1, 4), 12), OBJTP = note ? 'RAW' : 'EXT', y = yr(d), file = note ?? r.pick(NAMES[type]).replace('{n}', () => r.int(1000, 99999)), ext = note ? 'TXT' : file.split('.').at(-1).toUpperCase().slice(0, 3), size = note ? note.length : r.int(20, 4200) * 1024;
+    db.insert('SRGBTBREL', { BRELGUID: guid(r), RELTYPE: note ? 'NOTE' : 'ATTA', INSTID_A: key, TYPEID_A: type, CATID_A: 'BO', INSTID_B: `${FOL}${OBJTP}${y}${id}`, TYPEID_B: 'MESSAGE', CATID_B: 'BO', UTCTIME: utc(d, t) }); const x = { OBJTP, OBJYR: y, OBJNO: id };
+    db.insert('SOOD', { ...x, OBJLA: 'E', OBJNAM: note ? 'NOTE' : 'MESSAGE', OBJDES: file.replace(/\.\w+$/, '').slice(0, 50), OWNNAM: who, CRONAM: who, CRDAT: d, CRTIM: t, CHONAM: who, CHDAT: d, CHTIM: t, FILE_EXT: ext, OBJLEN: size, EXTCT: note ? '' : 'K', OBJSNS: 'O' }); db.insert('SOFM', { FOLTP: 'FOL', FOLYR: '29', FOLNO: '000000000004', DOCTP: OBJTP, DOCYR: y, DOCNO: id, RCDAT: d, RCTIM: t });
+    if (note) pack([['', note]]).forEach((CLUSTD, SRTF2) => db.insert('SOC3', { RELID: 'SO', SRTFD: OBJTP + y + id, SRTF2, CLUSTR: CLUSTD.length / 2, CLUSTD }));
+    else { const PHIO_ID = guid(r), LOIO_ID = guid(r), k = { CREA_USER: who, CREA_TIME: d + t, CHNG_USER: who, CHNG_TIME: d + t }; db.insert('SOFFLOIO', { LOIO_ID, LO_CLASS: 'SOFFLOIO', MASTER_LG: 'E', PROP05: OBJTP + y + id, ...k }); db.insert('SOFFPHIO', { PHIO_ID, PH_CLASS: 'SOFFPHIO', LOIO_ID, LO_CLASS: 'SOFFLOIO', STATE: '0001', LANGU: 'E', STOR_CAT: NOW, ...k }); db.insert('SOFFPHF', { PHIO_ID, FILE_NUM: 1, PH_CLASS: 'SOFFPHIO', FILE_NAME: file, FILE_SIZE: size, MIMETYPE: { PDF: 'application/pdf', JPG: 'image/jpeg', JPE: 'image/jpeg', XLS: 'application/vnd.ms-excel', DOC: 'application/msword', MSG: 'application/vnd.ms-outlook' }[ext] }); return { ...x, PHIO_ID, LOIO_ID }; }
+  };
+  const some = (sql, p, type, key, twice = .1) => { for (const x of q(sql)) if (r.chance(p)) { const d = x.d < '20140401' ? '20140401' : x.d; attach(type, key(x), x.u, d); if (r.chance(twice)) attach(type, key(x), x.u, d); if (r.chance(.12)) attach(type, key(x), x.u, d, undefined, r.pick(NOTES)); } };
+  some("SELECT EBELN n, AEDAT d, ERNAM u FROM EKKO WHERE BSTYP='F' AND BSART<>'UB' ORDER BY 1", .09, 'BUS2012', x => x.n, .3); some("SELECT EBELN n, AEDAT d, ERNAM u FROM EKKO WHERE BSTYP='K' ORDER BY 1", .8, 'BUS2014', x => x.n, .5); some('SELECT LIFNR n, ERDAT d, ERNAM u FROM LFA1 ORDER BY 1', .22, 'LFA1', x => x.n, .5);
+  some(`SELECT BUKRS||BELNR||GJAHR n, CPUDT d, USNAM u FROM BKPF WHERE TCODE='FB50' AND CPUDT>='${c.start}' ORDER BY 1`, .2, 'BKPF', x => x.n); if (db.count('QMEL')) some("SELECT QMNUM n, ERDAT d, ERNAM u FROM QMEL WHERE QMART LIKE 'M%' ORDER BY 1", .07, 'BUS2038', x => x.n, .4); if (db.count('VBAK')) some("SELECT VBELN n, ERDAT d, ERNAM u FROM VBAK WHERE VBTYP='C' ORDER BY 1", .03, 'BUS2032', x => x.n); if (db.count('EQUI')) some("SELECT EQUNR n, ERDAT d, ERNAM u FROM EQUI ORDER BY 1", .15, 'EQUI', x => x.n);
+  // A clean-up in SAPoffice took some files along that still hung on documents.
+  const ext = q("SELECT INSTID_A a, TYPEID_A t, INSTID_B b FROM SRGBTBREL WHERE RELTYPE='ATTA' AND TYPEID_A IN ('BUS2012','BUS2014','LFA1') ORDER BY UTCTIME, INSTID_B"), one = Map.groupBy(ext, x => x.t + x.a); for (const x of r.shuffle(ext.slice(0, Math.max(20, ext.length >> 1)).filter(x => one.get(x.t + x.a).length === 1)).slice(0, r.int(3, 7))) { const [tp, yy, nn] = [x.b.slice(17, 20), x.b.slice(20, 22), x.b.slice(22)]; db.delete('SOOD', { OBJTP: tp, OBJYR: yy, OBJNO: nn }); db.delete('SOFM', { DOCTP: tp, DOCYR: yy, DOCNO: nn }); const l = q('SELECT LOIO_ID i FROM SOFFLOIO WHERE PROP05=?', tp + yy + nn)[0].i, p = q('SELECT PHIO_ID i FROM SOFFPHIO WHERE LOIO_ID=?', l)[0].i; db.delete('SOFFLOIO', { LOIO_ID: l }); db.delete('SOFFPHIO', { PHIO_ID: p }); db.delete('SOFFPHF', { PHIO_ID: p }); A.orphan.push([x.t, x.a, tp + yy + nn]); }
+  // Which message belongs to which document
+  let role = r.int(300000, 900000); for (const x of q("SELECT c.DOCNUM n, c.MESTYP m, c.CREDAT d, c.CRETIM t, s.STATXT x, s.STAPA1 a, s.STAPA2 b FROM EDIDC c JOIN EDIDS s ON s.MANDT=c.MANDT AND s.DOCNUM=c.DOCNUM WHERE c.DIRECT='2' AND s.STATUS='53' GROUP BY c.DOCNUM ORDER BY 1")) { const doc = x.m === 'ORDERS' ? /\d{10}/.exec(x.x)?.[0] : /^\d{10}$/.test(x.a) ? x.a + x.d.slice(0, 4) : ''; if (!doc) continue; const [a, b] = [pad(++role, 22), pad(++role, 22)], UTCTIME = utc(x.d, x.t); db.insert('SRRELROLES', { OBJKEY: x.n, OBJTYPE: 'IDOC', ROLETYPE: 'INIDOC', ROLEID: a, UTCTIME }); db.insert('SRRELROLES', { OBJKEY: doc, OBJTYPE: x.m === 'ORDERS' ? 'BUS2032' : 'BUS2017', ROLETYPE: 'INBELEG', ROLEID: b, UTCTIME }); db.insert('IDOCREL', { ROLE_A: a, ROLE_B: b, BRELTYP: 'IDC0', UTCTIME }); }
+
+  // --- Drawings. Made parts nearly all have one, castings many, bought parts few.
+  const needs = { HALB: .75, FERT: .9, ROH: .3, ERSA: .08, HAWA: .05 }, makers = [sys.users.by?.engineer?.[0], sys.users.masterData].flat().filter(Boolean), used = new Set(db.count('AFKO') ? q('SELECT DISTINCT PLNBEZ m FROM AFKO UNION SELECT DISTINCT MATNR FROM RESB').map(x => x.m) : []);
+  const mats = q("SELECT m.MATNR m, m.MTART t, m.ERSDA d, m.MATKL k, t.MAKTX x FROM MARA m LEFT JOIN MAKT t ON t.MANDT=m.MANDT AND t.MATNR=m.MATNR AND t.SPRAS='E' WHERE m.LVORM='' ORDER BY 1"), L0 = 'DRW'; let nr = 4200, stuck = r.int(2, 5), fine = r.int(3, 6);
+  for (const m of mats) if (r.chance(needs[m.t] ?? 0)) {
+    const DOKNR = `${{ HALB: 'P', FERT: 'A', ROH: 'C' }[m.t] ?? 'X'}-${nr += r.int(1, 4)}`, k = { DOKAR: L0, DOKNR, DOKTL: '000' }, n = r.weighted([[1, 5], [2, 3], [3, 2], [4, 1]]); let d = m.d < '20140401' ? addDays('20140401', r.int(0, 300)) : m.d; const runs = [], busy = used.has(m.m) || m.t === 'FERT';
+    for (let v = 0; v < n && d <= end; v++) { runs.push(d); d = addDays(d, r.int(200, 1500)); } const latest = runs.at(-1), open = busy && stuck && r.chance(.12) && latest < addDays(end, -400) ? 'none' : busy && fine && runs.length > 1 && r.chance(.1) ? 'new' : '';
+    runs.forEach((day, v) => {
+      const last = v === runs.length - 1, DOKVR = pad(v, 2), who = r.pick(makers), free = addDays(day, r.int(1, 25)), DOKST = last && open ? 'IA' : last || open === 'new' && v === runs.length - 2 ? 'FR' : 'OB', app = day < '20180910' ? 'TIF' : r.pick(['DWG', 'PDF', 'PDF']), old = day < '20180910', file = `${DOKNR}_${DOKVR}.${app.toLowerCase()}`;
+      db.insert('DRAW', { ...k, DOKVR, DWNAM: who, DOKST, LABOR: '', ADATUM: day, DAPPL: app, FILEP: old ? file : '', DTTRG: old ? 'FILESRV' : '', PREVR: v ? pad(v - 1, 2) : '' }); db.insert('DRAT', { ...k, DOKVR, LANGU: 'E', DKTXT: (m.x || m.m).slice(0, 40), DKTXT_UC: (m.x || m.m).slice(0, 40).toUpperCase() }); db.insert('DRAD', { ...k, DOKVR, DOKOB: 'MARA', OBZAE: 1, OBJKY: m.m });
+      let z = 0; const log = (s, on, u = who) => on <= end && db.insert('DRAP', { ...k, DOKVR, DOKST: s, STZAE: ++z, DATUM: on, PZEIT: '10:15:00', PRNAM: u }); log('IA', day); if (DOKST !== 'IA') log('FR', free, sys.users.by?.engineer?.[1] ?? who); if (DOKST === 'OB') log('OB', runs[v + 1] && open !== 'none' ? addDays(runs[v + 1], 26) : addDays(day, 60));
+      if (!old) { const PHIO_ID = guid(r), LO = guid(r), t = { CREA_USER: who, CREA_TIME: day + '101500', CHNG_USER: who, CHNG_TIME: day + '101500' }; db.insert('DMS_DOC2LOIO', { ...k, DOKVR, LO_TYPE: 'OR', LO_INDEX: 1, LO_OBJID: LO }); db.insert('DMS_PH_CD1', { PHIO_ID, PH_CLASS: 'DMS_PCD1', LOIO_ID: LO, LO_CLASS: 'DMS_LCD1', STATE: '0001', DESCRIPT: file, STOR_CAT: 'DMS_PRD', ...t }); }
+    });
+    if (open === 'none') { stuck--; A.drawings.push([L0, DOKNR, m.m]); } else if (open === 'new') { fine--; A.ok.push([L0, DOKNR, m.m]); }
+    db.update('MARA', { MATNR: m.m }, { ZEINR: DOKNR, ZEIAR: L0, ZEIVR: pad(Math.max(0, runs.length - 1 - (open === 'new' ? 1 : 0)), 2) });
+  }
+}

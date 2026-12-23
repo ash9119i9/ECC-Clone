@@ -1,0 +1,186 @@
+// Standard transactions: code|text|program|screen|authorization object checked at the start (TSTC, TSTCT, TSTCA).
+export const TCODES = Object.fromEntries(`
+AB01|Create asset transactions|SAPMA01B|100|A_B_ANLKL ACTVT=01 ANLKL BUKRS
+BD87|Status Monitor for ALE Messages|RBDMON00|100
+F-02|Enter G/L Account Posting|SAPMF05A|100
+F-03|Clear G/L Account|SAPMF05A|131
+F-43|Enter Vendor Invoice|SAPMF05A|100
+F-44|Clear Vendor|SAPMF05A|131
+F-48|Post Vendor Down Payment|SAPMF05A|110
+F-53|Post Outgoing Payments|SAPMF05A|103
+F-58|Payment with Printout
+F.05|Foreign Currency Valuation
+F.08|G/L: Account Balances|SAPMS38M|101
+F.13|Automatic Clearing without Currency|SAPF124|1000
+F.07|ABAP/4 Report: C/V Bal.Carryforward|SAPF010|1000
+F.14|ABAP/4 Report: Recurring Entries|SAPMS38M|101
+F.16|ABAP/4 Report: G/L Bal.Carryforward|SAPFGVTR|1000
+F.80|Mass Reversal of Documents
+F110|Parameters for Automatic Payment|SAPF110V|200|F_REGU_BUK BUKRS FBTCH
+FB02|Change Document|SAPMF05L|100|F_BKPF_BUK ACTVT=02 BUKRS
+FB03|Display Document|SAPMF05L|100|F_BKPF_BUK ACTVT=03 BUKRS
+FB08|Reverse Document|SAPMF05A|105|F_BKPF_BUK ACTVT=01 BUKRS
+FB50|G/L Acct Pstg: Single Screen Trans.|SAPMF05A|1099
+FB60|Enter Incoming Invoices|SAPMF05A|1099
+FB65|Enter Incoming Credit Memos|SAPMF05A|1099
+FBD1|Enter Recurring Entry|SAPMF05A|106|F_BKPF_BUK ACTVT=01 BUKRS
+FBL1N|Vendor Line Items|RFITEMAP|1000|F_BKPF_KOA ACTVT=03 KOART=K
+FBL3N|G/L Account Line Items|RFITEMGL|1000|F_BKPF_BUK ACTVT=03 BUKRS
+FBRA|Reset Cleared Items|SAPMF05R|100
+FBZ5|Print Check for Payment Document|SAPMFCHK|750
+FCH5|Create Check Information|SAPMFCHK|500|F_PAYR_BUK ACTVT=02 BUKRS
+FI01|Create Bank|SAPMF02B|100|F_BNKA_MAN ACTVT=01
+FK01|Create Vendor (Accounting)|SAPMF02K|105|F_LFA1_APP ACTVT=01 APPKZ=F
+FK02|Change Vendor (Accounting)|SAPMF02K|106|F_LFA1_APP ACTVT=02 APPKZ=F
+FK03|Display Vendor (Accounting)|SAPMF02K|106|F_LFA1_APP ACTVT=03 APPKZ=F
+FK04|Vendor Changes (Accounting)|SAPMF01A|100|F_LFA1_APP ACTVT=08 APPKZ=F
+FK05|Block Vendor (Accounting)|SAPMF02K|505|F_LFA1_APP ACTVT=05 APPKZ=F
+FK06|Mark Vendor for Deletion (Acctng)|SAPMF02K|505|F_LFA1_APP ACTVT=06 APPKZ=F
+FK08|Confirm Vendor Individually (Acctng)|SAPMF02K|505|F_LFA1_APP ACTVT=08 APPKZ=F
+FK09|Confirm Vendor List (Accounting)|RFKCON00|1000
+FK10N|Vendor Balance Display|RFAPBALANCE|1000
+FS00|G/L acct master record maintenance|SAPGL_ACCOUNT_MASTER_START|1000|F_SKA1_BUK ACTVT BUKRS
+FS10N|Balance Display|RFGLBALANCE|1000
+FV60|Park Incoming Invoices|SAPMF05A|1099
+KB11N|Enter Manual Repostings of Costs|SAPLK23F1|1200
+KB61|Enter Reposting of CO Line Items|SAPMK23D|1000
+KS03|Display Cost Center|SAPLKMA1|200
+KSB1|Cost Centers: Actual Line Items|RKAEP000|100
+KSU5|Execute Actual Assessment|SAPMKGA2|101
+MB1A|Goods Withdrawal|SAPMM07M|400|M_MSEG_WWA ACTVT=01 WERKS
+MB1B|Transfer Posting|SAPMM07M|400|M_MSEG_WWA ACTVT=01 WERKS
+MB1C|Other Goods Receipts|SAPMM07M|400|M_MSEG_WWA ACTVT=01 WERKS
+MB21|Create Reservation|SAPMM07R|500|M_MRES_WWA ACTVT=01 WERKS
+MB24|Reservation List|RM07RESL|1000|M_MRES_WWA ACTVT=03 WERKS
+MB25|Reservation List|RM07RESL|1000|M_MRES_WWA ACTVT=03 WERKS
+MB51|Material Doc. List|RM07DOCS|1000|M_MSEG_WMB ACTVT=03 WERKS
+MB52|List of Warehouse Stocks on Hand|RM07MLBS|1000|M_MATE_WRK ACTVT=03 WERKS
+MB5B|Stocks for Posting Date|RM07MLBD|1000|M_MSEG_WMB ACTVT=03 WERKS
+MB5S|Display List of GR/IR Balances|RM07MSAL|1000|M_BEST_EKO ACTVT=03 EKORG
+MB5T|Stock in transit CC|RM07MTRB|1000
+MB90|Output Processing for Mat. Documents|MM70AMEA|1000|M_MSEG_WMB ACTVT=04 WERKS
+MBRL|Return Delivery for Matl Document|SAPMM07M|460|M_MSEG_WMB ACTVT=01 WERKS
+MBST|Cancel Material Document|SAPMM07M|460|M_MSEG_WMB ACTVT=01 WERKS
+MD01|MRP Run|SAPMM61X|100
+MD02|MRP - Single-item, Multi-level -|SAPMM61X|150
+MD04|Display Stock/Requirements Situation|SAPMM61R|300
+MD06|Collective Display Of MRP List|SAPMM61R|200
+MD07|Current Material Overview|SAPMM61R|210
+MD11|Create Planned Order|SAPMM61P|100
+ME01|Maintain Source List|SAPLMEOR|200|M_ORDR_WRK ACTVT=02 WERKS
+ME04|Changes to Source List|RM06WCD1|1000|M_ORDR_WRK ACTVT=08 WERKS
+ME0M|Source List for Material|RM06W001|1000|M_ORDR_WRK ACTVT=03 WERKS
+ME11|Create Purchasing Info Record|SAPMM06I|100|M_EINF_EKO ACTVT=01 EKORG
+ME12|Change Purchasing Info Record|SAPMM06I|100|M_EINF_EKO ACTVT=02 EKORG
+ME13|Display Purchasing Info Record|SAPMM06I|100|M_EINF_EKO ACTVT=03 EKORG
+ME1L|Info Records per Vendor|RM06IL00|1000|M_EINF_EKO ACTVT=03 EKORG
+ME21N|Create Purchase Order|RM_MEPO_GUI|1000|M_BEST_EKO ACTVT=01 EKORG
+ME22N|Change Purchase Order|RM_MEPO_GUI|1000|M_BEST_EKO ACTVT=02 EKORG
+ME23N|Display Purchase Order|RM_MEPO_GUI|1000|M_BEST_EKO ACTVT=03 EKORG
+ME28|Release Purchase Order|RM06EF00|1000|M_EINK_FRG FRGCO FRGGR
+ME29N|Release purchase order|RM_MEPO_GUI|1000|M_BEST_EKO ACTVT=02 EKORG
+ME2K|Purch. Orders by Account Assignment|RM06EK00|1000|M_BEST_EKO ACTVT=03 EKORG
+ME2L|Purchase Orders by Vendor|RM06EL00|1000|M_BEST_EKO ACTVT=03 EKORG
+ME2M|Purchase Orders by Material|RM06EM00|1000|M_BEST_EKO ACTVT=03 EKORG
+ME2N|Purchase Orders by PO Number|RM06EN00|1000|M_BEST_EKO ACTVT=03 EKORG
+ME31K|Create Contract|SAPMM06E|200|M_RAHM_EKO ACTVT=01 EKORG
+ME32K|Change Contract|SAPMM06E|205|M_RAHM_EKO ACTVT=02 EKORG
+ME33K|Display Contract|SAPMM06E|205|M_RAHM_EKO ACTVT=03 EKORG
+ME41|Create Request For Quotation|SAPMM06E|300|M_ANFR_EKO ACTVT=01 EKORG
+ME47|Create Quotation|SAPMM06E|305|M_ANGB_EKO ACTVT=01 EKORG
+ME49|Price Comparison List|RM06EPS0|1000|M_ANGB_EKO ACTVT=03 EKORG
+ME51N|Create Purchase Requisition|RM_MEREQ_GUI|1000|M_BANF_WRK ACTVT=01 WERKS
+ME52N|Change Purchase Requisition|RM_MEREQ_GUI|1000|M_BANF_WRK ACTVT=02 WERKS
+ME53N|Display Purchase Requisition|RM_MEREQ_GUI|1000|M_BANF_WRK ACTVT=03 WERKS
+ME54N|Release Purchase Requisition|RM_MEREQ_GUI|1000|M_EINK_FRG FRGCO FRGGR
+ME55|Collective Release of Purchase Reqs.|RM06BF00|1000|M_EINK_FRG FRGCO FRGGR
+ME57|Assign and Process Requisitions|RM06BZ00|1000|M_BANF_WRK ACTVT=02 WERKS
+ME59N|Automatic generation of POs|RM06BB30|1000|M_BEST_EKO ACTVT=01 EKORG
+ME5A|Purchase Requisitions: List Display|RM06BA00|1000|M_BANF_WRK ACTVT=03 WERKS
+ME61|Maintain Vendor Evaluation|SAPMM06L|100|M_LIBE_EKO ACTION=A EKORG
+ME80FN|General Analyses (F)|RM06EAAW|1000
+MEKE|Conditions for Vendor|RM06K023|1000|V_KONH_VKS ACTVT=03 KSCHL
+MEMASSPO|Mass Change of Purchase Orders
+MI01|Create Physical Inventory Document|SAPMM07I|700|M_ISEG_WIB ACTVT=01 WERKS
+MI04|Enter Inventory Count with Document|SAPMM07I|701|M_ISEG_WZL ACTVT=01 WERKS
+MI07|Process List of Differences|SAPMM07I|701|M_ISEG_WDB ACTVT=01 WERKS
+MI20|Print List of Differences|RM07IDIF|1000|M_ISEG_WDB ACTVT=03 WERKS
+MI22|Display Phys. Inv. Docs. f. Material|RM07IMAT|1000|M_ISEG_WIB ACTVT=03 WERKS
+MIGO|Goods Movement|SAPLMIGO|1
+MIR4|Call MIRO - Change Status|SAPLMR1M|6150|M_RECH_WRK ACTVT=03 WERKS
+MIR5|Display List of Invoice Documents|RMMR1MDI|1000
+MIR6|Invoice Overview|SAPMM08N|200
+MIR7|Park Invoice|SAPLMR1M|6000|M_RECH_WRK ACTVT=77 WERKS
+MIRA|Fast Invoice Entry|SAPLMR1M|6000|M_RECH_WRK ACTVT=01 WERKS
+MIRO|Enter Incoming Invoice|SAPLMR1M|6000|M_RECH_WRK ACTVT=01 WERKS
+MK01|Create vendor (Purchasing)|SAPMF02K|107|F_LFA1_APP ACTVT=01 APPKZ=M
+MK02|Change vendor (Purchasing)|SAPMF02K|108|F_LFA1_APP ACTVT=02 APPKZ=M
+MK03|Display vendor (Purchasing)|SAPMF02K|108|F_LFA1_APP ACTVT=03 APPKZ=M
+ML81N|Service Entry Sheet|SAPLMLSR|400
+ML85|Collective Release of Entry Sheets|RMSRVF00|1000|M_BEST_EKO ACTVT=02 EKORG
+MM01|Create Material &|SAPMMG01|1000|M_MATE_STA ACTVT=01 STATM
+MM02|Change Material &|SAPMMG01|1000|M_MATE_STA ACTVT=02 STATM
+MM03|Display Material &|SAPMMG01|1000|M_MATE_STA ACTVT=03 STATM
+MM04|Display Material Change Documents|SAPMM03A|100|M_MATE_STA ACTVT=08 STATM
+MM06|Flag Material for Deletion|SAPMM03G|100|M_MATE_STA ACTVT=06 STATM
+MM17|Mass Maintenance: Indus. Matl Master
+MM50|List Extendable Materials|SAPMMGMP|1000|M_MATE_STA ACTVT=01 STATM
+MMAM|Change Material Type|SAPMM03Z|100|M_MATE_STA ACTVT=02 STATM
+MMBE|Stock Overview|RMMMBESTN|1000|M_MATE_WRK ACTVT=03 WERKS
+MMPV|Close Periods|RMMMPERI|1000|M_MATE_PER AKTPR BUKRS
+MMRV|Allow Posting to Previous Period|SAPMM03Y|100|M_MATE_PER AKTPR=01 BUKRS
+MR11|GR/IR account maintenance|SAPRCKM_MR11|1000
+MR8M|Cancel Invoice Document|SAPLMR1M|300
+MR90|Messages for Invoice Documents|MM70AMRA|1000
+MRBR|Release Blocked Invoices|RM08RELEASE|1000|M_RECH_EKG ACTVT=03 EKGRP
+MRKO|Settle Consignment/Pipeline Liabs.|RMVKON00|1000
+MRRL|Evaluated Receipt Settlement|RMMR1MRS|1000
+OB52|C FI Maintain Table T001B
+PFCG|Role Maintenance|SAPLPRGN_TREE|121|S_USER_AGR ACTVT ACT_GROUP
+RZ10|Maintain Profile Parameters|SAPLSPFL|2000
+S_ALR_87012078|Due Date Analysis for Open Items
+S_ALR_87012082|Vendor Balances in Local Currency
+S_ALR_87012103|List of Vendor Line Items
+S_ALR_87012277|G/L Account Balances
+S_ALR_87012357|Advance Return for Tax on Sales/Pur.
+SBWP|SAP Business Workplace|SAPMSSO0|1000
+SCC4|Client Administration
+SE09|Transport Organizer|RDDM0001|100|S_TRANSPRT ACTVT=03 TTYPE
+SE10|Transport Organizer|RDDM0001|100|S_TRANSPRT ACTVT=03 TTYPE
+SE11|ABAP Dictionary Maintenance|DD_START|1000|S_DEVELOP ACTVT=03 DEVCLASS OBJNAME OBJTYPE P_GROUP
+SE16|Data Browser|SAPLSETB|230
+SE16N|General Table Display|RK_SE16N|1000
+SE38|ABAP Editor|RSABAPPROGRAM|1000|S_DEVELOP ACTVT=03 DEVCLASS OBJNAME OBJTYPE P_GROUP
+SE93|Maintain Transaction Codes|SAPLSEUK|390|S_DEVELOP ACTVT=03 DEVCLASS OBJNAME OBJTYPE P_GROUP
+SM12|Display and Delete Locks|RSENQRR2|1000
+SM13|Administrate Update Records|SAPMSM13|1000
+SM19|Security Audit Configuration|SAPMSM19|300
+SM20|Analysis of Security Audit Log|SAPMSM20|300
+SM21|system log|RSYSLOG|1000
+SM30|Call View Maintenance|SAPMSVMA|100
+SM36|Schedule Background Job|SAPLBTCH|2050
+SM37|Overview of job selection|SAPLBTCH|3000
+SM50|Work Processes of AS Instance|RSMON000_ALV_NEW|1000
+SM51|Started AS Instances|RSM51000_ALV_NEW|1000
+SM59|RFC Destinations (Display/Maintain)|SAPMCRFC|100|S_RFC_ADM ACTVT ICF_VALUE RFCDEST RFCTYPE
+SM66|Systemwide Work Process Overview|SAPMSM66|1000|S_RZL_ADM ACTVT=03
+SP01|Output Controller|RSPOSP01NR|2000
+SPAM|Support Package Manager|SAPMSPAM|100
+ST03N|Workload and Performance Statistics|SAPWL_ST03N|1000|S_ADMI_FCD S_ADMI_FCD=ST0R
+ST22|ABAP Dump Analysis|RSSHOWRABAX|1000|S_DEVELOP ACTVT=03 DEVCLASS OBJNAME OBJTYPE P_GROUP
+STMS|Transport Management System|SAPLTMSU|100|S_TRANSPRT ACTVT=03 TTYPE
+SU01|User Maintenance|SAPMSUU0|1000|S_USER_GRP ACTVT CLASS
+SU01D|User Display|SAPMSUU0D|1000|S_USER_GRP ACTVT=03 CLASS
+SU3|Maintain Users Own Data|SAPMSUU0O|1000
+SU53|Evaluate Authorization Check|SAPMS01G|1000
+SUIM|User Information System|RSUSRSUIM|1000
+WE02|Display IDoc|RSEIDOC2|1000
+WE05|IDoc Lists|RSEIDOC2|1000
+WE19|Test tool|SAPMSED7|10|S_IDOCCTRL ACTVT=16 EDI_TCD=WE19
+XK01|Create Vendor (Centrally)|SAPMF02K|100|F_LFA1_APP ACTVT=01 APPKZ=*
+XK02|Change vendor (centrally)|SAPMF02K|101|F_LFA1_APP ACTVT=02 APPKZ=*
+XK03|Display vendor (centrally)|SAPMF02K|101|F_LFA1_APP ACTVT=03 APPKZ=*
+XK05|Block Vendor (Centrally)|SAPMF02K|500|F_LFA1_APP ACTVT=05 APPKZ=*
+XK06|Mark vendor for deletion (centrally)|SAPMF02K|500|F_LFA1_APP ACTVT=06 APPKZ=*
+XK99|Mass maintenance, vendor master
+`.trim().split('\n').map(l => { const [t, text, pgm = '', dynpro = '', auth = ''] = l.split('|'), [obj = '', ...f] = auth.split(' '); return [t, { text, pgm, dynpro, obj, fields: f.map(x => x.split('=')) }]; }));

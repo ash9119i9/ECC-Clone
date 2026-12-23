@@ -1,0 +1,57 @@
+// Make to order: planning for one sales order item on its own (requirements class with account assignment M), purchase of its parts, and a bill of material that only this order has (CU51).
+import { r3, pad, addDays, daysBetween } from '../../core/util.js';
+import { readConfig } from './configure.js';
+import { explode, forget, kind, need, versions } from './structure.js';
+
+export const orderKey = (vbeln, posnr) => vbeln + pad(posnr, 6), ownerOfKey = k => ({ vbeln: k.slice(0, 10), posnr: k.slice(10) });
+export const configOf = (db, { vbeln, posnr }) => readConfig(db, db.select('VBAP', { VBELN: vbeln, POSNR: posnr }, { fields: ['CUOBJ'] })[0]?.CUOBJ);
+const mark = o => ({ KNTTP: 'M', SOBKZ: 'E', KZBWS: 'M', KDAUF: o.vbeln, KDPOS: o.posnr });
+
+/* Each order item is planned for itself: its requirement against its own stock and its own orders. Never more than the order wants, no safety stock, no lot size.
+   Parts that are bought for the order get a requisition with the order as account assignment. All other parts add to the common requirements (add). BUYING: days until the order is out. */
+export function individual(ctx, { werks, date, mats, add, BUYING, lists }) {
+  const { db } = ctx, out = { planned: 0, changed: 0, deleted: 0, requisitions: [], sections: new Map() }, q = (s, ...a) => db.query(s, ...a), sums = rows => { const m = new Map(); for (const r of rows) if (r.n > 0) { const k = r.v + r.i + '|' + r.m; m.set(k, r3((m.get(k) || 0) + r.n)); } return m; };
+  const show = (m, o, x) => { if (!lists) return; const k = m + '|' + o; if (!out.sections.has(k)) out.sections.set(k, []); out.sections.get(k).push(x); };
+  const wants = q(`SELECT CASE WHEN "VBTYP"='J' THEN "VBELE" ELSE "VBELN" END v,CASE WHEN "VBTYP"='J' THEN "POSNE" ELSE "POSNR" END i,"MATNR" m,SUM("OMENG") n,MIN("MBDAT") d,MAX("CUOBJ") c FROM "VBBE" WHERE "MANDT"='800' AND "WERKS"=? AND "SOBKZ"='E' GROUP BY 1,2,3 ORDER BY 5,1,2`, werks);
+  const plans = new Map(q(`SELECT "PLNUM" p,"KDAUF" v,"KDPOS" i,"MATNR" m,"GSMNG" n,"PSTTR" s,"PEDTR" e FROM "PLAF" WHERE "MANDT"='800' AND "PLWRK"=? AND "SOBKZ"='E' ORDER BY 1`, werks).map(x => [x.v + x.i + '|' + x.m, x])), stock = q(`SELECT "VBELN" v,"POSNR" i,"MATNR" m,SUM("KALAB"+"KAINS") n FROM "MSKA" WHERE "MANDT"='800' AND "WERKS"=? AND "SOBKZ"='E' GROUP BY 1,2,3`, werks);
+  const made = q(`SELECT "KDAUF" v,"KDPOS" i,"MATNR" m,"PSMNG"-"WEMNG" n,"AUFNR" o,"ETRMP" d FROM "AFPO" WHERE "MANDT"='800' AND "DNREL"='' AND "ELIKZ"='' AND "DWERK"=? AND "SOBKZ"='E'`, werks), taken = q(`SELECT "KDAUF" v,"KDPOS" i,"MATNR" m,"BDMNG"-"ENMNG" n,"BDTER" d,"RSNUM" o,"RSPOS" p FROM "RESB" WHERE "MANDT"='800' AND "KZEAR"='' AND "XLOEK"='' AND "WERKS"=? AND "SOBKZ"='E'`, werks);
+  const bought = [...q(`SELECT k."VBELN" v,k."VBELP" i,p."MATNR" m,e."MENGE"-e."WEMNG" n,e."EINDT" d,p."EBELN" o,p."EBELP" p,'BE' t FROM "EKPO" p JOIN "EKKN" k ON k."MANDT"=p."MANDT" AND k."EBELN"=p."EBELN" AND k."EBELP"=p."EBELP" JOIN "EKET" e ON e."MANDT"=p."MANDT" AND e."EBELN"=p."EBELN" AND e."EBELP"=p."EBELP" WHERE p."MANDT"='800' AND p."WERKS"=? AND p."ELIKZ"='' AND p."LOEKZ"='' AND p."KNTTP"='M'`, werks), ...q(`SELECT k."VBELN" v,k."VBELP" i,b."MATNR" m,b."MENGE"-b."BSMNG" n,b."LFDAT" d,b."BANFN" o,b."BNFPO" p,'BA' t FROM "EBAN" b JOIN "EBKN" k ON k."MANDT"=b."MANDT" AND k."BANFN"=b."BANFN" AND k."BNFPO"=b."BNFPO" WHERE b."MANDT"='800' AND b."WERKS"=? AND b."EBAKZ"='' AND b."LOEKZ"='' AND b."KNTTP"='M'`, werks)];
+  const have = sums([...stock, ...made, ...bought]), parts = new Map(), part = (o, m, n, d, x) => { const k = o + '|' + m, p = parts.get(k) || { o, m, n: 0, d }; p.n = r3(p.n + n); if (d < p.d) p.d = d; parts.set(k, p); show(m, o, x); };
+  for (const x of stock) show(x.m, x.v + x.i, { k: 'KB', d: date, n: x.n }); for (const x of made) if (x.n > 0) show(x.m, x.v + x.i, { k: 'FE', d: x.d, n: x.n, o: x.o }); for (const x of bought) if (x.n > 0) show(x.m, x.v + x.i, { k: x.t, d: x.d, n: x.n, o: x.o, i: x.p }); for (const x of taken) if (x.n > 0) part(x.v + x.i, x.m, x.n, x.d, { k: 'AR', d: x.d, n: -x.n, o: x.o, i: x.p });
+  for (const w of wants) {
+    const o = w.v + w.i, key = o + '|' + w.m, k = mats.get(w.m), old = plans.get(key), short = r3(w.n - (have.get(key) || 0)); if (!k) continue; show(w.m, o, { k: 'VC', d: w.d, n: -w.n, o: w.v, i: w.i }); if (short <= 0) continue; plans.delete(key);
+    const span = Math.ceil(k.lead * 7 / 6), latest = addDays(w.d, -span - 1), start = latest < date ? date : latest, end = addDays(start, span), owner = ownerOfKey(o), v = versions(db, w.m, werks)[0], b = explode(db, { matnr: w.m, werks, date: start, stlal: v?.STLAL || '01', config: readConfig(db, w.c), owner }); let nr = old?.p;
+    if (!old) { nr = ctx.number('PLAF', '01'); out.planned++; const a = kind(db, w.m, werks); db.insert('PLAF', { PLNUM: nr, MATNR: w.m, PLWRK: werks, PWWRK: werks, PAART: 'KD', BESKZ: 'E', GSMNG: short, PSTTR: start, PEDTR: end, PERTR: addDays(start, -5), TERST: start, TERED: end, DISPO: k.dispo, PLGRP: a.FEVOR, LGORT: a.LGPRO, STLAN: '1', STALT: v?.STLAL || '01', VERID: v?.VERID, PLNTY: 'N', PLNNR: v?.PLNNR, PLNAL: v?.ALNAL, OBART: '1', MEINS: k.u, UMREZ: 1, UMREN: 1, ERFMG: short, ERFME: k.u, NUMVR: '01', PUSER: ctx.user, ...mark(owner), CUOBJ: w.c }); }
+    else if (old.n !== short || Math.abs(daysBetween(old.s, start)) > 2) { db.update('PLAF', { PLNUM: nr }, { GSMNG: short, ERFMG: short, PSTTR: start, PEDTR: end, TERST: start, TERED: end, PALTR: old.e }); out.changed++; }
+    show(w.m, o, { k: 'PA', d: end, n: short, o: nr, late: latest < date }); for (const p of b?.parts || []) if (!p.bulk) { const n = need(p, short); if (p.own) part(o, p.matnr, n, start, { k: 'SB', d: start, n: -n, o: nr }); else add(p.matnr, start, n); }
+  }
+  for (const x of plans.values()) { db.delete('PLAF', { PLNUM: x.p }); out.deleted++; }
+  // What is missing of the parts for the order
+  for (const p of [...parts.values()].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.o + a.m < b.o + b.m ? -1 : 1)) {
+    const k = mats.get(p.m), short = r3(p.n - (have.get(p.o + '|' + p.m) || 0)); if (!k || short <= 0) continue; const lead = k.buy + k.gr + BUYING, out1 = addDays(p.d, -lead), from = out1 < date ? date : out1; if (daysBetween(date, out1) > 11) continue;
+    const nr = ctx.number('BANF', '01'), a = db.one('MARA', { MATNR: p.m }), v = db.one('MBEW', { MATNR: p.m, BWKEY: werks, BWTAR: '' }), o = ownerOfKey(p.o), end = addDays(from, lead);
+    db.insert('EBAN', { BANFN: nr, BNFPO: 10, BSART: 'NB', BSTYP: 'B', STATU: 'N', ESTKZ: 'B', EKGRP: k.ek, ERNAM: ctx.user, ERDAT: ctx.date, TXZ01: kind(db, p.m, werks).text, MATNR: p.m, EMATN: p.m, WERKS: werks, LGORT: '0001', MATKL: a.MATKL, MENGE: short, MEINS: k.u, BADAT: ctx.date, LPEIN: '1', LFDAT: end, FRGDT: from, WEBAZ: k.gr, PREIS: v.VERPR, PEINH: v.PEINH || 1, WAERS: 'INR', PSTYP: '0', KNTTP: 'M', KZVBR: 'E', SOBKZ: 'E', KZBWS: 'M', WEPOS: 'X', REPOS: 'X', DISPO: k.dispo, BANPR: '02', PLIFZ: k.buy });
+    db.insert('EBKN', { BANFN: nr, BNFPO: 10, ZEBKN: 1, ERDAT: ctx.date, ERNAM: ctx.user, MENGE: short, KOKRS: '1000', VBELN: o.vbeln, VBELP: o.posnr }); out.requisitions.push(nr); show(p.m, p.o, { k: 'BA', d: end, n: short, o: nr, i: '00010', late: out1 < date });
+  }
+  return out;
+}
+
+/* CU51: a bill of material for one order item. It starts as a copy of what the configuration selects, without the dependencies. Then parts are exchanged or added:
+   { vbeln, posnr, swap: [{ from, to }], add: [{ matnr, menge }] } */
+function CU51(ctx, { vbeln, posnr, werks = '1010', swap = [], add = [], text }) {
+  const { db } = ctx, p = db.select('VBAP', { VBELN: vbeln, POSNR: posnr }, { fields: ['MATNR', 'CUOBJ', 'ABGRU', 'SOBKZ'] })[0] || ctx.error('V1', '331', `Item ${posnr} does not exist in document ${vbeln}`); if (p.SOBKZ !== 'E' || p.ABGRU) ctx.error('29', '201', `Item ${vbeln} ${posnr} is not made to order`);
+  if (db.count('KDST', { VBELN: vbeln, VBPOS: posnr, MATNR: p.MATNR, WERKS: werks })) ctx.error('29', '205', `Order BOM for ${vbeln} ${posnr} already exists`); if (db.count('AFPO', { KDAUF: vbeln, KDPOS: posnr })) ctx.error('29', '203', 'Production has already begun');
+  const b = explode(db, { matnr: p.MATNR, werks, date: ctx.date, config: readConfig(db, p.CUOBJ) }), nr = pad(Number(db.query(`SELECT COALESCE(MAX("STLNR"),'0') n FROM "KDST"`)[0].n) + 1, 8), k = { STLTY: 'K', STLNR: nr }, who = { ANDAT: ctx.date, ANNAM: ctx.user };
+  const list = b.parts.map(x => { const s = swap.find(s => s.from === x.matnr); return { matnr: s ? s.to : x.matnr, q: x.net, ausch: x.ausch, bulk: x.bulk, unit: x.unit }; }); for (const x of add) list.push({ matnr: x.matnr, q: x.menge, ausch: 0, unit: db.one('MARA', { MATNR: x.matnr })?.MEINS || ctx.error('M3', '305', `Material ${x.matnr} does not exist`) });
+  db.insert('KDST', { VBELN: vbeln, VBPOS: posnr, MATNR: p.MATNR, WERKS: werks, STLAN: '1', STLNR: nr, STLAL: '01', ...who }); db.insert('STKO', { ...k, STLAL: '01', STKOZ: 1, DATUV: ctx.date, ...who, BMEIN: 'EA', BMENG: 1, STLST: '01', WRKAN: werks, STKTX: (text || '').slice(0, 40) });
+  list.forEach((x, i) => { db.insert('STAS', { ...k, STLAL: '01', STLKN: i + 1, STASZ: i + 1, DATUV: ctx.date, ...who }); db.insert('STPO', { ...k, STLKN: i + 1, STPOZ: i + 1, DATUV: ctx.date, ...who, IDNRK: x.matnr, PSWRK: '', POSTP: 'L', POSNR: pad((i + 1) * 10, 4), MEINS: x.unit, MENGE: r3(x.q), AUSCH: x.ausch || 0, SCHGT: x.bulk ? 'X' : '', SANKA: x.bulk ? '' : 'X' }); });
+  forget(db); return { stlnr: nr, items: list.length };
+}
+// What an engineer changes for one order: another part of the same kind, a thicker shaft or a missing seal. pick: a random choice from a list. Gives the data for CU51.
+export function orderChange(db, vbeln, posnr, pick) {
+  const p = db.select('VBAP', { VBELN: vbeln, POSNR: posnr }, { fields: ['MATNR', 'CUOBJ', 'WERKS', 'ERDAT'] })[0], config = p && readConfig(db, p.CUOBJ), b = config && explode(db, { matnr: p.MATNR, werks: p.WERKS, date: p.ERDAT, config }); if (!b) return null;
+  const like = (m, low, high) => db.query(`SELECT o."MATNR" m FROM "MARA" a JOIN "MBEW" v ON v."MANDT"=a."MANDT" AND v."MATNR"=a."MATNR" AND v."BWKEY"=? JOIN "MARA" o ON o."MANDT"=a."MANDT" AND o."MATKL"=a."MATKL" AND o."MTART"=a."MTART" AND o."MEINS"=a."MEINS" AND o."LVORM"='' AND o."MATNR"<>a."MATNR" JOIN "MARC" c ON c."MANDT"=o."MANDT" AND c."MATNR"=o."MATNR" AND c."WERKS"=? AND c."MMSTA"='' AND c."LVORM"='' JOIN "MBEW" w ON w."MANDT"=o."MANDT" AND w."MATNR"=o."MATNR" AND w."BWKEY"=? WHERE a."MANDT"='800' AND a."MATNR"=? AND w."VERPR"+w."STPRS" BETWEEN (v."VERPR"+v."STPRS")*? AND (v."VERPR"+v."STPRS")*? ORDER BY 1`, p.WERKS, p.WERKS, p.WERKS, m, low, high).map(x => x.m);
+  if (config.VC_SEAL === 'TANDEM') { const seal = db.query(`SELECT m."MATNR" m FROM "MAKT" t JOIN "MARC" m ON m."MANDT"=t."MANDT" AND m."MATNR"=t."MATNR" AND m."WERKS"=? AND m."MMSTA"='' AND m."LVORM"='' WHERE t."MANDT"='800' AND t."SPRAS"='E' AND t."MAKTX" LIKE 'Mechanical seal%' ORDER BY 1`, p.WERKS); return seal.length ? { vbeln, posnr, add: [{ matnr: pick(seal).m, menge: 2 }], text: 'Tandem seal, two single seals' } : null; }
+  const own = b.parts.filter(x => x.unit === 'EA' && !x.bulk && !x.own); for (let i = 0; i < 6 && own.length; i++) { const x = pick(own), l = like(x.matnr, 0.7, 1.6); if (l.length) return { vbeln, posnr, swap: [{ from: x.matnr, to: pick(l) }], text: pick(['Customer wants another make', 'Part for higher pressure', 'Agreed with the customer', 'Drawing changed for this order']) }; } return null;
+}
+export default { CU51 };

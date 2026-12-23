@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Simulated ECC</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+  <button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <a class="brand" href="/"><strong id="company">Company</strong> <span>Simulated ECC</span></a>
+  <form id="command" role="search">
+    <label class="hide" for="cmd">Transaction code, number or name</label>
+    <input id="cmd" type="text" autocomplete="off" spellcheck="false" placeholder="Code, number or name, like ME23N or a supplier" maxlength="100" aria-describedby="say">
+    <kbd aria-hidden="true">/</kbd>
+    <button type="submit">Open</button>
+  </form>
+</header>
+<p id="say" role="status" hidden></p>
+<div id="body">
+  <nav id="nav" aria-label="Screens"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<noscript>These screens need JavaScript.</noscript>
+</body>
+</html>

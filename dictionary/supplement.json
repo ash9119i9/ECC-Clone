@@ -1,0 +1,246 @@
+{
+ "note": "Fields that exist in ECC but are missing on the pages tables.json was fetched from (the source did not expand some includes). Added from general SAP knowledge. Check against a real system.",
+ "fields": {
+  "T005": [
+   {
+    "name": "KALSM",
+    "key": false,
+    "elem": "KALSM_D",
+    "domain": "KALSM",
+    "type": "CHAR",
+    "len": 6,
+    "dec": 0,
+    "text": "Procedure (Pricing, Output Control, Acct. Det., Costing,...)",
+    "check": "T683"
+   },
+   {
+    "name": "LANDA",
+    "key": false,
+    "elem": "LANDA",
+    "domain": "LANDA",
+    "type": "CHAR",
+    "len": 2,
+    "dec": 0,
+    "text": "Alternative Country Key",
+    "check": ""
+   },
+   {
+    "name": "WAERS",
+    "key": false,
+    "elem": "WAERS_005",
+    "domain": "WAERS",
+    "type": "CUKY",
+    "len": 5,
+    "dec": 0,
+    "text": "Country currency",
+    "check": "TCURC"
+   }
+  ],
+  "EKKO": [
+   {
+    "name": "PROCSTAT",
+    "key": false,
+    "elem": "MEPROCSTATE",
+    "domain": "MEPROCSTATE",
+    "type": "CHAR",
+    "len": 2,
+    "dec": 0,
+    "text": "Purchasing document processing state",
+    "check": ""
+   },
+   {
+    "name": "RLWRT",
+    "key": false,
+    "elem": "RLWRT",
+    "domain": "RLWRT",
+    "type": "CURR",
+    "len": 15,
+    "dec": 2,
+    "text": "Total value at time of release",
+    "check": ""
+   }
+  ],
+  "EBAN": [
+   {
+    "name": "BANPR",
+    "key": false,
+    "elem": "BANPR",
+    "domain": "BANPR",
+    "type": "CHAR",
+    "len": 2,
+    "dec": 0,
+    "text": "Requisition Processing State",
+    "check": ""
+   }
+  ],
+  "BKPF": [
+   {
+    "name": "LDGRP",
+    "key": false,
+    "elem": "FAGL_LDGRP",
+    "domain": "FAGL_LDGRP",
+    "type": "CHAR",
+    "len": 4,
+    "dec": 0,
+    "text": "Ledger Group",
+    "check": "FAGL_TLDGRP"
+   },
+   {
+    "name": "XREVERSAL",
+    "key": false,
+    "elem": "XREVERSAL",
+    "domain": "XREVERSAL",
+    "type": "CHAR",
+    "len": 1,
+    "dec": 0,
+    "text": "Specifies whether doc. is reversal doc. or reversed doc.",
+    "check": ""
+   }
+  ],
+  "BSEG": [
+   {
+    "name": "HSN_SAC",
+    "key": false,
+    "elem": "J_1IG_HSN_SAC",
+    "domain": "J_1IG_HSN_SAC",
+    "type": "CHAR",
+    "len": 16,
+    "dec": 0,
+    "text": "HSN or SAC Code",
+    "check": ""
+   },
+   {
+    "name": "GST_PART",
+    "key": false,
+    "elem": "J_1IG_PARTNER",
+    "domain": "J_1IG_PARTNER",
+    "type": "CHAR",
+    "len": 10,
+    "dec": 0,
+    "text": "GST Partner",
+    "check": ""
+   },
+   {
+    "name": "PLC_SUP",
+    "key": false,
+    "elem": "J_1IG_PLC_SUP",
+    "domain": "J_1IG_PLC_SUP",
+    "type": "CHAR",
+    "len": 3,
+    "dec": 0,
+    "text": "Place of Supply",
+    "check": ""
+   }
+  ],
+  "RSEG": [
+   {
+    "name": "HSN_SAC",
+    "key": false,
+    "elem": "J_1IG_HSN_SAC",
+    "domain": "J_1IG_HSN_SAC",
+    "type": "CHAR",
+    "len": 16,
+    "dec": 0,
+    "text": "HSN or SAC Code",
+    "check": ""
+   }
+  ],
+  "RBKP": [
+   {
+    "name": "GST_PART",
+    "key": false,
+    "elem": "J_1IG_PARTNER",
+    "domain": "J_1IG_PARTNER",
+    "type": "CHAR",
+    "len": 10,
+    "dec": 0,
+    "text": "GST Partner",
+    "check": ""
+   },
+   {
+    "name": "PLC_SUP",
+    "key": false,
+    "elem": "J_1IG_PLC_SUP",
+    "domain": "J_1IG_PLC_SUP",
+    "type": "CHAR",
+    "len": 3,
+    "dec": 0,
+    "text": "Place of Supply",
+    "check": ""
+   },
+   {
+    "name": "BUPLA",
+    "key": false,
+    "elem": "BUPLA",
+    "domain": "BUPLA",
+    "type": "CHAR",
+    "len": 4,
+    "dec": 0,
+    "text": "Business Place",
+    "check": "J_1BBRANCH"
+   },
+   {
+    "name": "SGTXT",
+    "key": false,
+    "elem": "SGTXT",
+    "domain": "TEXT50",
+    "type": "CHAR",
+    "len": 50,
+    "dec": 0,
+    "text": "Item Text",
+    "check": ""
+   }
+  ],
+  "J_1BBRANCH": [
+   {
+    "name": "GSTIN",
+    "key": false,
+    "elem": "J_1IGSTCD3",
+    "domain": "J_1IGSTCD3",
+    "type": "CHAR",
+    "len": 18,
+    "dec": 0,
+    "text": "GST Identification Number",
+    "check": ""
+   }
+  ],
+  "J_1IMOVEND": [
+   {
+    "name": "VEN_CLASS",
+    "key": false,
+    "elem": "J_1IGTAKLD",
+    "domain": "J_1IGTAKLD",
+    "type": "CHAR",
+    "len": 1,
+    "dec": 0,
+    "text": "GST Vendor Classification",
+    "check": ""
+   }
+  ],
+  "AUFK": [
+   {
+    "name": "VAPLZ",
+    "key": false,
+    "elem": "GEWRK",
+    "domain": "ARBPL",
+    "type": "CHAR",
+    "len": 8,
+    "dec": 0,
+    "text": "Main work center for maintenance tasks",
+    "check": ""
+   },
+   {
+    "name": "WAWRK",
+    "key": false,
+    "elem": "WERGW",
+    "domain": "WERKS",
+    "type": "CHAR",
+    "len": 4,
+    "dec": 0,
+    "text": "Plant associated with main work center",
+    "check": "T001W"
+   }
+  ]
+ },
+ "gst": "Fields of SAP's GST notes for India (2410105, 2415115) and of the new general ledger. The names HSN_SAC, GST_PART, PLC_SUP (BSEG), GSTIN (J_1BBRANCH), VEN_CLASS (J_1IMOVEND) and BKPF-LDGRP are confirmed by SAP support notes or public field lists. Lengths of GST_PART and PLC_SUP, and the fields of RBKP and RSEG, are from memory. Check against a real system."
+}

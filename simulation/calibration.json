@@ -1,0 +1,22 @@
+{
+  "source": "BPI Challenge 2019, B.F. van Dongen, 4TU.ResearchData, doi 10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1, CC BY 4.0. 251,734 purchase order items of a multinational paints and coatings company, 2018.",
+  "measured": {
+    "itemsPerPo": [[0.05, 1], [0.5, 1], [0.75, 2], [0.9, 7], [0.95, 13], [0.99, 32]],
+    "itemValueEur": [[0.05, 5], [0.1, 32], [0.25, 146], [0.5, 509], [0.75, 2029], [0.9, 6945], [0.95, 14784], [0.99, 49384]],
+    "daysOrderToReceipt": [[0.05, 1.2], [0.1, 2.1], [0.25, 4.9], [0.5, 10.0], [0.75, 19.3], [0.9, 34.1], [0.95, 48.8]],
+    "daysReceiptToInvoice": [[0.1, 0.2], [0.25, 2.7], [0.5, 9.1], [0.75, 26.8], [0.9, 45.9], [0.95, 62.6]],
+    "invoiceBeforeReceipt": 0.0777, "blockReleased": 0.2644, "invoiceDatedBeforeOrder": 0.0148,
+    "requisitionShare": 0.1851, "quantityChanged": 0.0699, "priceChanged": 0.0446, "priceChangeAfterReceipt": 0.2966,
+    "itemDeleted": 0.0351, "invoiceCancelled": 0.0257, "creditMemo": 0.0238, "receiptCancelled": 0.0098,
+    "noReceipt": 0.0643, "noInvoice": 0.108, "moreThanOneReceipt": 0.048,
+    "consignment": 0.0576, "service": 0.0232, "subcontracting": 0.0186, "limit": 0.0041, "receiptByBatchUser": 0.27
+  },
+  "invented": {
+    "note": "Our own choices, not measured. Values are scaled to a mid-size Indian company and orders above the approval limit wait for release.",
+    "inrPerEur": 30, "ordersPerDay": 9, "importShare": 0.04, "costCentreShare": 0.1, "maxItems": 12,
+    "yearlyUse": { "ERSA": { "1010": 37000000, "1020": 2000000, "2010": 4000000 }, "VERP": { "1010": 15e6, "2010": 5e6 }, "ROH": { "1010": 60e6 } },
+    "repairUse": { "1010": 6500000, "1020": 300000 }, "safetyDays": 15, "issuesPerYear": 9, "smallOrders": 0.15, "depotFromFactory": 0.35, "depotForFactory": 0.15, "otherOrders": 1.25, "serviceSize": { "1000": 1.8, "2000": 0.6 },
+    "deliveryPace": [[0, 0.2], [0.08, 0.42], [0.25, 0.73], [0.5, 0.95], [0.75, 1.06], [0.9, 1.4], [1, 1.95]],
+    "releaseDays": [[0.1, 0.1], [0.5, 0.8], [0.9, 3], [1, 7]], "invoicePriceDiffers": 0.25, "invoiceQuantityDiffers": 0.08
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "ecc-sim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node cli.js build",
+    "test": "node checks/run.js"
+  }
+}
