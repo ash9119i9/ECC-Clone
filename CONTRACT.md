@@ -26,7 +26,7 @@ Buying and its finance are the core. All other business areas plug in through `a
 | Finance | `modules/fi.js`, `modules/reports.js` | default export: map of handlers. reports: read-only functions |
 | Landscape | `landscape/landscape.js`, `landscape/abap/*` | `landscape(sys, c)` |
 | Connector | `connector/*` | read-only access that behaves like RFC |
-| Simulation, truth, checks, `cli.js` | lead | |
+| Simulation, truth, checks, `cli.js` | lead | Options of `cli.js`: README.md |
 
 ## Fixed codes
 Client 800. Company codes 1000, 2000 (India, fiscal year from April) and 3000 (Germany, EUR, calendar year, no plant). Plants 1010, 1020 (company 1000), 2010 (company 2000). Storage locations 0001, 0002, 0003. Purchasing organisation 1000, groups 001-004. Chart RPCA, controlling area 1000, tax procedure TAXINN.
@@ -115,7 +115,7 @@ Order numbers (NRIV object AUFTRAG): 01 production 000001000000-, 02 maintenance
 
 **Screens** (`screens/`) and the connector read the database only. Both know tables and views. Personal data is masked in `connector/mask.js`.
 
-Test alone with `node checks/area.js NAME [seed] [days]`, and with neighbours `node checks/area.js sales,production`. Each area has `areas/NAME/check.js`, which runs in under 20 seconds. A build of two years takes 6 to 8 minutes, so keep every area's share small.
+Test alone with `node checks/area.js NAME [seed] [days]`, and with neighbours `node checks/area.js sales,production`. Each area has `areas/NAME/check.js`, which runs in under 20 seconds. A build of two years takes about 30 minutes, so keep every area's share small.
 
 ## Round 4: the parts a complex ECC has and ours had not (from 23 December 2026, late evening)
 New table definitions are in `dictionary/third-tables.json` (427 tables). Tables SAP generates per company go into `dictionary/generated.json` (owner: controlling), missing fields into `dictionary/supplement.json` (owner: finance; others ask the owner in their report).
@@ -137,3 +137,20 @@ New table definitions are in `dictionary/third-tables.json` (427 tables). Tables
 - Commitments: COOI is in the dictionary. `areas/controlling/commitments.js` builds its lines for all objects on the last day, and the totals in COSP (value types 21, 22) for cost centres and orders; projects write their own totals.
 - Order number ranges: networks 000000900000- (AUFK-AUTYP 20).
 - Every new part must leave tables and results of the existing parts valid: `checks/area.js` with all areas for 60 days, then a full build, are the test.
+
+## Round 5: the hard cases (from 23 December 2026)
+`areas/edges/` adds what a grown ECC has beyond clean business. `areas/edges/COVERAGE.md` is the list to fulfil: 15 rows, each with things to build and edge cases to hide. One file per row, `areas/edges/NN-name.js`, picked up by itself. It exports the same parts as an area (`customizing master opening history landscape after derive damage verify reconcile handlers indexes tables roles tcodes jobs jobTitles jobClasses moreTcodes`), and one more:
+
+`covers: { build: { 'text from COVERAGE.md': (db, sys, c) => number }, edges: { 'text from COVERAGE.md': ['KIND', ...] } }`. Every build text must count something real above zero. Every edge kind needs at least one answer in every company.
+
+- **Two kinds of work.** *Build* means the thing works or is filled as in SAP: a setting that changes behaviour, a transaction that posts, rows in SAP's tables that agree with each other. *Edge* means a mistake or oddity somebody made, that can be found from the tables alone, by the definition.
+- **Kinds.** Define each new kind in `areas/edges/KINDS.md`, under its row. The name must not be used by another area: `| KIND | subproject | Definition | Key |`. The definition must be a rule over tables that gives exactly the answers. **`derive` should work by that rule**, with a query over the finished system, so accidental cases count too. Where two years of normal work would give a flood of accidental answers, narrow the definition. If a kind from another KINDS.md already says it, use that kind instead of a new one, and don't add the same key twice.
+- **Look-alikes.** Nearly every kind also gets one or more objects that look like it and are fine, as `KIND_DECOY`.
+- **How many, which objects, which people** vary with the seed (`sys.rng.fork('edges/NN/...')`, or `h.rng` in `history`). 1 to 8 answers per kind is a good size.
+- **No hints** in the data: words like planted, decoy, duplicate vendor, simulate, answer key fail the check. Texts look like people wrote them.
+- **Own objects.** Prefer own materials, vendors, customers, employees and accounts, so the normal work of the other areas keeps its numbers. Stock of the normal materials must never go below zero, only that of your own.
+- **Real names only** (rule 2). `dictionary/fourth-tables.json` has 833 more SAP tables. Still missing one? `python3 -I dictionary/fetch.py CACHE_DIR fourth` reads names from the list `FOURTH`; tell the lead, who runs it. Company tables (Z...) belong to row 11's owner, in `areas/legacy/ztables.js`.
+- **Unsure about an SAP detail?** Say so in `checks/REALISM.md`, round 5, one line each.
+- **Shared modules** may be changed only by the owner named in the task. Keep the tree working after every single edit: others run it at the same time. A change must leave results for all existing callers as they were.
+- **Test** with `node areas/edges/check.js ravi NN` (thin mode: full settings and master data, two years with only finance and the hard cases, about 90 seconds), then with seeds `nova` (new general ledger) and `zed`. Run independent checks at the same time, at most four per person. `ECC_AREAS=... node checks/area.js` is for the interplay with normal work.
+- Speed: a real build has 200,000 steps. Nothing slow per posting line, no query without an index inside a loop.

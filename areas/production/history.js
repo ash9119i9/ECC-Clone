@@ -28,8 +28,8 @@ export function history(h) {
   // Who did the work is known when it is reported: somebody of the cost centre who was employed and present on these days.
   const crewAt = crewOf(sys), here = (t, today) => { if (!t.kostl) return t; const { kostl, ...x } = t, l = crewAt(kostl, t.from, t.to, today); return { ...x, pernr: l.length ? rng.pick(l) : 0 }; };
   const run = (e, code, user, p) => h.run(e, code, user, p.times ? { ...p, times: p.times.map(t => here(t, e.date)) } : p);
-  // Pieces lost at one operation: about two in a hundred for parts over the whole order, more on the two weak work centres and in bad weeks
-  const scrapOf = (o, op, n, d) => { const rate = (o.level === 0 ? 0.002 : 0.016) / o.ops * (weak.includes(op.ARBID) ? 3 : 1) * (during(broken, op.ARBID, d) || during(bad, op.ARBID, d) ? 7 : 1), most = Math.max(1, Math.ceil(n * 0.08)); return n < 3 ? 0 : rng.chance(n * rate / ((1 + most) / 2)) ? rng.int(1, most) : 0; };
+  // Pieces lost at one operation: one or two in a hundred over the whole order, more on the two weak work centres and in bad weeks
+  const scrapOf = (o, op, n, d) => { const rate = (o.level === 0 ? 0.004 : 0.026) / o.ops * (weak.includes(op.ARBID) ? 3 : 1) * (during(broken, op.ARBID, d) || during(bad, op.ARBID, d) ? 7 : 1), most = Math.max(1, Math.ceil(n * 0.08)); return n < 3 ? 0 : rng.chance(n * rate / ((1 + most) / 2)) ? rng.int(1, most) : 0; };
   // One operation on the floor: from and to in minutes, dates for the confirmation
   const work = (o, i, n, ready) => { const op = o.route[i], pace = o.pace * rng.int(94, 106) / 100, t = ground.take(op, n, pace, ready), [from, at] = ground.date(t.from), [to, until] = ground.date(t.to, true), lost = scrapOf(o, op, n, from); return { ...t, op, pace, lost, n, time: { from, at, to, until, crew: t.k, kostl: op.centre.kostl, good: n - lost, bad: lost } }; };
   const entry = m => { const [d, t] = ground.date(m, true); return [d, pad(Math.floor((+t.slice(0, 2) * 60 + +t.slice(2, 4) + rng.int(1, 9)) / 60), 2) + pad((+t.slice(2, 4) + 60) % 60, 2) + pad(rng.int(0, 59), 2)]; }, book = (m, fn) => { const [d, t] = entry(m); if (d && d <= last) q.push(d, t, fn); };
@@ -49,7 +49,7 @@ export function history(h) {
     for (const k of big) h.plan(e, 0, f => { const n = Math.ceil(k.menge * 0.6), r = waiting.includes(k) && run(f, 'CO02', user, { aufnr: k.aufnr, menge: n }); if (!r?.ok) return; const rest = k.menge - n; k.menge = n; const two = run(f, 'CO01', user, { matnr: k.matnr, menge: rest, gstrp: addDays(f.date, 3), text: `Rest of ${k.aufnr.replace(/^0+/, '')}` }); if (two.ok) born(two.result, addDays(f.date, 3)); });
   }
   // Each morning the scheduler releases what starts and has its parts. Orders with missing parts wait, and are started without them when it lasts too long.
-  const parts = o => db.select('RESB', { RSNUM: o.rsnum, SCHGT: '' }, { fields: ['MATNR', 'BDMNG', 'SOBKZ', 'KDAUF', 'KDPOS'] }).map(p => p.SOBKZ ? { MATNR: [p.MATNR, p.KDAUF, p.KDPOS].join('|'), BDMNG: p.BDMNG } : p); // a part of the order stock is counted for that order only
+  const parts = o => db.select('RESB', { RSNUM: o.rsnum, SCHGT: '' }, { fields: ['MATNR', 'BDMNG', 'SOBKZ', 'KDAUF', 'KDPOS', 'SHKZG'] }).filter(p => p.SHKZG !== 'S').map(p => p.SOBKZ ? { MATNR: [p.MATNR, p.KDAUF, p.KDPOS].join('|'), BDMNG: p.BDMNG } : p); // a part of the order stock is counted for that order only
   function releases(e) {
     const go = [], force = [], drop = [], left = new Map(), free = m => { if (!left.has(m)) left.set(m, stock(m) - (promised.get(m) || 0)); return left.get(m); };
     for (const o of [...waiting].sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : b.level - a.level)) {
@@ -75,26 +75,29 @@ export function history(h) {
 
   // ---- the work itself
   const left = { twice: rng.int(6, 10), typo: rng.int(4, 7), noIssue: rng.int(2, 4), stuck: rng.int(4, 7), undone: rng.int(3, 5) }, share = { twice: 0.006, typo: 0.002, noIssue: 0.0015, stuck: 0.006, undone: 0.004 }, lucky = k => left[k] > 0 && rng.chance(share[k] * Math.max(1, 730 / days)) && left[k]-- > 0;
-  const who = () => mostly(crew);
+  const who = () => mostly(crew), side = sys.rng.fork('by-products on the floor'), WHY = ['0010', '0010', '0020', '0020', '0030', '0030', '0040', '0050'], AGAIN = ['0110', '0110', '0120', '0120', '0130'];
   function make(e, o) {
     if (o.level > 0 && e.date < addDays(last, -340) && lucky('stuck')) { P.seen.stuck.push(o.aufnr); const n = Math.ceil(o.menge * 0.5), w = work(o, 0, n, now(e)); return book(w.to, f => run(f, 'CO11N', who(), { aufnr: o.aufnr, vornr: '0010', lmnga: n, share: w.pace, budat: f.date, times: [{ ...w.time, good: n, bad: 0 }] })); } // begun and then forgotten
     if (o.kind === 'step') return step(e, o, 0, o.menge + o.extra);
     // All operations are confirmed together at the end. Each one takes its machines when the one before is finished.
     const list = [], next = (i, n, m) => { const w = work(o, i, n, m); list.push(w); n -= w.lost; if (i < o.ops - 1) return book(w.to, () => next(i + 1, n, w.to));
       if (rng.chance(0.02) && n >= 10) { const x = w.time, gone = rng.int(1, Math.ceil(n * 0.05)); x.good = n -= gone; } // a few pieces are not found again
-      const p = { aufnr: o.aufnr, grund: rng.pick(['0010', '0020', '0030']), final: true, share: r3(sum(list, w => w.pace) / list.length) }; if (lucky('typo')) { p.share = o.pace * 10; P.seen.typo.push(o.aufnr); } // minutes typed with one digit too many
+      const p = { aufnr: o.aufnr, grund: rng.pick(WHY), final: true, share: r3(sum(list, w => w.pace) / list.length) }; if (lucky('typo')) { p.share = o.pace * 10; P.seen.typo.push(o.aufnr); } // minutes typed with one digit too many
       book(w.to, f => { const r = run(f, 'CO15', who(), { ...p, budat: f.date, times: list.map(w => w.time) }); if (r.ok) shop(f, 0, g => receipt(g, o, n, true, sum(list, w => w.lost))); }); };
     next(0, o.menge + o.extra, now(e));
   }
   // Operation by operation, n pieces. What runs over several days is confirmed at the end of each day, and what the last operation finishes goes to the store in parts.
   function step(e, o, i, n) {
-    const w = work(o, i, n, now(e)), end = i === o.ops - 1, base = { aufnr: o.aufnr, vornr: w.op.VORNR, grund: rng.pick(['0010', '0020', '0030']), share: w.pace }; let done = 0;
+    const w = work(o, i, n, now(e)), end = i === o.ops - 1, base = { aufnr: o.aufnr, vornr: w.op.VORNR, grund: rng.pick(WHY), share: w.pace }; let done = 0;
     if (w.to - w.from > 1.2 * DAY) for (let m = (Math.floor(w.from / DAY) + 1) * DAY; m < w.to - 240; m += DAY) { const k = Math.floor((n - w.lost) * (m - w.from) / (w.to - w.from)) - done; if (k < 1 || m - w.from < 300) continue; const [, at] = ground.date(m - DAY), first = !done; done += k;
       book(m, f => { const [d, until] = ground.date(m, true); if (!run(f, 'CO11N', who(), { ...base, lmnga: k, budat: f.date, times: [{ ...w.time, good: k, bad: 0, to: d, until, ...(!first && { from: d, at }) }] }).ok) return; if (end) shop(f, 0, g => receipt(g, o, k, false)); }); }
     const rest = n - w.lost - done, time = { ...w.time, good: rest, bad: w.lost, ...(done && { from: w.time.to, at: '060000' }) }, p = { ...base, final: true, times: [time] }; if (o.level === 0 && lucky('typo')) { /* seconds typed as minutes */ p.share = r3(w.pace * 60); P.seen.typo.push(o.aufnr); }
     book(w.to, f => { p.budat = f.date; p.times = [here(time, f.date)];
       const go = g => { o.lost = (o.lost || 0) + w.lost; if (end) shop(g, 0, x => receipt(x, o, rest, true, o.lost)); else shop(g, rng.chance(0.12) ? 1 : 0, x => step(x, o, i + 1, n - w.lost)); };
       if (rng.chance(0.01)) { const v = run(f, 'CO11N', who(), { ...p, times: [{ ...p.times[0], good: Math.max(1, Math.round(rest * 1.5)) }] }); if (v.ok) return shop(f, 0, g => { const m = v.result.made[0]; if (run(g, 'CO13', mostly(scheduler), { rueck: m.rueck, rmzhl: m.rmzhl, budat: g.date }).ok) run({ ...g, time: soon(g) }, 'CO11N', who(), { ...p, budat: g.date }); go(g); }); } // wrong quantity, cancelled and typed again
+      // Some pieces are not right yet: they are reported as rework, done again on the next day and only then good
+      if (rest >= 4 && p.share < 3 && side.chance(0.045)) { const k = side.int(1, Math.max(1, Math.ceil(rest * 0.12))), v = run(f, 'CO11N', who(), { ...p, final: false, rmnga: k, ...(!w.lost && { grund: side.pick(AGAIN) }), times: [{ ...p.times[0], good: rest - k }] }); if (!v.ok) return;
+        return shop(f, 1, g => { const m = Math.round(k * w.op.VGW03 * side.int(60, 130)) / 100, from = Math.max(361, +g.time.slice(0, 2) * 60 + +g.time.slice(2, 4) - Math.ceil(m)), hm = pad(Math.floor(from / 60), 2) + pad(from % 60, 2) + '00'; run(g, 'CO11N', who(), { ...base, share: undefined, text: 'Rework', final: true, budat: g.date, mins: [0, Math.round(k * w.op.VGW02 * 5) / 10, m], times: [here({ from: g.date, at: hm, to: g.date, until: g.time, crew: 1, kostl: w.op.centre.kostl, good: k, bad: 0 }, g.date)] }).ok && go(g); }); }
       const user = who(), r = run(f, 'CO11N', user, p); if (!r.ok) return;
       if (!end && p.share < 3) { // the same sheet typed in twice; now and then somebody notices
         if (lucky('twice')) { const g = { ...f, time: soon(f) }, s = run(g, 'CO11N', crew.find(u => u !== user), copy(r.result.made[0])); if (s.ok) P.seen.twice.push([r.result.made[0], s.result.made[0]]); }
@@ -109,6 +112,7 @@ export function history(h) {
     else if (rng.chance(0.006)) shop(e, 0, f => { const x = run(f, 'MIGO_GO', store(), { aufnr: o.aufnr, menge: n, cancel: true, smbln: r.result.mblnr, sjahr: r.result.mjahr, budat: f.date }); if (x.ok) shop(f, 0, g => run(g, 'MIGO_GO', store(), { aufnr: o.aufnr, menge: n, final, budat: g.date })); }); // booked by mistake, taken back and booked again
     if (!final) return; for (const l of db.select('QALS', { AUFNR: o.aufnr, ART: '03' }, { fields: ['PRUEFLOS'] })) shop(e, 0, f => { if (run(f, 'QE01', mostly(inspector), { prueflos: l.PRUEFLOS, fail: lost && rng.chance(0.5) ? 1 : 0, spread: () => rng.next() }).ok) accept.push(l.PRUEFLOS); });
     finished.add(o.aufnr); completed.push({ aufnr: o.aufnr, on: e.date, keep: o.short });
+    if (o.level > 1 && db.count('RESB', { RSNUM: o.rsnum, SHKZG: 'S' })) shop(e, 0, f => run(f, 'MB26', store(), { aufnr: o.aufnr, byproducts: true, budat: f.date, share: Math.min(1.3, (n + lost) / o.menge * side.int(85, 112) / 100) })); // turnings are weighed and go to the yard
     if (lost >= 3 && rng.chance(0.4)) { const l = db.select('QALS', { AUFNR: o.aufnr }, { fields: ['PRUEFLOS'] })[0]; if (l) shop(e, 0, f => run(f, 'QF11', mostly(inspector), { prueflos: l.PRUEFLOS, code: rng.pick(['M01', 'M02', 'M03', 'M04', 'M05', 'M06']), menge: lost })); }
   }
   // ---- quality
@@ -155,6 +159,9 @@ export function history(h) {
   });
   // Created by mistake and never used: no costs, so nothing to worry about
   for (let i = 0; i < 4; i++) plan(addDays(c.start, rng.int(5, Math.max(6, Math.min(days, 300)))), 0, e => { const s = rng.pick(P.semi.filter(x => x.level < 3 && versions(db, x.x.matnr, PLANT).length)); run(e, 'CO01', planner.at(-1), { matnr: s.x.matnr, menge: rng.int(1, 5), gstrp: e.date, gltrp: addDays(e.date, 10) }); });
+  // The scrap dealer empties the yard every few weeks
+  for (let d = addDays(c.start, 38); d <= last; d = addDays(d, 42)) plan(d, side.int(0, 4), e => {
+    const items = db.select('MARD', { MATNR: P.waste, WERKS: PLANT, LABST: { op: '>', v: 200 } }, { order: 'MATNR', fields: ['MATNR', 'LGORT', 'LABST'] }).map(x => ({ matnr: x.MATNR, werks: PLANT, lgort: x.LGORT, menge: Math.floor(x.LABST * side.int(80, 97) / 100), kostl: '0000101600', text: 'Collected by scrap dealer', WEMPF: 'DEALER' })); if (items.length) run(e, 'MIGO', store(), { bwart: '201', budat: e.date, bldat: e.date, items }); });
   // Screws and washers lie open at the line (bulk items of the BOMs). Once a month what was used is booked to the assembly shop: small quantities of small value.
   for (let d = addDays(c.start, 24); d <= last; d = addDays(d, 30)) plan(d, rng.int(0, 3), e => {
     const picker = h.m.demand?.person(rng, '0000101200'), items = db.select('MARD', { MATNR: P.bulk, WERKS: PLANT, LABST: { op: '>', v: 0 } }, { order: 'MATNR, LGORT', fields: ['MATNR', 'LGORT', 'LABST'] }).map(x => ({ matnr: x.MATNR, werks: PLANT, lgort: x.LGORT, menge: Math.floor(Math.min(x.LABST * rng.int(8, 20) / 100, 15000 / (mats.get(x.MATNR)?.price || 1))), kostl: '0000101200', WEMPF: picker })).filter(x => x.menge > 0);

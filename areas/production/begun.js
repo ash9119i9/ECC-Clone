@@ -20,7 +20,7 @@ export function begun(sys, c, r, must) {
     }
   }
   // Their parts were in stock before
-  const parts = new Map(); for (const o of orders) for (const b of db.select('RESB', { RSNUM: o.rsnum, SCHGT: '' }, { fields: ['MATNR', 'BDMNG'] })) parts.set(b.MATNR, (parts.get(b.MATNR) || 0) + b.BDMNG);
+  const parts = new Map(); for (const o of orders) for (const b of db.select('RESB', { RSNUM: o.rsnum, SCHGT: '', SHKZG: 'H' }, { fields: ['MATNR', 'BDMNG'] })) parts.set(b.MATNR, (parts.get(b.MATNR) || 0) + b.BDMNG);
   const items = [...parts].map(([matnr, n]) => ({ matnr, werks: PLANT, lgort: '0001', menge: Math.ceil(n * 10) / 10 })), first = days[0]; let stock = 0;
   for (let i = 0; i < items.length; i += 40) { const d = must(sys.run('MIGO', batch(first, '040000'), { bwart: '561', budat: first, bldat: first, bktxt: 'Stock production', items: items.slice(i, i + 40) })); stock = r2(stock + db.query(`SELECT SUM("DMBTR") v FROM "MSEG" WHERE "MBLNR"=? AND "MJAHR"=?`, d.mblnr, d.mjahr)[0].v); }
   for (const e of events.sort((a, b) => a.d + a.t < b.d + b.t ? -1 : a.d + a.t > b.d + b.t ? 1 : 0)) must(sys.run(e.code, { user: e.user, date: e.d, time: e.t }, e.p));

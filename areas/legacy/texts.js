@@ -12,7 +12,7 @@ QMEL|Notification texts|LTXT Long text
 AUFK|Order texts|KOPF Order header
 LFA1|Vendor texts, central|0001 Accounting note;0002 Purchasing note
 KNA1|Customer texts, central|0001 Sales note
-FORM|SAPscript forms|TXT Form text`);
+FORM|SAPscript forms|TXT Form text;DEF Form definition`);
 const PO = [
   'Please send order confirmation within 2 days.', 'Material to be delivered with test certificate. Without TC the bill will not be passed.', 'Delivery between 9 am and 4 pm only, no unloading on second Saturday.', 'Packing in wooden boxes, damaged goods will be sent back at your cost.', 'Kindly quote our PO number on challan and invoice.', 'Freight to your account as discussed.', 'Transport by our approved transporter only.', 'Penalty 0,5 % per week of delay, max 5 %.', 'Warranty 12 months from date of receipt.',
   'This order replaces our mail of last week.', 'Inspection at your works before dispatch, call our QC.', 'Payment as per terms, no advance.', 'Contact stores for unloading slot.', 'As per discussion with your Mr. {p} on phone.', 'Rates are firm till complete supply.'];
@@ -70,5 +70,7 @@ export function texts(sys, c) {
   if (db.count('AFIH')) { const flag = db.prep("UPDATE AUFK SET LTEXT='E' WHERE AUFNR=?"); for (const o of q("SELECT AUFNR n, ERNAM u, ERDAT d, KTEXT x FROM AUFK WHERE AUTYP='30' ORDER BY 1")) if (r.chance(.08) && write('AUFK', '800' + o.n, 'KOPF', 'E', o.u, o.d, [o.x || 'Order', ...some(FAULT, r.int(1, 2)).map(x => say([x]))])) flag.run(o.n); }
   // --- Standard texts the forms print, and the forms themselves
   const by = L.team?.[0]?.id ?? 'BASIS'; for (const [n, l, ls] of STANDARD) if (r.chance(.9)) write('TEXT', n, 'ST', l, by, addDays('20140401', r.int(0, 900)), ls);
-  for (const h of q("SELECT TDNAME n, TDSPRAS s, TDTITLE t FROM STXH WHERE TDOBJECT='FORM'")) { const l = [['/:', `FORM ${h.n} LANGUAGE ${h.s}`], ['/E', 'HEAD'], ['H1', h.t], ['/:', 'INCLUDE ZMM_PO_FOOTER OBJECT TEXT ID ST'], ['/E', 'ITEM_LINE'], ['IT', '&EKPO-EBELP(C)&,,&EKPO-MATNR&,,&EKPO-MENGE&'], ['/E', 'FOOT']]; db.update('STXH', { TDOBJECT: 'FORM', TDNAME: h.n, TDID: 'TXT', TDSPRAS: h.s }, { TDTXTLINES: l.length }); body('FORM', h.n, 'TXT', h.s, l); }
+  for (const h of q("SELECT TDNAME n, TDSPRAS s, TDTITLE t FROM STXH h WHERE TDOBJECT='FORM' AND NOT EXISTS (SELECT 1 FROM STXL x WHERE x.MANDT=h.MANDT AND x.TDOBJECT=h.TDOBJECT AND x.TDNAME=h.TDNAME AND x.TDID=h.TDID AND x.TDSPRAS=h.TDSPRAS)")) { const l = [['/:', `FORM ${h.n} LANGUAGE ${h.s}`], ['/E', 'HEAD'], ['H1', h.t], ['/:', 'INCLUDE ZMM_PO_FOOTER OBJECT TEXT ID ST'], ['/E', 'ITEM_LINE'], ['IT', '&EKPO-EBELP(C)&,,&EKPO-MATNR&,,&EKPO-MENGE&'], ['/E', 'FOOT']]; db.update('STXH', { TDOBJECT: 'FORM', TDNAME: h.n, TDID: 'TXT', TDSPRAS: h.s }, { TDTXTLINES: l.length }); body('FORM', h.n, 'TXT', h.s, l); }
+  // What the hard cases write when everything else is there, such as the print requests of the lists
+  for (const f of sys.edges?.late || []) f();
 }

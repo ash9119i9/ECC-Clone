@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { Rng } from '../../core/util.js';
 import { more, groupOf } from './more.js';
+import { edges } from './edges.js';
 
 const src = n => readFileSync(new URL(`./src/${n.toLowerCase()}.abap`, import.meta.url), 'utf8');
 export const functionGroups = n => groupOf(n) ?? (n.startsWith('Z_FI') ? 'ZFI_PAY' : n.startsWith('Z_MM') ? 'ZMM_TOOLS' : 'ZRP_MAIL');
@@ -141,6 +142,7 @@ export function build(seed = 'ravi') {
   if (!ravi) for (const o of out) if (['ZMM_VENDOR_PERF', 'ZMM_PRICE_HISTORY', 'ZMM_PO_RELEASE_PEND', 'ZFI_PRICE_CHANGES', 'ZRP_IDOC_SUMMARY', 'ZMM_TRANSFER_STATUS'].includes(o.id) && r.chance(.25)) o.use = undefined;
   const extra = more({ seed, ravi, prefix, people, taken: out.map(o => o.name), nameOf: id => names.get(id) }), objects = [...out, ...extra.objects];
   const result = { ...extra, objects, prefix, people, seed, byId: Object.fromEntries(objects.map(o => [o.id, o])), nameOf: id => names.get(id), rename };
+  for (const o of edges(result)) { objects.push(o); result.byId[o.id] = o; }
   memo.set(seed, result); return result;
 }
 export const sources = seed => new Map(build(seed).objects.map(o => [o.name, o.text]));

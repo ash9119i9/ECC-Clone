@@ -34,8 +34,8 @@ export function explode(db, { matnr, werks, date, stlal = '01', config, owner })
   };
   return config || owner ? work() : once(m.list, `${matnr}|${werks}|${stlal}`, work);
 }
-// Quantity of a component for a lot, in whole pieces where the unit is a piece.
-export const need = (p, lot) => ['EA', 'ST'].includes(p.unit) ? Math.ceil(p.menge * lot - 1e-6) : r3(Math.ceil(p.menge * lot * 100 - 1e-6) / 100);
+// Quantity of a component for a lot, in whole pieces where the unit is a piece. A by-product has a negative quantity: it comes out of the work.
+export const need = (p, lot) => p.menge < 0 ? -need({ ...p, menge: -p.menge }, lot) : ['EA', 'ST'].includes(p.unit) ? Math.ceil(p.menge * lot - 1e-6) : r3(Math.ceil(p.menge * lot * 100 - 1e-6) / 100);
 
 export function versions(db, matnr, werks) { return once(of(db).version, matnr + werks, () => db.select('MKAL', { MATNR: matnr, WERKS: werks }, { order: 'VERID' }).filter(v => !v.MKSP)); }
 export const versionFor = (db, matnr, werks, lot, date) => versions(db, matnr, werks).find(v => lot >= v.BSTMI && lot <= v.BSTMA && v.ADATU <= date && v.BDATU >= date);

@@ -1,6 +1,6 @@
 // Finance transactions: vendor invoices, G/L postings, reversal, payment, clearing, vendor master, year end.
 import { r2, sum, pad, addDays } from '../core/util.js';
-import { post, clear, clearingDoc, changeDocument, PARTNER, carryForwardGl, carryForwardVendors, exchangeRate, openItem } from './fi-post.js';
+import { post, clear, clearingDoc, changeDocument, PARTNER, carryForwardGl, carryForwardVendors, exchangeRate, openItem, storedRate } from './fi-post.js';
 
 // Indexes the handlers rely on. Everything else goes through primary keys.
 export const indexes = [['BSIK', 'MANDT', 'BUKRS', 'LIFNR', 'XBLNR'], ['BSAK', 'MANDT', 'BUKRS', 'LIFNR', 'XBLNR'], ['KONH', 'MANDT', 'VAKEY'], ['COBK', 'MANDT', 'REFBN']];
@@ -10,7 +10,7 @@ export const need = (ctx, p, ...names) => { for (const n of names) if (p[n] === 
 const docKey = p => ({ BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr });
 const noDoc = (ctx, p) => ctx.error('F5A', '397', `Document ${p.belnr} ${p.bukrs} does not exist in fiscal year ${p.gjahr}`);
 export const itemOf = (table, r) => ({ table, bukrs: r.BUKRS, belnr: r.BELNR, gjahr: r.GJAHR, buzei: r.BUZEI });
-const objects = i => ({ kostl: i.kostl, aufnr: i.aufnr, aufpl: i.aufpl, aplzl: i.aplzl, projk: i.projk, paobjnr: i.paobjnr, ...(i.prctr && { prctr: i.prctr }) }); // what an entered line is assigned to
+const objects = i => ({ kostl: i.kostl, aufnr: i.aufnr, aufpl: i.aufpl, aplzl: i.aplzl, projk: i.projk, paobjnr: i.paobjnr, ...(i.prctr && { prctr: i.prctr }), ...(i.gsber && { GSBER: i.gsber }), ...(i.fkber && { FKBER_LONG: i.fkber, FKBER: i.fkber.length > 4 ? '' : i.fkber }) }); // what an entered line is assigned to
 const plus = r => r.SHKZG === 'H' ? 1 : -1; // a credit on a vendor is what we owe
 
 // Account from T030 for keys without a modification (WRX, SKE, KDF), or from T030K for tax.
@@ -46,7 +46,7 @@ export function taxLines(ctx, bukrs, mwskz, base, date) {
 }
 
 // Invoice or credit memo of a vendor (FB60, FB65) or a customer (FB70, FB75). Item amounts are net, tax is added on top. opening: true takes over an old open item at go-live.
-// parked, tcode, dbblg, stodt, bvorg and monat are passed on to post().
+// parked, tcode, dbblg, stodt, bvorg and monat are passed on to post(). txdat: the day whose tax rate counts, if it isn't the posting date. wmwst: the tax typed in by hand, as it stands on the bill; SAP only warns when it isn't what the rate gives.
 const KEYS = { K: { inv: ['31', 'H', 'KR'], cr: ['21', 'S', 'KG'] }, D: { inv: ['01', 'S', 'DR'], cr: ['11', 'H', 'DG'] } };
 export function invoice(ctx, p, koart = 'K', credit = false) {
   const { db } = ctx, P = PARTNER[koart], nr = p[P.given], [bschl, side, blart] = KEYS[koart][credit ? 'cr' : 'inv'], other = side === 'S' ? 'H' : 'S', key = other === 'S' ? '40' : '50';
@@ -56,7 +56,8 @@ export function invoice(ctx, p, koart = 'K', credit = false) {
   if (!p.opening) for (const i of p.items) notAutomaticOnly(ctx, p.bukrs, i.hkont);
   const lines = p.items.map(i => ({ bschl: key, shkzg: other, koart: 'S', hkont: i.hkont, ...objects(i), wrbtr: i.wrbtr, mwskz: i.mwskz, sgtxt: i.sgtxt || p.bktxt, zuonr: i.zuonr, ...(i.vbund && { VBUND: i.vbund }) }));
   const base = new Map(); for (const i of p.items) if (i.mwskz) base.set(i.mwskz, r2((base.get(i.mwskz) || 0) + i.wrbtr));
-  const tax = [...base].flatMap(([k, v]) => taxLines(ctx, p.bukrs, k, v, p.budat));
+  const tax = [...base].flatMap(([k, v]) => taxLines(ctx, p.bukrs, k, v, p.txdat || p.budat));
+  if (p.wmwst !== undefined && tax.length) { const all = sum(tax, t => t.hwste); let left = r2(p.wmwst); tax.forEach((t, i) => { t.hwste = i === tax.length - 1 ? left : r2(p.wmwst * t.hwste / all); left = r2(left - t.hwste); }); }
   for (const t of tax) lines.push({ bschl: key, shkzg: other, koart: 'S', hkont: t.hkont, ktosl: t.ktosl, wrbtr: t.hwste, mwskz: t.mwskz, XAUTO: 'X' });
   const wrbtr = r2(sum(lines, l => l.wrbtr)), xblnr = (p.xblnr || '').slice(0, 16), codes = [...base.keys()];
   if (p.gross !== undefined && r2(p.gross) !== wrbtr) ctx.error('F5', '702', `Balance in transaction currency ${r2(p.gross - wrbtr)}`);
@@ -64,7 +65,7 @@ export function invoice(ctx, p, koart = 'K', credit = false) {
   if (koart === 'K' && b.REPRF && xblnr) for (const t of ['BSIK', 'BSAK']) for (const d of db.select(t, { BUKRS: p.bukrs, LIFNR: nr, XBLNR: xblnr, WAERS: waers, BLDAT: p.bldat, SHKZG: side }, { fields: ['BUKRS', 'BELNR', 'GJAHR', 'WRBTR', 'QBSHB'] }))
     if (r2(d.WRBTR + d.QBSHB) === wrbtr && !db.one('BKPF', docKey({ bukrs: d.BUKRS, belnr: d.BELNR, gjahr: d.GJAHR })).STBLG) ctx.error('F5', '117', `Check whether document has already been entered under number ${d.BUKRS} ${d.BELNR} ${d.GJAHR}`);
   const due = credit && !p.zterm ? { zfbdt: p.bldat } : terms(ctx, p.zterm ?? b.ZTERM, p);
-  const doc = post(ctx, { bukrs: p.bukrs, blart: p.blart || blart, bldat: p.bldat, budat: p.budat, waers, kursf, xblnr, bktxt: p.bktxt, opening: p.opening, withhold: p.withhold, parked: p.parked, tcode: p.tcode, dbblg: p.dbblg, grpid: p.grpid, stodt: p.stodt, monat: p.monat, ...(p.awkey && { awtyp: p.awtyp, awkey: p.awkey }),
+  const doc = post(ctx, { bukrs: p.bukrs, blart: p.blart || blart, bldat: p.bldat, budat: p.budat, waers, kursf, xblnr, bktxt: p.bktxt, opening: p.opening, withhold: p.withhold, parked: p.parked, tcode: p.tcode, dbblg: p.dbblg, grpid: p.grpid, stodt: p.stodt, monat: p.monat, txdat: p.txdat, ...(p.awkey && { awtyp: p.awtyp, awkey: p.awkey }),
     lines: [{ bschl, shkzg: side, koart, [P.given]: nr, wrbtr, mwskz: codes.length > 1 ? '**' : codes[0], ...due, ...(p.zfbdt && { zfbdt: p.zfbdt }), zlspr: p.zlspr ?? due.zlspr, sgtxt: p.sgtxt || p.bktxt, zuonr: p.zuonr, rebzg: p.rebzg, rebzj: p.rebzj, rebzz: p.rebzz }, ...lines],
     taxes: tax.map(t => ({ ...t, shkzg: other, hwbas: r2(t.hwbas * kursf), hwste: r2(t.hwste * kursf) })) });
   return { ...doc, gross: wrbtr };
@@ -99,10 +100,12 @@ export function FB08(ctx, p) {
   if (lines.some(l => l.KOART === 'A') && !p.asset) ctx.error('F5', '674', 'Reverse asset postings in Asset Accounting (AB08)');
   if (lines.some(l => l.AUGBL)) ctx.error('F5', '308', 'Document includes already cleared items - reversal not possible');
   if (budat < h.BUDAT) ctx.error('F5', '601', 'Reversal date is before posting date');
+  // Some reasons (T041C-XNEGP) post negative, if the company code allows it (T001-XNEGP): the totals go down on the side where they went up.
+  const negative = db.one('T041C', { STGRD: p.stgrd })?.XNEGP === 'X' && companyCode(ctx, p.bukrs).XNEGP === 'X';
   const swap = s => s === 'S' ? 'H' : 'S', blart = db.one('T003', { BLART: h.BLART })?.STBLA || h.BLART;
-  const rev = post(ctx, { bukrs: p.bukrs, blart, bldat: h.BLDAT, budat, waers: h.WAERS, kursf: +h.KURSF || 1, xblnr: h.XBLNR, bktxt: h.BKTXT, stblg: p.belnr, stjah: p.gjahr, stgrd: p.stgrd, bvorg: p.bvorg,
+  const rev = post(ctx, { bukrs: p.bukrs, blart, bldat: h.BLDAT, budat, waers: h.WAERS, kursf: storedRate(db, h) || 1, xblnr: h.XBLNR, bktxt: h.BKTXT, stblg: p.belnr, stjah: p.gjahr, stgrd: p.stgrd, bvorg: p.bvorg,
     lines: lines.map(l => ({ bschl: REVERSE[l.BSCHL] || ctx.error('F5', '522', `Reverse posting key specification is missing for posting key ${l.BSCHL}`), shkzg: swap(l.SHKZG), koart: l.KOART, hkont: l.HKONT, lifnr: l.LIFNR, kunnr: l.KUNNR, ...(l.ANLN1 && { anln1: l.ANLN1, anln2: l.ANLN2, ANBWA: l.ANBWA }), ...(l.UMSKZ && { umskz: l.UMSKZ }), wrbtr: l.WRBTR, dmbtr: l.DMBTR, mwskz: l.MWSKZ, ktosl: l.KTOSL,
-      kostl: l.KOSTL, prctr: l.PRCTR, aufnr: l.NPLNR || l.AUFNR, aufpl: l.AUFPL, aplzl: l.APLZL, projk: l.PROJK, paobjnr: l.PAOBJNR, zuonr: l.ZUONR, sgtxt: l.SGTXT, zfbdt: l.ZFBDT, zterm: l.ZTERM, zbd1t: l.ZBD1T, zbd2t: l.ZBD2T, zbd3t: l.ZBD3T, zbd1p: l.ZBD1P, zbd2p: l.ZBD2P, XAUTO: l.XAUTO, VBUND: l.VBUND })),
+      kostl: l.KOSTL, prctr: l.PRCTR, aufnr: l.NPLNR || l.AUFNR, aufpl: l.AUFPL, aplzl: l.APLZL, projk: l.PROJK, paobjnr: l.PAOBJNR, zuonr: l.ZUONR, sgtxt: l.SGTXT, zfbdt: l.ZFBDT, zterm: l.ZTERM, zbd1t: l.ZBD1T, zbd2t: l.ZBD2T, zbd3t: l.ZBD3T, zbd1p: l.ZBD1P, zbd2p: l.ZBD2P, XAUTO: l.XAUTO, VBUND: l.VBUND, GSBER: l.GSBER, FKBER_LONG: l.FKBER_LONG, FKBER: l.FKBER, ...((negative !== (l.XNEGP === 'X')) && { XNEGP: 'X' }) })),
     taxes: db.select('BSET', docKey(p)).map(t => ({ mwskz: t.MWSKZ, hkont: t.HKONT, shkzg: swap(t.SHKZG), hwbas: t.HWBAS, hwste: t.HWSTE, ktosl: t.KTOSL, kschl: t.KSCHL, kbetr: t.KBETR })) });
   for (const l of lines) if (PARTNER[l.KOART] || l.XOPVW) { const table = PARTNER[l.KOART]?.open || 'BSIS'; clear(ctx, [itemOf(table, l), { table, ...rev, buzei: l.BUZEI }], { augbl: rev.belnr, augdt: budat }); }
   return rev;
@@ -289,14 +292,20 @@ function FB02(ctx, p) {
   return key;
 }
 
-// Opens posting periods, first interval (from, to) and optionally the second one for special periods (from2, to2), for every account type of the company's variant. SAP logs this in DBTABLOG, not in change documents.
+// The log of changes to settings (DBTABLOG): who changed which row of a table, and when. SAP keeps the old content in LOGDATA, a packed field that is not in our tables.
+export function tableLog(ctx, table, rows, optype = 'U') {
+  const { db } = ctx, t = db.table(table), at = { LOGDATE: ctx.date, LOGTIME: ctx.time }; let n = db.count('DBTABLOG', at);
+  for (const r of rows) db.insert('DBTABLOG', { ...at, LOGID: pad(++n, 18), TABNAME: table, LOGKEY: t.keys.map(k => String(k === 'MANDT' ? db.mandt : r[k]).padEnd(t.byName[k].len)).join('').trimEnd(), HOSTNAME: 'sapprd01', USERNAME: ctx.user, TCODE: ctx.tcode, PROGNAME: 'SAPL0F00', OPTYPE: optype, VERSNO: '1', LANGUAGE: 'E', DATALN: t.fields.reduce((s, f) => s + f.len, 0) });
+}
+// Opens posting periods, first interval (from, to) and optionally the second one for special periods (from2, to2), for every account type of the company's variant, or only for those in mkoar ('+' all accounts, S, K, D, A, M). SAP logs this in DBTABLOG, not in change documents.
 function OB52(ctx, p) {
   need(ctx, p, 'bukrs', 'from', 'to');
   if (![p.from, p.to].every(x => /^\d{4}0(0[1-9]|1[0-6])$/.test(x)) || p.from > p.to) ctx.error('F5', '275', `For the ${companyCode(ctx, p.bukrs).PERIV} fiscal year variant, no period is defined for ${p.from} to ${p.to}`);
   const second = p.from2 && { FRYE2: p.from2.slice(0, 4), FRPE2: p.from2.slice(4), TOYE2: p.to2.slice(0, 4), TOPE2: p.to2.slice(4) };
-  const n = ctx.db.update('T001B', { RRCTY: '0', BUKRS: companyCode(ctx, p.bukrs).OPVAR || p.bukrs }, { FRYE1: p.from.slice(0, 4), FRPE1: p.from.slice(4), TOYE1: p.to.slice(0, 4), TOPE1: p.to.slice(4), ...second });
-  if (!n) ctx.error('F5', '201', `No posting period variant for company code ${p.bukrs}`);
-  return { rows: n };
+  const at = { RRCTY: '0', BUKRS: companyCode(ctx, p.bukrs).OPVAR || p.bukrs, ...(p.mkoar && { MKOAR: [p.mkoar].flat() }) }, set = { FRYE1: p.from.slice(0, 4), FRPE1: p.from.slice(4), TOYE1: p.to.slice(0, 4), TOPE1: p.to.slice(4), ...second };
+  const was = ctx.db.select('T001B', at, { order: 'MKOAR' }); if (!was.length) ctx.error('F5', '201', `No posting period variant for company code ${p.bukrs}`);
+  ctx.db.update('T001B', at, set); tableLog(ctx, 'T001B', was.filter(r => Object.keys(set).some(f => +r[f] !== +set[f])));
+  return { rows: was.length };
 }
 // Moves the current materials management period (MARV) to the next one. Only one step at a time, as in SAP. For the period that is already current nothing happens.
 function MMPV(ctx, p) {

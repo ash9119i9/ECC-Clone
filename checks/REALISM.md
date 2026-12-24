@@ -1,5 +1,163 @@
 # How close is this database to a real ECC 6.0?
 
+## Round 5: the hard cases (24 December 2026)
+
+`areas/edges/` adds the 15 rows of `areas/edges/COVERAGE.md`. These are the points where we left something out, simplified it, or could not check it against a real system.
+
+### 01 Interfaces
+
+- Segment layouts in EDID4-SDATA are shortened: only the listed fields, in the order and with the lengths of EDSAPPL (EXPLENG). Real segments have more fields between them.
+- EDIDC-ARCKEY and EDIDC-SERIAL are filled by the sender here: ARCKEY names the record (CREMAS/number), SERIAL is the time stamp of the change in the portal.
+- Segments of INVRPT01 (E1EDK07, E1EDP09, E1EDP10), of WMMBID02 and the function names of outbound messages are from memory. Port type 7 stands for XML over HTTP.
+- SRRELROLES and IDOCREL (links between message and document): the role types INIDOC, OUTIDOC, INBELEG, OUTBELEG and BRELTYP IDC0 are from memory, RELATIONID is blank.
+- TRFCQIN-QSTATE values are READY and SYSFAIL, TRFCQSTATE uses RECORDED for units that wait. ARFCRSTATE keeps units with state EXECUTED until the sender confirms them.
+- Web services: ICF nodes, VEPHEADER, WSHEADER and call logs exist. Proxy objects (SPROXHDR, SPROXREG, SRT_CFG_CLI_ASGN) are left out, since their generated classes are not in the repository.
+- The content of folders is not kept in a table in SAP. Only the paths, file names and commands are here, and the lines that programs read stay in ZIF_STAGE_RAW as before.
+
+### 02 Printed forms
+
+- Smart Forms: STXFCONT holds the form as XML in SAP's own packing. Here it is packed like the texts (connector/clusters.js), with the commands of a SAPscript form inside. The names of the windows and texts are in STXFOBJT in plain text.
+- Adobe forms: only the heads (FPCONTEXT, FPLAYOUT, FPINTERFACE) are there. The layout itself (XDP) is in columns the dictionary doesn't have.
+- SAPscript: the definition is under TDID DEF and the text elements under TXT, as in SAP. How SAP writes pages and windows inside DEF was not checked against a real form.
+- SAP's own forms (MEDRUCK, RVORDER01, RVINVOICE01, F110_PRENUM_CHCK) are named in the settings but have no text here. In SAP they are in client 000.
+- NAST-REPET: used here as the mark for "printed again as a repetition". In a real system the texts of the field speak of repeatable output, so check it with a real repetition.
+- TNAPR-FORMTYPE: 2 is used for a Smart Form and 3 for an Adobe form. Not checked.
+- FCH7: SAP always asks for a void reason. The case without one stands for a cheque that was printed again from the print list or with a second start of the print program.
+- TSP02-PJSTATUS: 4 is used for printed, 8 for an error, 2 for waiting. Not checked.
+- Printer names, device types (HPLJ4, POST2, EPESCP2, LZEB2, PDF1, SAPWIN) and access methods (L, U, F) are as far as known. The table of access methods (TSP6D) is not in the dictionary.
+
+### 03 Company structure
+
+- Business areas begin on 1 April 2025. Older documents have none, as in a system where they were introduced later. Customer, supplier, bank and tax lines have no business area either, because the closing step that spreads them (F.5D) is not simulated.
+- With business areas the profit carried forward is kept per business area. Whether that needs T001-XGSBE was not checked.
+- In the classic ledger the segment comes from the profit centre of the line as well. In a real system without the new ledger the field may stay empty.
+- The two small companies 4000 and 5000 keep stock and assets outside SAP. What they have comes in as one entry per month, on accounts of their own.
+- They have no electronic bank statement. Outgoing payments are cleared by a simple bank entry.
+- A company that was sold cannot be deleted in SAP. Here all periods of its own variant are closed, and nothing else is changed.
+- Plant 1080 went to company 2000 with empty stock: 562 in the old company, the change of T001K, 561 in the new one, and an entry between the companies for the value. SAP does not support the change of T001K-BUKRS once there are documents. Many real systems were changed this way all the same.
+- The change document class for profit centres (PRCTR) and the program name for period changes in DBTABLOG were not checked.
+- After a profit centre is locked, SAP refuses postings to it. The cost centres that still point to it have no postings after that day.
+
+### 04 Module settings
+
+- SETTING_UNUSED (truth/KINDS.md) now also gets tolerance groups for customers and vendors (T043G, key `T043G/BUKRS/TOGRU`), dunning procedures (T047A), interest indicators (T056) and validations (GB93 without a row in T001D).
+- The settings menu is one tree in TNODEIMG. In SAP it is put together from many small trees with references. The meaning of TNODEIMG-BROTHER_ID (the next node on the same level) is taken from the field name.
+- Menu entries for a maintenance view that this dictionary doesn't have name the table itself.
+- THOL-REGEL: A for a fixed date, C for days after Easter, E for a floating date. The codes are from memory. The working days themselves are in TFACS and are exact.
+- DBTABLOG has no field for the old values, because RFC_READ_TABLE can't show them either. The log says who changed which key and when.
+- Changes that came with a request are logged under DDIC with program SAPLSTRF, one day after the release.
+
+### 05 Finance
+
+- Yen and dinar are stored as SAP does it: every amount has two decimals in the table, and TCURX says where the point really belongs. The display transactions of the simulator show the stored amount.
+- BKPF-KURSF holds the rate for one unit of money. For a rate quoted per 100 yen a real system may store the rate per 100, with the ratio from TCURF. Not checked.
+- A negative posting has BSEG-XNEGP and lowers the totals on the side where the first posting raised them. Whether FAGLFLEXA carries a sign of its own for it was not checked.
+- Reversal reasons 03 and 04 with T041C-XNEGP are the ones SAP delivers. Company 1000 and 3000 allow negative postings, 2000 does not.
+- Changes of posting periods are logged in DBTABLOG, but without the old content (field LOGDATA cannot be stored here).
+- Tax code H1 follows the change of the Indian GST rates on 22 September 2025 from 12 to 5 percent. The tax date is in BSET-TXDAT.
+- Services bought abroad have tax code V0. The GST that the receiver of the service owes for them (reverse charge) is left out.
+- The year-end accounts are no cost elements, so controlling has no part in these entries.
+
+### 06 Stock and buying
+
+- Split valuation: MBEW has one sum row (BWTAR blank) and one row for each valuation type. Both carry BWTTY H. LBKUM and SALK3 of the sum row are the sums of its types, so a report that adds up all rows counts such stock twice. Read either BWTAR = '' (the sum) or BWTTY = '' OR BWTAR <> '' (the types).
+- Split valuation: the stock of a type lies in a batch whose number is the name of the type (MCHA-BWTAR, MCHB-CHARG, MARC-XCHAR). That is one of the two ways SAP knows. MARD holds the sum over the batches.
+- Split valuation: the moving average price of the sum row is its value divided by its quantity. MSEG, BSEG, EKPO and RSEG carry the type in BWTAR. Consumption accounts are the same for both types, because both have valuation class 3000.
+- Split valuation: no quantity moves without a type. A movement without one is refused with M7 018, also inside the plant (transfers 311, stock types, returns), and every MSEG line has BWTAR.
+- Split valuation: types and categories are in T149, T149A, T149B, T149C, T149D and T149T. The values of KKREF, BSEXT and BSINT in T149D are from memory.
+- Message M7 018 (enter a valuation type), M3 188 (base unit cannot be changed) and 06 353 (quota) have numbers from memory.
+- Goods bought abroad come without customs duty and freight.
+- Stock below zero needs all three settings: T001K-XBKNG, T001L-XBLGO and MARC-XMCNG. The receipt that fills the hole is valued as SAP does it: the difference to the old price for the missing pieces goes to price differences (PRD).
+- Quota usage 4 in MARC-USEQU is meant as "all documents, also requisitions". The delivery date decides which quota arrangement is valid. The number of an arrangement (QUNUM) has no number range object of its own here.
+- Quotas: EQUP-QUMNG is what has been ordered or requested with the quota, EQUK-QUMNG and the base quantity QUBMG follow it. There are no change documents for quotas.
+- Goods go back to the supplier with movement 122. Return items in a purchase order (movement 161) are not used.
+- The change of a base unit is allowed only without stock and open orders, as in SAP. Afterwards old documents keep the old unit, and the price per unit is set new with MR21.
+- Operating supplies (HIBE, valuation class 3030) are posted to the accounts of spare parts.
+
+### 07 Sales
+
+- Free goods: the condition table for customer and material is KOTN010. KONH and KONDN hold the same records (VAKEY = sales organisation, channel, customer, material).
+- Free goods: the calculation rule 2 (KONDN-KNRRR) is taken as "unit related", and KNRDD 2 as "exclusive, with an item of its own". Checked against the field texts only, not against a real system.
+- Free goods get the next number at the end of the order. In a real order SAP puts them right below the item they belong to.
+- Customer hierarchy: SAP keeps the assignment only in KNVH and determines the partner functions 1A to 1D for each order (VBPA). They are not in KNVP, so they are not there here either.
+- Conditions HI01 and HI02 take the record of the nearest node above the customer.
+- Returnable packaging: 623 is posted to consumption (GBB VBR) with a cost centre. Which modification a real system uses for 623 V was not checked.
+- VA02 on a completed order: SAP lets some fields be changed after a warning. Here the user accepts it (parameter confirm).
+
+### 08 Master data
+
+- Language key for Hindi: SAP turns the two letters HI into one character. No published value was found. The one used here (U+BB29) follows from the pattern of the known key for Vietnamese (U+C069) and was not checked in a real system.
+- ADRC-NATION: "I" is the international version. The key for a version in Devanagari (here "H") is a guess, and so are its settings (TSADV is not in the dictionary here).
+- German and Hindi texts are own translations, not SAP's delivered ones.
+- LFA1-NAME1 is normally always the first 35 places of ADRC-NAME1. They only differ when a program writes the tables itself.
+- Fax, telephone and e-mail: ADR2-R3_USER 1 is the fixed telephone, 3 the standard mobile telephone, 2 another mobile telephone.
+- Contacts of vendors are kept in KNVK with LIFNR, their person number in KNVK-PRSNR.
+- EAN categories: IE for own numbers (they begin with 29), HE for numbers of the manufacturer.
+- FK06, XD06 and MM06 only set the flag for all areas here. In SAP they also offer it per company code, plant and so on.
+- Industry keys (T016) are own ones. SAP delivers others.
+
+### 09 Production, projects, maintenance
+
+- Co-products (a second item in AFPO with a settlement rule of its own) are left out. By-products are there: a negative quantity in the BOM (STPO-MENGE), RESB with SHKZG S and movement 531.
+- Turnings are valued at a fixed price for a kilo and credited to the order. The scrap dealer's collection is booked as consumption of the stores (201), without revenue.
+- A replaced BOM item has a deletion entry in STAS and a change number (AENR). The object of the change number in AEOI (AETYP 01, OBJKT M and BOM number) has a form from memory.
+- CO02 can exchange a component from which nothing was taken yet. In SAP the user reads the master data of the order again, which has the same result here.
+- Messages CO 149, CC 102, CC 105 and LR 013, 021, 118, 119 have numbers from memory.
+- Time sheet: CATW writes CATSDB and the row for maintenance in CATSPM, and the nightly CAT9 makes confirmations of them (AFRU-CATSBELNR). The entries need no approval (status 30 at once). SAP takes the document number BELNR from a range of its own, here it is the counter. The program names in TSTC for both transactions are from memory.
+- IW45, which cancels a confirmation of maintenance, is not built, so hours that were booked twice stay on the order.
+- Pieces of an order that was completed too early are nowhere in the stock. Nobody has counted them in later.
+- Rework is confirmed as rework (AFRU-RMNGA) and the same pieces are confirmed again as good after it. Rework orders (PP02) come from the normal work of production.
+- The reasons 0010 to 0050 (scrap) and 0110 to 0130 (rework) in TRUG are company settings.
+
+### 10 People and pay
+
+- Customer wage types have their own numbers (1000 to 4999). The technical ones follow the Indian payroll (/3F2, /3F5, /3F6, /3L1, /3L2, /LRP) as far as we know them, the texts are ours. /3F6 stands for all office charges of the provident fund.
+- The German wage types (country grouping 01) are only set up. The German company gets its pay journal from outside, nobody there has a personnel number.
+- The correction run (PUOC_40) writes payment type C and a result without a period (FPPER 000000). That is from memory.
+- Loans: a real system calculates /LRP and /LBD from infotype 45 with interest. Ours are free of interest, and loan payments (infotype 78) are missing in our dictionary, so the rest of a loan is taken off with a wage type of our own (4070).
+- Infotype 712 (main personnel assignment) is not filled, the meaning of its fields in this release is not clear to us. Infotype 31 links the two numbers.
+- The loan types in PA0045-DLART have no texts of their own, the tables T506* are missing in our dictionary. The texts are those of the subtypes in T591S.
+
+### 11 Own programs
+
+- VARI-CLUSTD is packed like STXL (see connector/clusters.js). RS_VARIANT_CONTENTS gives the values. In ECC this module is not remote-enabled, so a customer has to add a small own RFC module that calls it.
+- Dynamic dates in a variant: the field VTYPE D and the name of the calculation are kept in our packed lines. How SAP stores them inside VARI is not documented.
+- The names of the generated query programs (AQH0 for client 800, AQZZ for the global area) follow the pattern AQ, area, user group (12), query (14). The letters for the client are from memory.
+- After a function module is deleted, CROSS has no entry for it any more. The call is only visible in the source.
+- SMODISRC holds the changed lines packed. The exact form inside is SAP's own.
+
+### 12 Access
+
+- Change document class IDENTITY (users) exists from basis release 7.31 on, as far as we know. We write only table USR02 with the fields UFLAG and GLTGB, and one row KEY for a new user.
+- A transaction taken out of a role is written as CDPOS row AGR_1251-LOW with CHNGIND E. SAP may use the table AGR_TCODES as well.
+- AGR_TIMEB (profile generated) and AGR_TIMEC (users assigned) have a key field AGR_TYPE whose values we don't know, it is blank. AGR_DATEU is left out for the same reason.
+- USH12-LNG and USH10-NRAUT are not filled. USH12 has a new row for S_TCODE at each change of a role, for the other objects only the first one.
+- USR41 shows the sessions of the moment of the build, the evening of the last day.
+
+### 13 Technical faults
+
+- VBHDR-VBRC and VBSTATE: a failed update is written here with VBRC 2, VBSTATE 4 for a failed V1 part and 3 for a failed V2 part. The exact codes of SM13 are not documented, only "not 0" is used by the rule.
+- VBMOD function modules MCB_STATISTICS_UPD_V2 and MCE_STATISTICS_UPD_V2 (LIS, V2) and MB_CHANGE_DOCUMENT are named from memory.
+- The lock objects ELFA1 (vendor) and EFBKPF (accounting document) are named from memory; EMEKKOE and EMMARAE are sure.
+- SEQG3 is a structure in SAP. The rows are kept in a table of that name only so that ENQUEUE_READ has something to return. RFC_READ_TABLE refuses it.
+- Causes of cancelled jobs can be seen from SNAP, VARID, USH02 and the times in TBTCO. The text of the job log itself (TemSe) is not kept.
+
+### 14 Several systems
+
+- Production, development and test are three databases. `node cli.js serve ravi 4700 dev` and `... qas` answer for the other two. Development has client 100.
+- Production also lists the requests of development that never came (E070, E071). In a real production system only imported requests are there. The import log and the queue are exact.
+- TPALOG is kept for 400 days, so the order of older imports can't be checked.
+- TMSBUFREQ is filled for the queue of production only, and stands in all three systems. In SAP every system keeps its own copy, refreshed from the transport directory.
+- The test system has documents of the first weeks only, as if it had been copied from production then. The development system has a handful of orders.
+
+### 15 Size and age
+
+- The totals of 2014 to 2021 (GLT0, LFC1, KNC1, COSP, and FAGLFLEXT in a system that began with the new ledger) are made from the pattern of 2022: smaller each year, with the lockdown of April to June 2020, and excise, VAT and CST instead of GST before July 2017. Their documents are only in the archive, so there are none in the tables.
+- `node cli.js build ravi --years 5` keeps only the last five fiscal years of totals, 13 is the default and the most, because the system started in April 2014.
+- `--size 2` adds nine purchase orders per working day with receipts, bills and payments, `--size 3` eighteen. They are bought for departments. Sales and production do not grow with it.
+- The names of the archive information structures are the usual ones of SAP. The generated tables behind them (ZARIXFI1 and so on) are only named, not filled.
+- DD12L and DD17S have the indexes of a few big tables, not of all.
+
 ## Round 4: closing the largest gaps (24 December 2026)
 
 "Measured" means counted in the two-year build of Ravi Pumps from 24 December 2026. All four test companies pass the two-year check on the same code.
@@ -24,7 +182,7 @@ Still open:
 - **Missing fields:** about 350 standard fields of the 40 main tables are not in our definitions (`facts.md`).
 - **Not found in public sources:** 15 points in `facts.md`.
 - **Empty or missing:** RBKP-SGTXT is never filled. The generated tables of profitability analysis are not in TADIR. Factory calendars are in the code, not in TFACS.
-- **Not built:** free goods, pallets left with customers, hierarchy pricing, history of handling units.
+- **Not built:** history of handling units. (Free goods, pallets and hierarchy pricing came with round 5.)
 - **Little tested:** project stock has no test of its own, and no inspection lot for order or project stock occurs in Ravi Pumps.
 - **Production delays:** 39 % of the PP01 orders end after their basic end date in the builder's run. We have no real company to compare this with.
 - **From memory:** derivation tables of profitability analysis, lengths of the GST fields, workflow task names, project number ranges and coding mask, requirement classes, costing variant PPC4, planned order type KD, stock determination codes, packing item types, customs codes, names of several number ranges, authorization objects of the new roles.

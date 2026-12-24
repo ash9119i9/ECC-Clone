@@ -13,6 +13,8 @@ const M = { ...cal.measured }, V = { ...cal.invented };
 if (has('logistics')) { for (const k of ['quantityChanged', 'priceChanged', 'itemDeleted']) M[k] *= 1.15; V.invoicePriceDiffers *= 1.4; }
 // Sales orders its trading goods in a simple way, without requisitions, changes or price differences. The other orders make up for that, so that all together stay like the real ones. (noReceipt includes the deleted lines.)
 const atDealer = has('sales') ? 0.5 : 0.3; if (has('sales')) { for (const [k, x] of Object.entries({ requisitionShare: 1.25, itemDeleted: 1.7, noReceipt: 1.8, noInvoice: 1.2, invoiceBeforeReceipt: 1.4, quantityChanged: 1.3, priceChanged: 1.2 })) M[k] *= x; V.invoicePriceDiffers *= 1.5; }
+// The hard cases buy small things that come fast. The slow suppliers of the other orders are a little slower, nearer to the measured one in ten that needs more than 34 days.
+if (has('edges')) V.deliveryPace = V.deliveryPace.map(([p, x]) => [p, p >= 0.9 ? x * 1.12 : x]);
 
 // Events in time order. Equal times keep the order they were planned in.
 class Queue {
@@ -22,7 +24,8 @@ class Queue {
   pop() { const h = this.h, top = h[0], last = h.pop(); if (h.length) { h[0] = last; for (let i = 0; ;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < h.length && this.less(h[c], h[m])) m = c; if (m === i) break; [h[i], h[m]] = [h[m], h[i]]; i = m; } } return top; }
 }
 
-export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = () => {} } = {}) {
+// thin: only finance, the month ends and the hard cases happen, on the full master data and settings. Two years in seconds, for testing areas/edges.
+export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = () => {}, thin = false } = {}) {
   const m = sys.master, U = sys.users, vendors = new Map(m.vendors.map(v => [v.lifnr, v])), mats = new Map(m.materials.map(x => [x.matnr, x]));
   // A few suppliers get most of the orders, as in the measured data. The best known one comes first for each material.
   const liked = new Map(sys.rng.fork('suppliers').shuffle(m.vendors).map((v, i) => [v.lifnr, (v.group === 'ZIMP' ? 0.5 : 1) / (i + 3)]));
@@ -191,11 +194,11 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
         if (f.monat === '01') { run(e, 'F.07', U.controller, { bukrs: co.bukrs, gjahr: f.gjahr }); run(e, 'F.16', U.controller, { bukrs: co.bukrs, gjahr: f.gjahr }); }
       }
     });
-    if (!off(d)) {
+    if (!off(d) && !thin) {
       const most = Math.round(V.ordersPerDay * (wd === 6 ? 0.15 : 1) * (0.7 + rng.next() * 0.6) * (+d.slice(4, 6) === 3 ? 1.25 : 1));
       q.push(d, '074500', e => desk(e, most)); q.push(d, '075000', takeFromStores);
     }
-    if (splits.has(d)) { const day2 = workday(d); if (day2 <= last) q.push(day2, '143000', e => split(e)); }
+    if (splits.has(d) && !thin) { const day2 = workday(d); if (day2 <= last) q.push(day2, '143000', e => split(e)); }
     if (wd === 3) for (const co of c.companies) q.push(d, jitter('210000'), e => run(e, 'F110', U.batch, { laufi: 'W' + co.bukrs, budat: d, nedat: addDays(d, 7), bukrs: [co.bukrs] }));
     // The bank sends a statement on working days: on Thursday (Friday after a holiday) and on some Mondays
     if ((wd === 4 || (wd === 5 && off(addDays(d, -1))) || (wd === 1 && rng.chance(0.5))) && !off(d)) for (const co of c.companies) q.push(d, jitter('220000'), e => run(e, 'FF_5', U.batch, { bukrs: co.bukrs, budat: d }));
@@ -283,12 +286,12 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
 
   // Now and then something really large is bought, which also needs the finance director
   const big = e => { const lim = Number(sys.db.query(`SELECT "ATFLV" v FROM "AUSP" WHERE "OBJEK"='01S2'`)[0].v), s = rawSource(e, lim); return s && { want: [{ s, menge: qty(lim * (1.02 + rng.next() * 0.3), s, mats.get(s.matnr)) }], calm: true }; };
-  everyday({ sys, c, q, rng, run, posted, mostly, clock, off, last, U, m, vendors, plantCo, seen, order, big, stock, plan });
+  if (!thin) everyday({ sys, c, q, rng, run, posted, mostly, clock, off, last, U, m, vendors, plantCo, seen, order, big, stock, plan });
 
   // Every area plans its own work. Each draws from its own random stream. An area with early: true also has work from before our two years.
   const h = { sys, c, q, last, U, m, run, present, off, workday, clock, plan, posted, mostly, later, vendors, mats, plantCo, order, release, seen, stock, group: kind => pools[kind], before };
-  const areas = when => { for (const a of AREAS) if (!!a.early === when) a.history?.({ ...h, rng: sys.rng.fork('area/' + a.name) }); };
-  areas(true); earlier(); money({ sys, c, q, last, U, run, off, clock, customers: !has('sales') }); areas(false);
+  const areas = when => { for (const a of AREAS) if (!!a.early === when && (!thin || ['edges', 'finance'].includes(a.name))) a.history?.({ ...h, rng: sys.rng.fork('area/' + a.name) }); };
+  areas(true); if (!thin) earlier(); money({ sys, c, q, last, U, run, off, clock, customers: !has('sales') }); areas(false);
 
   // The orders that were open at the start, and the work of the last months that they need
   function earlier() {

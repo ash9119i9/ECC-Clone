@@ -20,7 +20,7 @@ export function opening(sys, c) {
   } forecast({ db, user: who.user, date: c.start }, { werks: PLANT, date: c.start, since: c.start }); demandPlan(new Ctx(sys, 'MD61', sys.users.planners[0], eve, '153000'), { werks: PLANT, date: c.start }); }; if (sys.inLuw) setup(); else sys.batch(setup);
 
   // What one month needs of every part, and stock for some days of it
-  const need = new Map(); const down = (matnr, n, depth = 0) => { need.set(matnr, (need.get(matnr) || 0) + n); if (depth < 5) for (const x of explode(db, { matnr, werks: PLANT, date: c.start })?.parts || []) if (!x.bulk) down(x.matnr, n * x.menge, depth + 1); }; for (const [m, n] of P.month) down(m, n); P.need = need;
+  const need = new Map(); const down = (matnr, n, depth = 0) => { need.set(matnr, (need.get(matnr) || 0) + n); if (depth < 5) for (const x of explode(db, { matnr, werks: PLANT, date: c.start })?.parts || []) if (!x.bulk && x.menge > 0) down(x.matnr, n * x.menge, depth + 1); }; for (const [m, n] of P.month) down(m, n); P.need = need;
   // In-house production time for a usual lot (two weeks of need), and safety time so that the parts of the next level are there some days before they are needed. In workdays.
   const LEAD = [7, 6, 8, 6]; for (const [s, level] of [...P.products.map(s => [s, 0]), ...P.semi.map(s => [s, s.level])]) { const { ops } = routing(db, s.plnnr), k = { MATNR: s.x.matnr, WERKS: PLANT }, max = db.select('MARC', k, { fields: ['BSTMA'] })[0].BSTMA || Infinity, own = workdays(ops, Math.max(1, Math.min(max, (need.get(s.x.matnr) || 0) * 14 / 30))), safe = Math.max(0, LEAD[level] - own); db.update('MARC', k, { DZEIT: own, SHZET: safe, SHFLG: safe ? '2' : '' }); }
   // The activity plan (KP26): hours per month and the hours the machines could work

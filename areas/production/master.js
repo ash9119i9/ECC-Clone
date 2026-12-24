@@ -173,6 +173,10 @@ export function master(sys, c) {
   extras({ sys, c, r, P, bom, item, routing, version, material, turn, other, N, bolt, raw, machined, assemblies, blanks, unique, model, nodes, day, person, db, changes, eve });
   const usual = r; r = sys.rng.fork('configured products'); variants({ sys, c, r, P, N, bom, routing, version, material, purchased, sellers: sellers.length ? sellers : [any], parts: { wets, runs, motors, plates, guards, sealKits, fasteners }, seals, at, sheet, wire, film, crate, carton, changes }); r = usual;
 
+  // ---- by-products: turnings and offcuts have a value. They are items with a negative quantity in most BOMs of blanks and machined parts.
+  { const rb = sys.rng.fork('by-products'), waste = [['Steel turnings and offcuts', 31], ['Cast iron chips', 24]].map(([txt, price]) => byproduct({ sys, txt, price, by: person('20140610'), changes })); P.waste = waste.map(x => x.matnr);
+    for (const s of [...blanks, ...machined]) { const it = s.items[0]; if (!it || it.bulk || !rb.chance(s.level === 3 ? 0.8 : 0.55)) continue; const kg = r3(Math.round(it.menge * kgOf(it.x) * rb.int(5, 12)) / 100), from = s.x.from < '20140401' ? '20140401' : s.x.from; if (kg >= 0.05) item(s.nr, '01', { x: waste[s.level === 3 || it.x.type === 'HALB' ? 0 : 1], menge: -kg, text: 'By-product' }, 990, from, person(from, 'planner')); } }
+
   // ---- raw material planning: lot size and safety stock by how much is used
   for (const x of [...Object.values(raw).flat(), ...pack]) { const dear = x.meins === 'EA' && x.price > 1500; db.update('MARC', { MATNR: x.matnr, WERKS: PLANT }, { DISMM: 'PD', DISPO: x.type === 'VERP' ? '003' : '002', DISLS: x.type === 'VERP' ? 'M2' : dear ? 'W2' : 'MB', MINBE: 0, BSTFE: 0, BSTRF: x.meins === 'KG' ? 10 : dear ? 1 : 5, BSTMI: x.meins === 'KG' ? 50 : dear ? 5 : 20 }); }
 
@@ -198,9 +202,18 @@ export function master(sys, c) {
   for (const k of P.configurable) { const e = estimate(ctx, { matnr: k.x.matnr, werks: PLANT, date: '20240401', lot: 1, config: complete(db, k.x.matnr, { VC_SIZE: k.sizes[3] }).values }); k.x.price = k.std = r2(e.total); setPrice(db, k.x.matnr, PLANT, k.std, '20240401'); }
   // The depot gets its products from the factory at the same price
   for (const w of receivers(db)) for (const matnr of transferred(db, w)) { const id = pad(++kalnr, 12), e = takeOver(ctx, { matnr, werks: w, date: '20240401' }); db.update('MBEW', { MATNR: matnr, BWKEY: w }, { KALN1: id, KALNR: id }); if (e) saveEstimate(ctx, e, { date: '20240401', status: 'FR' }); setPrice(db, matnr, w, db.one('MBEW', { MATNR: matnr, BWKEY: PLANT, BWTAR: '' }).STPRS, '20240401'); }
+  // Every change number used in a BOM has its record
+  for (const x of db.query(`SELECT "AENNR" n,MIN("DATUV") d,MIN("ANNAM") u,MIN("STLNR") b FROM "STAS" WHERE "AENNR"<>'' GROUP BY 1 ORDER BY 1`)) db.insert('AENR', { AENNR: x.n, AENST: '01', DATUV: x.d, ANDAT: x.d, ANNAM: x.u, AETXT: 'Exchange of a part', AEGRU: 'BOM ' + x.b.replace(/^0+/, '') });
   m.materials.push(...P.products.filter(p => !p.old).map(p => p.x), ...[...P.semi, ...P.extra].filter(s => s.x.type === 'HALB').map(s => s.x)); P.changes = P.changes || [];
 }
 
+// A material for waste with a value: kept in kilos at a moving average price, never planned and never bought.
+export function byproduct({ sys, txt, price, by, changes, wish = '20140610' }) {
+  const { db } = sys, { matnr, erdat: on } = numbered(db, 10001000, '01', wish), per = fiscal(addDays(sys.config?.start || '20241201', -1)), x = { matnr, type: 'ABF', txt, meins: 'KG', price };
+  db.insert('MARA', { MATNR: matnr, ERSDA: on, ERNAM: by, VPSTA: 'KEDLB', PSTAT: 'KEDLB', MTART: 'ABF', MBRSH: 'M', MATKL: '01001', MEINS: 'KG', BRGEW: 1, NTGEW: 1, GEWEI: 'KG' }); db.insert('MAKT', { MATNR: matnr, SPRAS: 'E', MAKTX: txt, MAKTG: txt.toUpperCase() }); db.insert('MARM', { MATNR: matnr, MEINH: 'KG', UMREZ: 1, UMREN: 1, BRGEW: 1, GEWEI: 'KG' });
+  db.insert('MARC', { MATNR: matnr, WERKS: PLANT, PSTAT: 'KEDLB', EKGRP: '001', DISMM: 'ND', BESKZ: 'F', PRCTR: 'PC1000', MTVFP: '02', LGPRO: '0001', LGFSB: '0001', MAABC: 'C', PERKZ: 'M', LFGJA: per.gjahr, LFMON: per.monat }); db.insert('MARD', { MATNR: matnr, WERKS: PLANT, LGORT: '0001', PSTAT: 'L', ERSDA: on, LFGJA: per.gjahr, LFMON: per.monat, LGPBE: 'YARD' });
+  db.insert('MBEW', { MATNR: matnr, BWKEY: PLANT, BWTAR: '', VPRSV: 'V', VERPR: price, PEINH: 1, BKLAS: '3000', LFGJA: per.gjahr, LFMON: per.monat, PSTAT: 'B' }); changes?.push({ date: on, user: by, cls: 'MATERIAL', id: matnr, tcode: 'MM01', tab: 'MARA', key: matnr }); return x;
+}
 // Everything that is not the normal case: alternatives, changes over time, old BOMs, and the planted problems with their decoys.
 function extras({ sys, c, r, P, bom, item, routing, version, material, other, N, bolt, raw, machined, assemblies, unique, model, day, person, db, eve }) {
   P.extra = []; const live = r.shuffle(P.products), key = nr => ({ STLTY: 'M', STLNR: nr });

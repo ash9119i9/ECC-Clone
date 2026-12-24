@@ -128,6 +128,7 @@ const VENDOR_KINDS = { '': ['SLABS', 'SVMLA', 'LBLAB', 'LBVLA'], X: ['SINSM', 'S
 // SAP refuses a posting that would make it negative, unless plant (T001K), storage location (T001L) and material (MARC) all allow that.
 function stock(ctx, matnr, werks, lgort, dq, meins, period, { vendor, there, owner, insmk = '', charg = '' } = {}) {
   const { db } = ctx; if (!lgort && !there) ctx.error('M7', '039', 'Enter Storage Location');
+  if (!charg && !owner && (!vendor || there) && splitValued(ctx, matnr, werks)) ctx.error('M7', '018', `Enter a valuation type for material ${matnr} ${werks}`); // also where no value moves: transfers, stock in quality inspection, returns
   if (owner) return ownedStock(ctx, matnr, werks, lgort, dq, meins, period, owner, insmk, charg);
   const k = KINDS[insmk], [t, f, old, text] = there ? ['MSLB', 'LBLAB', 'LBVLA', 'SC Stock with subcontractor'] : vendor ? ['MKOL', VENDOR_KINDS[insmk][0], VENDOR_KINDS[insmk][1], 'Consignment'] : ['MARD', k[0], k[1], k[4]];
   const key = { MATNR: matnr, WERKS: werks, ...(there ? { CHARG: charg, SOBKZ: 'O', LIFNR: vendor } : { LGORT: lgort, ...(vendor && { CHARG: charg, SOBKZ: 'K', LIFNR: vendor }) }) };
@@ -159,6 +160,8 @@ function onTheWay(ctx, matnr, werks, field, dq, meins) {
 }
 
 // ---------- Batches ----------
+// Split valuation: every quantity in the plant belongs to a valuation type
+const splitValued = (ctx, matnr, werks) => !!ctx.db.select('MBEW', { MATNR: matnr, BWKEY: werks, BWTAR: '' }, { fields: ['BWTTY'] })[0]?.BWTTY;
 const batchManaged = (ctx, matnr, werks) => !!matnr && ctx.db.select('MARC', { MATNR: matnr, WERKS: werks }, { fields: ['XCHPF'] })[0]?.XCHPF === 'X';
 // A new batch, or an old one in a plant that did not have it yet. The expiry date comes from the production date and the shelf life in the material master (MARA-MHDHB, days).
 function batch(ctx, matnr, werks, it, more = {}) {
@@ -182,7 +185,7 @@ export function pickBatches(ctx, { matnr, werks, lgort, menge, insmk = '', vendo
 }
 // Fills in the batch of an item. Goods going out may need several batches: then the item is split, the first part keeps its place and the others follow at the end.
 function withBatches(doc, bwart, sobkz, it) {
-  const { ctx, budat } = doc; if (it.charg || it.smbln || it.ebeln || !batchManaged(ctx, it.matnr, it.werks)) return [it]; // a reference brings its own batch; order items are handled in orderItem
+  const { ctx, budat } = doc; if (it.bwtar && !it.charg) it = { ...it, charg: it.bwtar }; if (it.charg || it.smbln || it.ebeln || !batchManaged(ctx, it.matnr, it.werks)) return [it]; // a reference brings its own batch; order items are handled in orderItem
   const M = MOVES[bwart], T = TRANSFERS[bwart], made = fromOrder(it) && ORDER_MOVES[bwart], dir = made ? made[0] : M ? M[0] : bwart === '542' ? 0 : -1, insmk = M?.[2] ?? T?.[0] ?? '';
   if (dir > 0) { const last = !made && !['561', '501', '531'].includes(bwart) && ctx.db.select('MCHB', { MATNR: it.matnr, WERKS: it.werks, LGORT: it.lgort }, { order: 'CHARG DESC', limit: 1, fields: ['CHARG'] })[0]; return [{ ...it, charg: last ? last.CHARG : batch(ctx, it.matnr, it.werks, { hsdat: budat, ...it }) }]; }
   if (['305', '306'].includes(bwart)) return [it]; // the batch is on the way, see plantItem
@@ -198,23 +201,41 @@ function ownValue(ctx, owner, key) {
 // Valuated stock in MBEW, or with an owner in EBEW or QBEW. dq in base units. dv is the value to be posted; without it the movement is valued at the current price.
 // Returns prctr, the profit centre of the material in the plant, and bsx, the part that goes to the stock account. dv - bsx is a price difference: always with standard price,
 // with moving average only when the stock no longer covers it. cover is the quantity a later price difference belongs to.
-export function valuate(ctx, { matnr, bwkey, dq = 0, dv, cover = 0, period, owner }) {
+/* Below zero, where plant and material allow it: goods go out at the last price. When they come in at another price, the part that fills the hole is valued at the old price and the difference is a price difference;
+   as soon as the stock is above zero again, the new price counts.
+   Split valuation (MBEW-BWTTY): each valuation type has a row of its own, and the row with a blank type is the sum of them. charg is the valuation type, which is also the batch the quantity is kept under. m is then the row of the type. */
+export function valuate(ctx, { matnr, bwkey, dq = 0, dv, cover = 0, period, owner, charg = '' }) {
   const table = owner ? SPECIAL[owner.sobkz].value : 'MBEW', key = { MATNR: matnr, BWKEY: bwkey, BWTAR: '' }, m = owner ? ownValue(ctx, owner, key) : ctx.db.one('MBEW', key); if (owner) Object.assign(key, ownerKey(owner)); if (!m) ctx.error('M7', '090', `Accounting data not yet maintained for material ${matnr} ${bwkey}`);
+  const prctr = () => ctx.db.select('MARC', { MATNR: matnr, WERKS: bwkey }, { fields: ['PRCTR'] })[0]?.PRCTR || '';
+  if (m.BWTTY && !owner) {
+    const type = { ...key, BWTAR: charg }, t = charg && ctx.db.one('MBEW', type) || ctx.error('M7', '018', `Enter a valuation type for material ${matnr} ${bwkey}`), bsx = value(ctx, 'MBEW', type, t, { dq, dv, cover, period }), n = r3(m.LBKUM + dq), v = r2(m.SALK3 + bsx);
+    roll(ctx, 'MBEW', key, m, { LBKUM: n, SALK3: v, SALKV: v, ...(n && { VERPR: r2(v / n * (m.PEINH || 1)) }) }, dq, bsx, period); return { m: t, bsx, prctr: prctr() };
+  }
+  return { m, bsx: value(ctx, table, key, m, { dq, dv, cover, period, owner }), prctr: prctr() };
+}
+const mayOweStock = (ctx, matnr, werks) => ctx.db.one('T001K', { BWKEY: werks })?.XBKNG === 'X' && ctx.db.select('MARC', { MATNR: matnr, WERKS: werks }, { fields: ['XMCNG'] })[0]?.XMCNG === 'X';
+// Values one row of MBEW, EBEW or QBEW and saves it. Returns the part that goes to the stock account.
+function value(ctx, table, key, m, { dq, dv, cover, period, owner }) {
   const q = m.LBKUM, v = m.SALK3, nq = r3(q + dq), pe = m.PEINH || 1; let bsx;
-  if (nq < 0) ctx.error('M7', '021', `Deficit of valuated stock ${-nq} : ${matnr} ${bwkey}${owner ? ' ' + SPECIAL[owner.sobkz].text : ''}`);
+  if (nq < 0 && (owner || m.BWTAR || !mayOweStock(ctx, m.MATNR, m.BWKEY))) ctx.error('M7', '021', `Deficit of valuated stock ${-nq} : ${m.MATNR} ${m.BWKEY}${m.BWTAR && ' ' + m.BWTAR}${owner ? ' ' + SPECIAL[owner.sobkz].text : ''}`);
   if (m.VPRSV === 'S') bsx = dq ? r2(r2(nq * m.STPRS / pe) - v) : 0;
   else if (dq && !nq) bsx = r2(-v);
   else if (dv === undefined) bsx = q ? r2(v * dq / q) : r2(dq * m.VERPR / pe);
+  else if (q < 0 || nq < 0) bsx = dq ? r2((nq > 0 ? r2(nq * dv / dq) : r2(nq * m.VERPR / pe)) - v) : 0;
   else if (!dq) { bsx = nq ? r2(dv * (cover > nq ? nq / cover : 1)) : 0; if (v + bsx < 0) bsx = 0; }
   else bsx = v + dv < 0 ? r2(v * dq / q) : r2(dv);
-  const nv = r2(v + bsx), salkv = m.VPRSV === 'S' ? (nq ? r2(m.SALKV + (dv ?? (q ? m.SALKV * dq / q : bsx))) : 0) : nv;
-  const set = { LBKUM: nq, SALK3: nv, SALKV: salkv }, cur = m.LFGJA + m.LFMON, per = perOf(period);
-  if (nq) set.VERPR = r2(Math.max(0, salkv) / nq * pe);
+  const nv = r2(v + bsx), salkv = m.VPRSV === 'S' ? (nq < 0 ? r2(nq * m.VERPR / pe) : nq ? r2(m.SALKV + (dv ?? (q ? m.SALKV * dq / q : bsx))) : 0) : nv;
+  const set = { LBKUM: nq, SALK3: nv, SALKV: salkv }; if (nq > 0) set.VERPR = r2(Math.max(0, salkv) / nq * pe);
+  roll(ctx, table, key, m, set, dq, bsx, period); return bsx;
+}
+// Saves new stock values and keeps the ones of the month and the year before.
+function roll(ctx, table, key, m, set, dq, bsx, period) {
+  const q = m.LBKUM, v = m.SALK3, pe = m.PEINH || 1, cur = m.LFGJA + m.LFMON, per = perOf(period);
   if (per > cur) {
     Object.assign(set, { LFGJA: period.gjahr, LFMON: period.monat, VMKUM: q, VMSAL: v, VMVPR: m.VPRSV, VMVER: m.VERPR, VMSTP: m.STPRS, VMPEI: pe, VMBKL: m.BKLAS, VMSAV: m.SALKV });
     if (period.gjahr > m.LFGJA) Object.assign(set, { VJKUM: q, VJSAL: v, VJVPR: m.VPRSV, VJVER: m.VERPR, VJSTP: m.STPRS, VJPEI: pe, VJBKL: m.BKLAS, VJSAV: m.SALKV });
   } else if (per < cur) Object.assign(set, { VMKUM: r3(m.VMKUM + dq), VMSAL: r2(m.VMSAL + bsx) });
-  ctx.db.update(table, key, set); return { m, bsx, prctr: ctx.db.select('MARC', { MATNR: matnr, WERKS: bwkey }, { fields: ['PRCTR'] })[0]?.PRCTR || '' };
+  ctx.db.update(table, key, set);
 }
 
 // ---------- Material documents ----------
@@ -282,7 +303,7 @@ export function goodsMovement(ctx, p) {
   // One accounting document per company code, currency and rate. Lines carry the number of their material document line.
   const groups = new Map(); for (const l of doc.fi) if (l.dmbtr || l.wrbtr) { const k = `${l.bukrs}|${l.waers}|${l.kursf}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); }
   for (const ls of groups.values()) {
-    const fx = ls[0].kursf, { belnr, gjahr } = post(ctx, { bukrs: ls[0].bukrs, blart, bldat, budat, waers: ls[0].waers, kursf: fx, xblnr: doc.xblnr, bktxt: p.bktxt, awtyp: 'MKPF', awkey: doc.mblnr + doc.mjahr, glvor: goodsReceipt ? 'RMWE' : 'RMWA', lines: ls.map(({ seg, bukrs, waers, kursf, ...l }) => l.ktosl === 'BSX' && seg ? { ...l, BUSTW: seg.BUSTW || 'WA01', VPRSV: seg.VPRSV, ERFMG: seg.ERFMG, ERFME: seg.ERFME } : l) });
+    const fx = ls[0].kursf, { belnr, gjahr } = post(ctx, { bukrs: ls[0].bukrs, blart, bldat, budat, waers: ls[0].waers, kursf: fx, xblnr: doc.xblnr, bktxt: p.bktxt, awtyp: 'MKPF', awkey: doc.mblnr + doc.mjahr, glvor: goodsReceipt ? 'RMWE' : 'RMWA', lines: ls.map(({ seg, bukrs, waers, kursf, ...l }) => ({ ...l, ...(seg?.BWTAR && { BWTAR: seg.BWTAR }), ...(l.ktosl === 'BSX' && seg && { BUSTW: seg.BUSTW || 'WA01', VPRSV: seg.VPRSV, ERFMG: seg.ERFMG, ERFME: seg.ERFME }) })) });
     ls.forEach((l, i) => { if (l.seg && !l.seg.BELNR) Object.assign(l.seg, { BELNR: belnr, BUZEI: pad(i + 1, 3), GJAHR: gjahr }); });
   }
   const managed = new Map(); for (const s of doc.segs) { const at = s.WERKS + s.LGORT; if (s.LGORT && !managed.has(at)) managed.set(at, db.one('T320', { WERKS: s.WERKS, LGORT: s.LGORT })?.LGNUM || ''); s.LGNUM = managed.get(at) || ''; db.insert('MSEG', s); }
@@ -297,9 +318,10 @@ export function goodsMovement(ctx, p) {
 function segment(doc, s) {
   const { ctx } = doc, c = doc.plant(s.WERKS), row = { MBLNR: doc.mblnr, MJAHR: doc.mjahr, ZEILE: pad(doc.segs.length + 1, 4), LINE_ID: pad(doc.segs.length + 1, 6), BUKRS: c.bukrs, GJAHR: doc.period.gjahr, WAERS: c.waers, ERFMG: s.MENGE, ERFME: s.MEINS, MATBF: s.MATNR,
     VGART_MKPF: doc.vgart, BUDAT_MKPF: doc.budat, CPUDT_MKPF: ctx.date, CPUTM_MKPF: ctx.time, USNAM_MKPF: ctx.user, XBLNR_MKPF: doc.xblnr, TCODE2_MKPF: doc.tcode, ...s };
+  if (row.CHARG && !row.BWTAR && !['E', 'Q', 'K'].includes(row.SOBKZ) && splitValued(ctx, row.MATNR, row.WERKS)) row.BWTAR = row.CHARG; // lines without a value have their valuation type too
   doc.segs.push(row); return row;
 }
-const valued = val => ({ LBKUM: val.m.LBKUM, SALK3: val.m.SALK3, VPRSV: val.m.VPRSV, WERTU: 'X' }); // stock before the posting
+const valued = val => ({ LBKUM: val.m.LBKUM, SALK3: val.m.SALK3, VPRSV: val.m.VPRSV, WERTU: 'X', ...(val.m.BWTAR && { BWTAR: val.m.BWTAR }) }); // stock before the posting
 const given = it => Object.fromEntries(Object.entries(it).filter(([k]) => /^[A-Z]/.test(k))); // other MSEG fields, in capitals
 function material(ctx, matnr) { const m = matnr && ctx.db.select('MARA', { MATNR: matnr }, { fields: ['MEINS'] })[0]; if (!m) ctx.error('M3', '305', `The material ${matnr || ''} does not exist or is not activated`); return m; }
 
@@ -353,7 +375,7 @@ function orderItem(doc, bwart, it) {
 
   const kn = po.KNTTP ? assignment(ctx, po) : null, owner = orderOwner(ctx, po, kn), ass = owner ? null : kn, own = !ass && po.PSTYP !== '2', fc = { bukrs: c.bukrs, waers: free ? c.waers : ko.WAERS, kursf };
   const consigned = po.PSTYP === '2', toStock = !ass && po.MATNR, was = toStock && (src || ref && db.one('MSEG', { MBLNR: ref.BELNR, MJAHR: ref.GJAHR, ZEILE: ref.BUZEI })), lgort = toStock ? it.lgort || was?.LGORT || po.LGORT : '', insmk = toStock ? it.insmk ?? (was ? kindNow(ctx, was, base, lgort) : dir > 0 && !consigned && inspected(ctx, po.MATNR, werks) ? 'X' : po.INSMK) : '';
-  let charg = toStock ? it.charg || was?.CHARG || '' : ''; if (toStock && !was && batchManaged(ctx, po.MATNR, werks)) charg = batch(ctx, po.MATNR, werks, { hsdat: doc.bldat, ...it, fresh: budat }, { LIFNR: ko.LIFNR });
+  let charg = toStock ? it.charg || it.bwtar || was?.CHARG || po.BWTAR || '' : ''; if (toStock && !was && batchManaged(ctx, po.MATNR, werks)) charg = batch(ctx, po.MATNR, werks, { hsdat: doc.bldat, ...it, fresh: budat }, { LIFNR: ko.LIFNR });
   const seg = segment(doc, { BWART: bwart, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: werks, LGORT: lgort, CHARG: charg, INSMK: insmk, VFDAT: charg && db.one('MCH1', { MATNR: po.MATNR, CHARG: charg })?.VFDAT, SOBKZ: po.PSTYP === '2' ? 'K' : '', ...marked(owner), LIFNR: ko.LIFNR, SHKZG: dir > 0 ? 'S' : 'H', DMBTR: v, MENGE: base, MEINS: po.LMEIN || po.MEINS, ERFMG: q, ERFME: po.MEINS, BPMNG: priceQty(po, q), BPRME: po.BPRME, BSTMG: q, BSTME: po.MEINS,
     EBELN: po.EBELN, EBELP: po.EBELP, KZBEW: 'B', KZVBR: ass ? po.KZVBR : '', SGTXT: it.text, GRUND: it.grund || 0, WEUNB: po.WEUNB, KOKRS: ass?.KOSTL ? ass.KOKRS : '', KOSTL: ass?.KOSTL, SAKTO: ass?.SAKTO, PRCTR: ass?.PRCTR, AUFNR: ass?.AUFNR, ANLN1: ass?.ANLN1, ANLN2: ass?.ANLN2, ...(ass && +ass.PS_PSP_PNR && { PS_PSP_PNR: ass.PS_PSP_PNR }), ...(ass?.NPLNR && { NPLNR: ass.NPLNR, AUFPL: ass.AUFPL, APLZL: ass.APLZL }), ZEKKN: kn?.ZEKKN || 0,
     BUSTM: toStock && own ? 'ME01' : '', BUSTW: free ? '' : ass ? 'WE06' : 'WE01', MENGU: toStock ? 'X' : '', MWSKZ: po.MWSKZ, ...given(it) });
@@ -368,7 +390,7 @@ function orderItem(doc, bwart, it) {
     // Subcontracting: the vendor used up our components. Their value becomes part of the finished material.
     let parts = 0; if (po.PSTYP === '3') parts = components(doc, bwart, it, ko, po, ref, q, seg, fc);
     stock(ctx, po.MATNR, werks, lgort, dir * base, seg.MEINS, period, { owner, insmk, charg });
-    const dv = r2(s * (v + more) + parts), dw = s * (w + moreW) + parts / kursf, val = valuate(ctx, { matnr: po.MATNR, bwkey: werks, dq: dir * base, dv, period, owner }), diff = r2(dv - val.bsx), bw = diff ? r2(val.bsx / kursf) : r2(dw), bk = { bwkey: werks, bklas: val.m.BKLAS };
+    const dv = r2(s * (v + more) + parts), dw = s * (w + moreW) + parts / kursf, val = valuate(ctx, { matnr: po.MATNR, bwkey: werks, dq: dir * base, dv, period, owner, charg }), diff = r2(dv - val.bsx), bw = diff ? r2(val.bsx / kursf) : r2(dw), bk = { bwkey: werks, bklas: val.m.BKLAS };
     Object.assign(seg, valued(val), { DMBTR: Math.abs(val.bsx), PRCTR: val.prctr }); const y = { ...x, zuonr: budat, prctr: val.prctr, ...owned(owner) };
     doc.fi.push({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk), val.bsx, bw), ...y });
     if (diff) doc.fi.push({ ...line('PRD', account(ctx, c.ktopl, 'PRD', { ...bk, shkzg: diff > 0 ? 'S' : 'H' }), diff, r2(dw - bw)), ...y });
@@ -408,7 +430,7 @@ function components(doc, bwart, it, ko, po, ref, q, parent, fc) {
   for (const k of list) {
     const m = material(ctx, k.matnr); stock(ctx, k.matnr, po.WERKS, '', out ? -k.menge : k.menge, m.MEINS, period, { vendor: ko.LIFNR, there: true, charg: k.charg || '' });
     const need = plan.find(b => b.MATNR === k.matnr); if (need) { need.ENMNG = r3(Math.max(0, need.ENMNG + (out ? k.menge : -k.menge))); ctx.db.update('RESB', { RSNUM: need.RSNUM, RSPOS: need.RSPOS, RSART: need.RSART }, { ENMNG: need.ENMNG, KZEAR: need.ENMNG >= need.BDMNG ? 'X' : '' }); }
-    const val = valuate(ctx, { matnr: k.matnr, bwkey: po.WERKS, dq: out ? -k.menge : k.menge, dv: k.dv, period }); total = r2(total - val.bsx);
+    const val = valuate(ctx, { matnr: k.matnr, bwkey: po.WERKS, dq: out ? -k.menge : k.menge, dv: k.dv, period, charg: k.charg }); total = r2(total - val.bsx);
     const seg = segment(doc, { BWART: out ? '543' : '544', XAUTO: 'X', MATNR: k.matnr, WERKS: po.WERKS, CHARG: k.charg, SOBKZ: 'O', LIFNR: ko.LIFNR, SHKZG: out ? 'H' : 'S', DMBTR: Math.abs(val.bsx), MENGE: k.menge, MEINS: m.MEINS, EBELN: po.EBELN, EBELP: po.EBELP, KZBEW: 'B', PRCTR: val.prctr, RSNUM: need?.RSNUM, RSPOS: need?.RSPOS, PARENT_ID: parent.LINE_ID, LINE_DEPTH: '01', ...valued(val) });
     doc.fi.push({ ...line('BSX', account(ctx, doc.plant(po.WERKS).ktopl, 'BSX', { bwkey: po.WERKS, bklas: val.m.BKLAS }), val.bsx, r2(val.bsx / fc.kursf)), matnr: k.matnr, werks: po.WERKS, menge: k.menge, meins: m.MEINS, prctr: val.prctr, zuonr: doc.budat, seg, ...fc });
   }
@@ -431,7 +453,7 @@ function plainItem(doc, bwart, sobkz, it) {
   const plain = { BWART: bwart, MATNR: it.matnr, WERKS: it.werks, LGORT: it.lgort, CHARG: charg, INSMK: insmk === 'R' ? '' : insmk, SHKZG: dir > 0 ? 'S' : 'H', MENGE: r3(it.menge), MEINS: m.MEINS, GRUND: it.grund || 0, SGTXT: it.text, SMBLN: src?.MBLNR, SJAHR: src?.MJAHR, SMBLP: src?.ZEILE, MENGU: 'X', ...marked(owner) };
   if (!komok) return segment(doc, { ...plain, BUSTM: 'MA01', ...given(it) }); // returns stock is not valuated
   const value = it.exbwr ?? (src ? r2(src.DMBTR * it.menge / src.MENGE) : undefined);
-  const val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: dir * it.menge, dv: value === undefined ? undefined : dir * value, period, owner }), full = value === undefined ? val.bsx : dir * value, diff = r2(full - val.bsx), bk = { bwkey: it.werks, bklas: val.m.BKLAS };
+  const val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: dir * it.menge, dv: value === undefined ? undefined : dir * value, period, owner, charg }), full = value === undefined ? val.bsx : dir * value, diff = r2(full - val.bsx), bk = { bwkey: it.werks, bklas: val.m.BKLAS };
   const off = it.hkont || gbb(ctx, c.ktopl, { ...bk, komok, shkzg: dir > 0 ? 'H' : 'S' }), fc = { bukrs: c.bukrs, waers: c.waers, kursf: 1 };
   const seg = segment(doc, { ...plain, DMBTR: Math.abs(val.bsx), EXBWR: it.exbwr || 0, KOKRS: cc ? c.kokrs : '', KOSTL: cc ? it.kostl : '', PRCTR: cc?.PRCTR || val.prctr, ...(net ? { NPLNR: it.aufnr, AUFPL: net.aufpl, APLZL: net.aplzl } : { AUFNR: it.aufnr }), ...(wbs && { PS_PSP_PNR: wbs }), SAKTO: off, KZVBR: use ? 'V' : '', BUSTM: 'MA01', BUSTW: 'WA01', ...(goodsKind(bwart) && { KZBEW: 'F' }), ...valued(val), ...given(it) });
   const x = { matnr: it.matnr, werks: it.werks, menge: seg.MENGE, meins: m.MEINS, zuonr: budat, seg, ...fc };
@@ -471,7 +493,7 @@ function transferItem(doc, bwart, sobkz, it) {
   if (bwart === '411' || bwart === '412') {
     if (sobkz !== 'K' || !it.lifnr) ctx.error('M7', '071', 'Movement type 411 needs special stock K and the vendor');
     stock(ctx, it.matnr, it.werks, it.lgort, -q, m.MEINS, period, { vendor: it.lifnr, charg });
-    const v = consignmentValue(doc, it, q, c); stock(ctx, it.matnr, it.werks, it.lgort, q, m.MEINS, period, { charg }); const val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: q, dv: v, period }), diff = r2(v - val.bsx), bk = { bwkey: it.werks, bklas: val.m.BKLAS };
+    const v = consignmentValue(doc, it, q, c); stock(ctx, it.matnr, it.werks, it.lgort, q, m.MEINS, period, { charg }); const val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: q, dv: v, period, charg }), diff = r2(v - val.bsx), bk = { bwkey: it.werks, bklas: val.m.BKLAS };
     const [own, seg] = twice({ LGORT: it.lgort, SOBKZ: 'K', LIFNR: it.lifnr, DMBTR: v }, { LGORT: it.lgort, LIFNR: it.lifnr, DMBTR: val.bsx, PRCTR: val.prctr, ...valued(val) });
     doc.fi.push({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk), val.bsx, val.bsx), ...x(seg), prctr: val.prctr }, { ...line('KON', account(ctx, c.ktopl, 'KON', bk), -v, -v), ...x(seg), zuonr: owed(own) });
     if (diff) doc.fi.push({ ...line('PRD', account(ctx, c.ktopl, 'PRD', bk), diff, diff), ...x(seg), prctr: val.prctr });
@@ -485,7 +507,7 @@ function transferItem(doc, bwart, sobkz, it) {
     stock(ctx, it.matnr, it.werks, it.lgort, -q, m.MEINS, period, { owner, insmk: from, charg }); stock(ctx, it.matnr, it.werks, umlgo, q, m.MEINS, period, { owner, insmk: to, charg });
     const [a, b] = twice({ LGORT: it.lgort, INSMK: code(from), ...marked(owner) }, { LGORT: umlgo, INSMK: code(to), ...marked(owner) });
     if ((from === 'R') !== (to === 'R')) {
-      const s = from === 'R' ? 1 : -1, val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: s * q, period }), bk = { bwkey: it.werks, bklas: val.m.BKLAS }, seg = s > 0 ? b : a; Object.assign(seg, valued(val), { DMBTR: Math.abs(val.bsx), PRCTR: val.prctr });
+      const s = from === 'R' ? 1 : -1, val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: s * q, period, charg }), bk = { bwkey: it.werks, bklas: val.m.BKLAS }, seg = s > 0 ? b : a; Object.assign(seg, valued(val), { DMBTR: Math.abs(val.bsx), PRCTR: val.prctr });
       doc.fi.push({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk), val.bsx, val.bsx), ...x(seg), prctr: val.prctr }, { ...line('GBB', gbb(ctx, c.ktopl, { ...bk, komok: 'VAX', shkzg: s > 0 ? 'H' : 'S' }), -val.bsx, -val.bsx), ...x(seg), prctr: val.prctr });
     }
   }
@@ -495,7 +517,7 @@ function transferItem(doc, bwart, sobkz, it) {
 function release(doc, bwart, it, { owner, c, m, q, charg, twice, x }) {
   const { ctx, period } = doc, free = bwart === '411', lgort = it.lgort, umlgo = it.umlgo || lgort, to = free ? null : owner, from = free ? owner : null;
   stock(ctx, it.matnr, it.werks, lgort, -q, m.MEINS, period, { owner: from, charg }); stock(ctx, it.matnr, it.werks, umlgo, q, m.MEINS, period, { owner: to, charg });
-  const a = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: -q, period, owner: from }), v = r2(-a.bsx), b = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: q, dv: v, period, owner: to }), diff = r2(v - b.bsx);
+  const a = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: -q, period, owner: from, charg }), v = r2(-a.bsx), b = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: q, dv: v, period, owner: to, charg }), diff = r2(v - b.bsx);
   const [sa, sb] = twice({ LGORT: lgort, DMBTR: v, PRCTR: a.prctr, ...valued(a), ...marked(from) }, { LGORT: umlgo, DMBTR: Math.abs(b.bsx), PRCTR: b.prctr, ...valued(b), ...marked(to) }), bk = val => ({ bwkey: it.werks, bklas: val.m.BKLAS }), bsx = (val, seg, o) => ({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk(val)), val.bsx, val.bsx), ...x(seg), prctr: val.prctr, ...owned(o) });
   sa.UMSOK = to?.sobkz || ''; doc.fi.push(bsx(a, sa, from), bsx(b, sb, to)); if (diff) doc.fi.push({ ...line('AUM', account(ctx, c.ktopl, 'AUM', { ...bk(b), shkzg: diff > 0 ? 'S' : 'H' }), diff, diff), ...x(sb), prctr: b.prctr });
 }
@@ -521,7 +543,7 @@ function plantItem(doc, bwart, it) {
   const base = x => ({ BWART: bwart, MATNR: x.matnr, WERKS: x.werks, LGORT: x.lgort, CHARG: x.charg, MENGE: x.q, MEINS: x.meins, SGTXT: it.text, MENGU: 'X', ...(po && { EBELN: po.EBELN, EBELP: po.EBELP, KZBEW: 'B' }), ...(src && { SMBLN: src.MBLNR, SJAHR: src.MJAHR, SMBLP: src.ZEILE }) });
   const s1 = segment(doc, { ...base(A), SHKZG: back ? 'S' : 'H', UMMAT: B.matnr, UMWRK: B.werks, UMLGO: B.lgort, UMCHA: B.charg, ...(po && { ERFMG: r3(q * po.UMREN / po.UMREZ), ERFME: po.MEINS }), ...given(it) }), s2 = segment(doc, { ...base(B), SHKZG: back ? 'H' : 'S', XAUTO: 'X', PARENT_ID: s1.LINE_ID, LINE_DEPTH: '01' }), [sa, sb] = back ? [s2, s1] : [s1, s2];
   if (a.matnr !== b.matnr || a.werks !== b.werks) {
-    const ca = doc.plant(a.werks), cb = doc.plant(b.werks), old = back ? r2(src.DMBTR * q / src.MENGE) : undefined, va = valuate(ctx, { matnr: a.matnr, bwkey: a.werks, dq: -a.q, period }), v = -va.bsx, vb = valuate(ctx, { matnr: b.matnr, bwkey: b.werks, dq: b.q, dv: old ?? v, period }), diff = r2(v - vb.bsx);
+    const ca = doc.plant(a.werks), cb = doc.plant(b.werks), old = back ? r2(src.DMBTR * q / src.MENGE) : undefined, va = valuate(ctx, { matnr: a.matnr, bwkey: a.werks, dq: -a.q, period, charg: a.charg }), v = -va.bsx, vb = valuate(ctx, { matnr: b.matnr, bwkey: b.werks, dq: b.q, dv: old ?? v, period, charg: b.charg }), diff = r2(v - vb.bsx);
     Object.assign(sa, valued(va), { DMBTR: Math.abs(va.bsx), PRCTR: va.prctr }); Object.assign(sb, valued(vb), { DMBTR: Math.abs(vb.bsx), PRCTR: vb.prctr });
     const put = (x, c, val, seg, k, hkont, v) => v && doc.fi.push({ ...line(k, hkont, v, v), matnr: x.matnr, werks: x.werks, menge: x.q, meins: x.meins, zuonr: budat, seg, prctr: val.prctr, bukrs: c.bukrs, waers: c.waers, kursf: 1 }), bk = (x, val) => ({ bwkey: x.werks, bklas: val.m.BKLAS });
     put(a, ca, va, sa, 'BSX', account(ctx, ca.ktopl, 'BSX', bk(a, va)), va.bsx); put(b, cb, vb, sb, 'BSX', account(ctx, cb.ktopl, 'BSX', bk(b, vb)), vb.bsx); if (diff) put(b, cb, vb, sb, 'AUM', account(ctx, cb.ktopl, 'AUM', { ...bk(b, vb), shkzg: diff > 0 ? 'S' : 'H' }), diff);

@@ -33,5 +33,5 @@ export function MMPV(ctx, p) {
 export const closeNow = db => { for (const m of db.select('MARV', {})) for (const w of plants(db, m.BUKRS)) closeStock(db, w, { gjahr: m.LFGJA, monat: m.LFMON }); };
 // Stock at the end of a period as a report reads it. Returns [{ matnr, menge, wert }] of one plant.
 export function stockAt(db, werks, gjahr, monat) {
-  return db.query(`SELECT b."MATNR" matnr,COALESCE(h."LBKUM",b."LBKUM") menge,COALESCE(h."SALK3",b."SALK3") wert FROM "MBEW" b LEFT JOIN "MBEWH" h ON h."MANDT"=b."MANDT" AND h."MATNR"=b."MATNR" AND h."BWKEY"=b."BWKEY" AND h."BWTAR"=b."BWTAR" AND h."LFGJA"||h."LFMON"=(SELECT MIN(x."LFGJA"||x."LFMON") FROM "MBEWH" x WHERE x."MANDT"=b."MANDT" AND x."MATNR"=b."MATNR" AND x."BWKEY"=b."BWKEY" AND x."BWTAR"=b."BWTAR" AND x."LFGJA"||x."LFMON">=?) WHERE b."BWKEY"=? ORDER BY 1`, gjahr + monat, werks);
+  return db.query(`SELECT b."MATNR" matnr,COALESCE(h."LBKUM",b."LBKUM") menge,COALESCE(h."SALK3",b."SALK3") wert FROM "MBEW" b LEFT JOIN "MBEWH" h ON h."MANDT"=b."MANDT" AND h."MATNR"=b."MATNR" AND h."BWKEY"=b."BWKEY" AND h."BWTAR"=b."BWTAR" AND h."LFGJA"||h."LFMON"=(SELECT MIN(x."LFGJA"||x."LFMON") FROM "MBEWH" x WHERE x."MANDT"=b."MANDT" AND x."MATNR"=b."MATNR" AND x."BWKEY"=b."BWKEY" AND x."BWTAR"=b."BWTAR" AND x."LFGJA"||x."LFMON">=?) WHERE b."BWKEY"=? AND b."BWTAR"='' ORDER BY 1`, gjahr + monat, werks);
 }

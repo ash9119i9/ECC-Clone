@@ -27,13 +27,13 @@ try {
   if (part === '1') {
   const FAIL = { KONV: x => x.tables.has('KONV'), ORDER: () => true, NATIVE: () => true, MATNR: () => true }, all = ['ravi', ...Array.from({ length: 14 }, (_, i) => 'company-' + i)], sets = new Set();
   for (const seed of all) {
-    const cat = build(seed), names = new Set(cat.objects.map(o => o.name)); assert.equal(names.size, cat.objects.length, `${seed}: a name is used twice`); assert.ok(cat.objects.length >= 380 && cat.objects.length <= 480, `${seed}: ${cat.objects.length} objects`); sets.add([...sources(seed).values()].join('\n'));
+    const cat = build(seed), names = new Set(cat.objects.map(o => o.name)); assert.equal(names.size, cat.objects.length, `${seed}: a name is used twice`); assert.ok(cat.objects.length >= 380 && cat.objects.length <= 495, `${seed}: ${cat.objects.length} objects`); sets.add([...sources(seed).values()].join('\n'));
     for (const o of cat.objects) {
       const x = references(o.text, isTable), at = `${seed} ${o.name}`; assert.ok(o.name.length <= 30, at); assert.ok(!o.tcode || o.tcode.length <= 20, at); assert.ok(o.on <= o.chg && o.on >= '20140301' && o.chg < '20261130', `${at}: created ${o.on}, changed ${o.chg}`);
       for (const b of o.breaks) assert.ok(FAIL[b.code]?.(x) ?? b.objects.some(y => x.tables.has(y) || x.tcodes.has(y) || x.programs.has(y) || o.text.toUpperCase().includes(y)), `${at}: nothing in the source shows ${b.code}`);
       if (!o.breaks.some(b => b.code === 'KONV')) assert.ok(!x.tables.has('KONV'), `${at} reads KONV, which is not in its reasons`);
       if (o.decoy && !o.breaks.length) for (const t of o.decoy) assert.ok(x.tables.has(t) && !x.writes.has(t), `${at}: ${t} is not only read`);
-      for (const f of x.functions) if (/^[ZY]_/.test(f)) assert.ok(names.has(f), `${at} calls ${f}, which does not exist`);
+      for (const f of x.functions) if (/^[ZY]_/.test(f) && f !== o.edge?.missing && f !== o.edge?.remote) assert.ok(names.has(f), `${at} calls ${f}, which does not exist`);
       for (const i of x.includes) if (/^M?[ZY]/.test(i)) assert.ok(names.has(i), `${at} includes ${i}, which does not exist`);
     }
   }

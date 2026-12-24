@@ -1,9 +1,9 @@
-// The ABAP dictionary: which tables exist and what each field may hold. tables.json, more-tables.json and third-tables.json are SAP's tables, technical.json those of workflow, repository and system administration, generated.json holds tables SAP generates per company (profitability analysis: CE1..., CE4...),
+// The ABAP dictionary: which tables exist and what each field may hold. tables.json, more-tables.json, third-tables.json and fourth-tables.json are SAP's tables, technical.json those of workflow, repository and system administration, generated.json holds tables SAP generates per company (profitability analysis: CE1..., CE4...),
 // custom.json is the company's own part: Z tables, and own fields at the end of SAP's tables.
 import { readFileSync } from 'node:fs';
 const file = n => JSON.parse(readFileSync(new URL('../dictionary/' + n, import.meta.url)));
 export const custom = file('custom.json');
-export const raw = { ...file('technical.json'), ...file('third-tables.json'), ...file('generated.json'), ...file('more-tables.json'), ...file('tables.json'), ...custom.tables }, extra = file('supplement.json').fields;
+export const raw = { ...file('fourth-tables.json'), ...file('technical.json'), ...file('third-tables.json'), ...file('generated.json'), ...file('more-tables.json'), ...file('tables.json'), ...custom.tables }, extra = file('supplement.json').fields;
 for (const [t, fs] of Object.entries(extra)) for (const f of fs) if (!raw[t].fields.some(x => x.name === f.name)) raw[t].fields.push(f);
 for (const x of Object.values(custom.structures)) raw[x.table].fields.push(...x.fields);
 const NUM = new Set(['CURR', 'QUAN', 'DEC', 'INT1', 'INT2', 'INT4', 'FLTP', 'PREC']);

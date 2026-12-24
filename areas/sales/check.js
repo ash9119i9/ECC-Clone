@@ -89,5 +89,16 @@ const deliver = v => { const d = go('VL01N', ship, { vbeln: v, date: addDays(day
 }
 // ---- A refused step leaves nothing behind
 { const n = ['VBAK', 'KONV', 'CDHDR', 'VBFA'].map(count), nr = one('NRIV', { OBJECT: 'RV_BELEG', NRRANGENR: '01' }).NRLEVEL; no('VA01', rep, { auart: 'TA', vkorg: '1000', vtweg: dealer.vtweg, kunnr: dealer.kunnr, items: [{ matnr: A.matnr, menge: 1 }, { matnr: 'X', menge: 1 }] }, 'does not exist'); eq(['VBAK', 'KONV', 'CDHDR', 'VBFA'].map(count), n); eq(one('NRIV', { OBJECT: 'RV_BELEG', NRRANGENR: '01' }).NRLEVEL, nr); }
+// ---- A cancelled bill has the amounts of the bill, also in yen (no decimals) and dinar (three), whose rates are kept in another scale
+{
+  const table = (t, w, row) => db.count(t, w) ? db.update(t, w, row) : db.insert(t, { ...w, ...row }), area = { KUNNR: abroad.kunnr, VKORG: abroad.vkorg, VTWEG: abroad.vtweg }, was = one('KNVV', area).WAERS; const seen = {};
+  for (const [w, n] of [['JPY', 0], ['KWD', 3]]) { table('TCURX', { CURRKEY: w }, { CURRDEC: n }); for (const TCURR of ['INR', 'USD']) table('TCURR', { KURST: 'M', FCURR: w, TCURR, GDATU: '79759898' }, { UKURS: { JPY: { INR: .57, USD: .0067 }, KWD: { INR: 274, USD: 3.25 } }[w][TCURR], FFACT: 1, TFACT: 1 }); }
+  for (const w of ['USD', 'JPY', 'KWD']) {
+    db.update('KNVV', area, { WAERS: w }); const o = order(abroad, [{ matnr: A.matnr, menge: 2, netpr: { USD: 431.25, JPY: 652.31, KWD: 1322.45 }[w] }]), f = go('VF01', bill, { vbeln: deliver(o.vbeln).vbeln }), s = go('VF11', bill, { vbeln: f.vbeln });
+    const [a, b] = [f, s].map(x => { const k = one('BKPF', { AWTYP: 'VBRK', AWKEY: x.vbeln }), id = { BUKRS: k.BUKRS, BELNR: k.BELNR, GJAHR: k.GJAHR }; return { waers: k.WAERS, kursf: k.KURSF, lines: db.select('BSEG', id, { order: 'BUZEI' }).map(l => [l.HKONT, l.DMBTR, l.WRBTR]), side: db.select('BSEG', id, { order: 'BUZEI' }).map(l => l.SHKZG).join(''), tax: db.select('BSET', id).map(t => [t.HWBAS, t.FWBAS, t.HWSTE, t.FWSTE]) }; });
+    eq(a.waers, w); eq([b.waers, b.kursf, b.lines, b.tax], [a.waers, a.kursf, a.lines, a.tax]); eq(b.side, [...a.side].map(x => x === 'S' ? 'H' : 'S').join('')); eq(db.count('BSID', { KUNNR: abroad.kunnr, BELNR: [f.vbeln, s.vbeln] }), 0); seen[w] = [a.kursf, a.lines[0]];
+  }
+  db.update('KNVV', area, { WAERS: was }); books('cancelled invoices in three currencies'); if (process.argv.includes('show')) console.log(seen);
+}
 const mine = AREAS.find(a => a.name === 'sales'); eq(mine.reconcile?.(db) || [], []); 
 console.log(`sales: every check passed in ${((performance.now() - start) / 1000).toFixed(1)} s`);

@@ -5,20 +5,22 @@ import { activityObject } from '../co.js';
 export const MOLGA = '40', PLVAR = '01', PLANT = '1010';
 export const LABOUR = { lstar: 'MNTLAB', kstar: acc(615000), kostl: { 1010: '0000101400', 1020: '0000102100' }, rate: { 2023: 330, 2024: 350, 2025: 375, 2026: 405 } };
 export const ESI_LIMIT = 21000; // state insurance is for a monthly pay up to this
-export const PAYABLE = { net: acc(176000), pf: acc(176500), esi: acc(176600), pt: acc(176300), tds: acc(176400) };
+export const PAYABLE = { net: acc(176000), pf: acc(176500), esi: acc(176600), pt: acc(176300), tds: acc(176400), other: acc(177100) }; // other: union, insurance, society, welfare fund
 export const EXTERNAL = acc(417000);
 
-/* Wage types: number|text|short|postings|kind. A posting is a symbolic account with its sign (T52EL, T52EK): + debit, - credit.
-   Kind: + the employee gets it, - it is taken off, e paid by the employer on top, r the difference of past months, blank only information. */
-export const WAGE = Object.fromEntries(lines(`
+/* Wage types: number|text|short|postings|kind|more. A posting is a symbolic account with its sign (T52EL, T52EK): + debit, - credit.
+   Kind: + the employee gets it, - it is taken off, e paid by the employer on top, r the difference of past months, blank only information.
+   More: s paid once, taxed on top of the year and outside state insurance; x a refund without tax and state insurance; v taken off only as far as the pay reaches. */
+const wageTypes = list => Object.fromEntries(lines(list).map(([lgart, text, short, post = '', kind = '', more = '']) => [lgart, { lgart, text, short, kind, more, post: post.split(' ').filter(Boolean).map(x => [x.slice(0, 4), x[4]]) }]));
+const BASIC = wageTypes(`
   1000|Basic Pay|Basic|1000+|+
   1010|House Rent Allowance|HRA|1010+|+
   1020|Conveyance Allowance|Conv|1015+|+
   1030|Special Allowance|Special|1015+|+
   1100|Skill Allowance|Skill|1015+|+
   2000|Overtime|OT|1020+|+
-  3000|Festival Bonus|Bonus|1030+|+
-  3010|Leave Encashment|Lv Enc|1030+|+
+  3000|Festival Bonus|Bonus|1030+|+|s
+  3010|Leave Encashment|Lv Enc|1030+|+|s
   4000|Canteen Recovery|Canteen|1040-|-
   /101|Total gross amount|TotGross||
   /3F1|Ee PF contribution|Ee PF|2100-|-
@@ -30,7 +32,129 @@ export const WAGE = Object.fromEntries(lines(`
   /460|Income Tax|Inc Tax|2400-|-
   /551|Retroactive difference|RetroDif||
   /552|Diff.from previous period|DiffPrev||r
-  /559|Bank transfer|Transfer|3000-|`).map(([lgart, text, short, post, kind]) => [lgart, { lgart, text, short, kind, post: post.split(' ').filter(Boolean).map(x => [x.slice(0, 4), x[4]]) }]));
+  /559|Bank transfer|Transfer|3000-|`);
+/* What a grown payroll has besides. These are set up by areas/edges/10-people.js. Without it the payroll knows only the ones above. */
+export const MORE_WAGES = wageTypes(`
+  1040|Dearness Allowance|DA|1000+|+
+  1050|Personal Pay|Pers Pay|1015+|+
+  1110|Washing Allowance|Washing|1015+|+|x
+  1120|Uniform Allowance|Uniform|1015+|+|x
+  1130|Children Education Allow.|Educatn|1015+|+|x
+  1140|Telephone Reimbursement|Phone|1015+|+|x
+  1150|Fuel Reimbursement|Fuel|1015+|+|x
+  1160|Books and Periodicals|Books|1015+|+|x
+  1170|City Compensatory Allow.|CCA|1015+|+
+  1180|Acting Allowance|Acting|1015+|+
+  1190|Site Allowance|Site|1015+|+
+  1200|Night Shift Allowance|Night|1015+|+
+  1210|Second Shift Allowance|2nd Shft|1015+|+
+  1220|Attendance Bonus|Attend|1030+|+
+  1230|Paint Booth Allowance|Paint|1015+|+
+  1240|Production Incentive|Incent|1030+|+
+  1250|Stand-by Allowance|Stand-by|1015+|+
+  1260|First Aider Allowance|First Aid|1015+|+|x
+  1270|Fire Squad Allowance|Fire Sq|1015+|+|x
+  1280|Heat Allowance|Heat|1015+|+
+  2010|Overtime Single Rate|OT 1.0|1020+|+
+  2020|Holiday Work|Hol Work|1020+|+
+  2030|Comp-off Paid Out|Comp-off|1020+|+
+  3020|Leave Travel Allowance|LTA|1030+|+|s
+  3030|Performance Pay|Perf Pay|1030+|+|s
+  3040|Long Service Award|Service|1030+|+|s
+  3050|Gratuity|Gratuity|1035+|+|x
+  3060|Notice Pay|Notice|1035+|+|s
+  3070|Marriage Gift|Marriage|1015+|+|x
+  3080|Suggestion Award|Suggest|1030+|+|s
+  3090|Medical Reimbursement|Medical|1015+|+|x
+  3100|Relocation Refund|Relocat|1015+|+|x
+  3110|Referral Bonus|Referral|1030+|+|s
+  3120|Joining Bonus|Joining|1030+|+|s
+  3130|Retention Bonus|Retent|1030+|+|s
+  3140|Ex Gratia|Ex Grat|1035+|+|s
+  3150|Arrears of Pay, Manual|Arrears|1015+|+|s
+  4010|Bus Fare Recovery|Bus|1040-|-|v
+  4020|Co-op Society|Society|2500-|-|v
+  4030|Union Subscription|Union|2500-|-|v
+  4040|LIC Premium|LIC|2500-|-|v
+  4050|Group Medical Premium|Grp Med|2500-|-|v
+  4060|Company Flat Rent|Flat|1040-|-|v
+  4070|Loan Balance Recovery|Loan Bal|1200-|-|v
+  4080|Festival Advance Recovery|Fest Adv|1200-|-|v
+  4090|Salary Advance Recovery|Sal Adv|1200-|-|v
+  4100|Relief Fund|Relief|2500-|-|v
+  4110|Notice Pay Recovery|Notice R|1035-|-|v
+  4120|Tool Loss Recovery|Tools|1040-|-|v
+  4130|Private Phone Calls|Calls|1040-|-|v
+  4140|Court Order|Court|2500-|-|v
+  4150|Overpaid Salary Recovery|Overpaid|1015-|-|v
+  4160|Late Fine|Fine|1040-|-|v
+  4170|Sports Club|Club|2500-|-|v
+  /001|Valuation basis 1|ValBase1||
+  /002|Valuation basis 2|ValBase2||
+  /102|PF Basis|PF Basis||
+  /110|Payments and deductions|PaymDed||
+  /3F2|Ee VPF contribution|Ee VPF|2100-|-|v
+  /3F5|Er EDLI contribution|Er EDLI|2110+ 2100-|e
+  /3F6|PF administration charges|PF Adm|2110+ 2100-|e
+  /3L1|Ee LWF contribution|Ee LWF|2600-|-|v
+  /3L2|Er LWF contribution|Er LWF|2610+ 2600-|e
+  /3P2|Professional Tax basis|PT Basis||
+  /550|Statutory net pay|StatNet||
+  /560|Amount paid|AmtPaid||
+  /561|Claim|Claim||
+  /LRP|Loan repayment|Loan Rep|1200-|-|v
+  /LBD|Loan balance|Loan Bal||`);
+export const WAGE = { ...BASIC, ...MORE_WAGES };
+// The German company has its pay calculated by its tax adviser, only the monthly journal reaches finance. Its wage types (country grouping 01) are set up all the same.
+export const GERMAN_WAGES = wageTypes(`
+  M003|Stundenlohn|StdLohn
+  M020|Monatsgehalt|Gehalt
+  M030|Tarifgehalt|Tarif
+  M050|AT-Gehalt|AT-Geh
+  M100|Leistungszulage|Leistung
+  M110|Übertarifliche Zulage|ÜT-Zul
+  M120|Funktionszulage|Funktion
+  M130|Schichtzulage|Schicht
+  M150|Rufbereitschaft|Rufber
+  M200|Mehrarbeit Grundvergütung|MA Grund
+  M210|Mehrarbeitszuschlag 25%|MA 25%
+  M220|Mehrarbeitszuschlag 50%|MA 50%
+  M230|Nachtzuschlag 25%|Nacht 25
+  M240|Sonntagszuschlag 50%|Sonn 50
+  M250|Feiertagszuschlag 125%|Feier125
+  M300|Weihnachtsgeld|Weihn
+  M310|Urlaubsgeld|Url.geld
+  M320|Prämie|Prämie
+  M330|Jubiläumszuwendung|Jubiläum
+  M340|Abfindung|Abfind
+  M350|Urlaubsabgeltung|Url.Abg
+  M400|VWL Arbeitgeberanteil|VWL AG
+  M410|VWL Überweisung|VWL Üb
+  M420|Direktversicherung|Direktv
+  M430|Fahrgeld|Fahrgeld
+  M440|Geldwerter Vorteil PKW|GWV PKW
+  M450|Jobrad|Jobrad
+  M500|Vorschuss|Vorsch
+  M510|Darlehenstilgung|Darlehen
+  M520|Pfändung|Pfändung
+  M530|Kantine|Kantine
+  /101|Gesamtbrutto|GesBrut
+  /110|Gesamtbe-/abzüge|Be/Abz
+  /401|Lohnsteuer lfd.|LSt lfd
+  /403|Solidaritätszuschlag lfd.|SolZ lfd
+  /405|Kirchensteuer lfd.|KSt lfd
+  /350|KV-Beitrag AN|KV AN
+  /360|RV-Beitrag AN|RV AN
+  /370|AV-Beitrag AN|AV AN
+  /380|PV-Beitrag AN|PV AN
+  /550|Gesetzliches Netto|GesNetto
+  /559|Überweisung|Überw`);
+export const MORE_SYMBOLIC = `
+  1035|Gratuity and leaving pay|C|435000
+  2610|Welfare fund, employer|C|442000
+  1200|Loans to employees|F|148000
+  2500|Deductions for others|F|177100
+  2600|Labour welfare fund payable|F|177100`;
 // Symbolic accounts: number|text|kind (C cost with a cost centre, F balance sheet)|account
 const SYMBOLIC = `
   1000|Basic pay|C|420000/430000
@@ -46,6 +170,16 @@ const SYMBOLIC = `
   2300|Professional tax payable|F|176300
   2400|Income tax payable|F|176400
   3000|Net pay|F|176000`;
+
+const H = { SPRSL: 'E' }, END = '99991231', GO = '20140401';
+export function symbolicRows(sys, list) {
+  for (const [sym, text, kind, account] of lines(list)) {
+    put(sys, 'T52EK', { SYMKO: sym, KOART: kind, U_MOMAG: kind === 'C' ? 'X' : '' }); put(sys, 'T52EKT', { ...H, SYMKO: sym, TEXT: text }); const [a1, a2 = a1] = account.split('/');
+    if (kind === 'F') t030(sys, 'HRF', { bwmod: sym, s: a1 }); else [a1, a2].forEach((x, i) => t030(sys, 'HRC', { bwmod: sym, komok: String(i + 1), s: x }));
+  }
+}
+export function wageRows(sys, list, molga = MOLGA) { for (const w of Object.values(list)) { put(sys, 'T512W', { MOLGA: molga, LGART: w.lgart, ENDDA: END, BEGDA: GO }); put(sys, 'T512T', { ...H, MOLGA: molga, LGART: w.lgart, LGTXT: w.text.slice(0, 25), KZTXT: w.short.slice(0, 8) }); w.post.forEach(([sym, sign], i) => put(sys, 'T52EL', { MOLGA: molga, LGART: w.lgart, SEQNO: '0' + (i + 1), ENDDA: END, SIGN: sign, SYMKO: sym })); } }
+export const COST_SYMBOLS = new Set(lines(SYMBOLIC + '\n' + MORE_SYMBOLIC).filter(x => x[2] === 'C').map(x => x[0]));
 
 /* Pay scale. Workers of one grade and level earn the same. An agreement runs for three years and fixes a step for each July.
    Staff have their own salary, the scale is only the lower end of their level. Amounts of July 2024. */
@@ -81,10 +215,7 @@ export function settings(sys, c) {
   for (const [saknr, text] of lines('176300|Professional tax payable\n176400|TDS on salaries payable\n176500|Provident fund payable\n176600|State insurance payable')) glAccount(sys, { saknr, text, type: 'B', open: true });
   glAccount(sys, { saknr: 615000, text: 'Maintenance labour', cost: '43' });
   // Account determination of payroll (OBYG): symbolic account in BWMOD, employee grouping in KOMOK. 1 workers, 2 staff.
-  for (const [sym, text, kind, account] of lines(SYMBOLIC)) {
-    P('T52EK', { SYMKO: sym, KOART: kind, U_MOMAG: kind === 'C' ? 'X' : '' }); P('T52EKT', { ...H, SYMKO: sym, TEXT: text }); const [a1, a2 = a1] = account.split('/');
-    if (kind === 'F') t030(sys, 'HRF', { bwmod: sym, s: a1 }); else [a1, a2].forEach((x, i) => t030(sys, 'HRC', { bwmod: sym, komok: String(i + 1), s: x }));
-  }
+  symbolicRows(sys, SYMBOLIC);
   P('T003', { BLART: 'PY', NUMKR: '12', STBLA: 'AB', KOARS: 'KS', XKOAK: 'X', XKOAS: 'X' }); P('T003T', { ...E, BLART: 'PY', LTEXT: 'Payroll posting' });
   for (const co of c.companies) range(sys, 'RF_BELEG', '12', 1200000000, 1299999999, { sub: co.bukrs, years: ['2023', '2024', '2025', '2026', '2027'] });
   range(sys, 'AUFTRAG', '02', '000004000000', '000004999999', { level: 4000000 + sys.rng.fork('mnt numbers').int(18000, 29000) });
@@ -123,7 +254,7 @@ export function settings(sys, c) {
   for (const [k, t, von, bis, h] of [['GEN', 'General shift', '090000', '173000', 8], ['SH1', 'First shift', '060000', '143000', 8], ['SH2', 'Second shift', '143000', '230000', 8], ['SH3', 'Night shift', '230000', '070000', 7.5], ['OFF', 'Day off', '', '', 0]]) { P('T550A', { MOTPR: '01', TPROG: k, SEQNO: '01', ENDDA: END, BEGDA: GO, TPKLA: k === 'OFF' ? '0' : '1', SOLLZ: h, NOBEG: von, NOEND: bis, SOBEG: von, SOEND: bis }); P('T550S', { ...E, MOTPR: '01', TPROG: k, TTEXT: t }); }
   const week = d => Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(i => ['TPRG' + i, i === 7 ? 'OFF' : d])); P('T551A', { MOTPR: '01', ZMODN: 'GENL', WONUM: '001', ...week('GEN') }); ['SH1', 'SH2', 'SH3'].forEach((d, i) => P('T551A', { MOTPR: '01', ZMODN: 'SHFT', WONUM: String(i + 1).padStart(3, '0'), ...week(d) }));
   for (const z of ['1', '2']) for (const k of ['GENL', 'SHFT']) { P('T508A', { ZEITY: z, MOFID: 'IN', MOSID: '01', SCHKZ: k, ENDDA: END, BEGDA: GO, ZMODN: k, BZPKT: '20140331', MOTPR: '01', TGSTD: 8, WOSTD: 48, M1STD: 208, WKWDY: 6, JRSTD: 2496 }); }
-  for (const w of Object.values(WAGE)) { P('T512W', { MOLGA, LGART: w.lgart, ENDDA: END, BEGDA: GO }); P('T512T', { ...H, MOLGA, LGART: w.lgart, LGTXT: w.text, KZTXT: w.short }); w.post.forEach(([sym, sign], i) => P('T52EL', { MOLGA, LGART: w.lgart, SEQNO: '0' + (i + 1), ENDDA: END, SIGN: sign, SYMKO: sym })); }
+  wageRows(sys, BASIC);
   for (const [m, t] of [['01', 'Monthly']]) for (let y = 2023; y <= 2027; y++) for (let p = 1; p <= 12; p++) { const cal = p <= 9 ? y : y + 1, mm = String((p + 2) % 12 + 1).padStart(2, '0'); P('T549Q', { PERMO: m, PABRJ: y, PABRP: p, VABRJ: p === 1 ? y - 1 : y, VABRP: p === 1 ? 12 : p - 1, BEGDA: `${cal}${mm}01`, ENDDA: monthEnd(`${cal}${mm}01`) }); }
   for (const [f, t] of [['0', 'Single'], ['1', 'Marr.'], ['2', 'Wid.'], ['3', 'Div.']]) P('T502T', { ...H, FAMST: f, FTEXT: t });
   // Subtypes of the infotypes: time constraint 1 always one, 2 at most one, 3 several

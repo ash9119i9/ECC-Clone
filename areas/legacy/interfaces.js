@@ -96,7 +96,7 @@ export function after(sys, c) {
     if (!src) { const e = r.weighted(SAPS.filter(e => !job || e[0] !== 'TIME_OUT')); x = [e, r.int(40, 2400)]; } else { const fit = CAN.map(([e, w, re]) => [e, w, src.flatMap((l, n) => l[0] !== '*' && re.test(l) ? [n + 1] : [])]).filter(e => e[2].length && !(job && e[0] === 'TIME_OUT') && !(e[0] === 'CONVT_NO_NUMBER' && !src.some(l => /^\s*SPLIT\b/i.test(l)))); if (fit.length) { const [e, l] = r.weighted(fit.map(([e, w, l]) => [[e, l], w])); x = [e, r.pick(l)]; } }
     spot.set(k, x); return x; }, dump = (row, o, at) => { if (at && !db.count('SNAP', row)) db.insert('SNAP', { ...row, FLIST: f('FC', at[0]) + f('AP', o) + f('AI', o) + f('AL', String(at[1])) }); };
   // A job whose user is gone does not start at all, so it leaves no dump.
-  const noStart = new Set(L.failing.filter(x => x.why.startsWith('it runs as')).map(x => x.name));
+  const noStart = new Set([...L.failing.filter(x => x.why.startsWith('it runs as')).map(x => x.name), ...sys.edges?.noDump ?? []]); // and jobs that stop for another reason than an error in the program
   for (const x of q("SELECT o.JOBNAME j, p.PROGNAME o, p.AUTHCKNAM u, o.ENDDATE d, o.ENDTIME t FROM TBTCO o JOIN TBTCP p ON p.JOBNAME=o.JOBNAME AND p.JOBCOUNT=o.JOBCOUNT WHERE o.STATUS='A' AND o.ENDDATE>=? ORDER BY 4,5,1", since)) if (!noStart.has(x.j)) dump({ DATUM: x.d, UZEIT: x.t, AHOST: 'sapprd01_PRD_00', UNAME: x.u, MODNO: r.int(31, 60), SEQNO: '000' }, x.o, stop(x.o, true));
   if (places.length) for (let i = r.int(18, 60); i > 0; i--) { const [o, u] = r.weighted(places); dump({ DATUM: day(13), UZEIT: TIME(r), AHOST: `sapprd01_PRD_0${r.int(0, 1)}`, UNAME: u, MODNO: r.int(0, 30), SEQNO: '000' }, o, stop(o)); }
 }

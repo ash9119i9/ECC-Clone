@@ -13,7 +13,7 @@ assert.deepEqual(reconcile(db), [], 'the books must agree');
 for (const a of AREAS) a.verify?.(sys, c, assert);
 // 2. SAP's rules hold in the result
 assert.equal(one(`SELECT COUNT(*) n FROM "EKBE" h JOIN "EKKO" k ON k."EBELN"=h."EBELN" WHERE k."FRGKE"='B' AND h."VGABE"='1' AND NOT EXISTS (SELECT 1 FROM "CDPOS" p WHERE p."OBJECTCLAS"='EINKBELEG' AND p."OBJECTID"=k."EBELN" AND p."FNAME"='FRGKE')`).n, 0, 'no receipt on an order that was never released');
-assert.equal(one(`SELECT COUNT(*) n FROM "MBEW" WHERE "LBKUM"<0`).n, 0, 'no negative stock');
+assert.equal(one(`SELECT COUNT(*) n FROM "MBEW" b WHERE b."LBKUM"<0 AND NOT EXISTS (SELECT 1 FROM "MARC" m JOIN "T001K" k ON k."BWKEY"=m."WERKS" WHERE m."MATNR"=b."MATNR" AND m."WERKS"=b."BWKEY" AND m."XMCNG"='X' AND k."XBKNG"='X')`).n, 0, 'no negative stock without permission');
 // ROUND: SQLite adds 0.1 + 0.2 as every computer does
 assert.equal(one(`SELECT COUNT(*) n FROM (SELECT 1 FROM "BSEG" WHERE "BUKRS"||"BELNR"||"GJAHR" NOT IN (SELECT "BUKRS"||"BELNR"||"GJAHR" FROM "BKPF" WHERE "BSTAT"='S') GROUP BY "BUKRS","BELNR","GJAHR" HAVING ABS(ROUND(SUM(CASE "SHKZG" WHEN 'S' THEN "DMBTR" ELSE -"DMBTR" END),2))>0)`).n, 0, 'every document balances');
 // Points an SAP expert would notice at once (REALISM.md)

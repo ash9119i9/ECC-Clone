@@ -29,6 +29,8 @@ const F = {
   RFC_READ_TEXT: { area: 'CADR', p: { I: [], E: [], T: [['MESSAGES', 'BAPIRET2'], ['OBJECTLINKS', 'BDI_OBJLINK'], ['TEXT_LINES', 'IBIPTEXTLN']] } },
   BAPI_COMPANYCODE_GETLIST: { area: '0002', p: { I: [], E: [['RETURN', 'BAPIRETURN']], T: [['COMPANYCODE_LIST', 'BAPI0002_1']] } },
   BAPI_PO_GETDETAIL: { area: 'MEWP', p: { I: [['PURCHASEORDER', 'BAPIEKKO-PO_NUMBER'], ['ITEMS', 'BAPIMMPARA-SELECTION', "'X'"], ['ACCOUNT_ASSIGNMENT', 'BAPIMMPARA-SELECTION', 'SPACE'], ['SCHEDULES', 'BAPIMMPARA-SELECTION', 'SPACE'], ['HISTORY', 'BAPIMMPARA-SELECTION', 'SPACE']], E: [['PO_HEADER', 'BAPIEKKOL']], T: [['PO_ITEMS', 'BAPIEKPO'], ['PO_ITEM_ACCOUNT_ASSIGNMENT', 'BAPIEKKN'], ['PO_ITEM_SCHEDULES', 'BAPIEKET'], ['PO_ITEM_HISTORY', 'BAPIEKBE'], ['RETURN', 'BAPIRETURN']] } },
+  ENQUEUE_READ: { area: 'SENT', p: { I: [['GCLIENT', 'SEQG3-GCLIENT', 'SY-MANDT'], ['GNAME', 'SEQG3-GNAME', 'SPACE'], ['GARG', 'SEQG3-GARG', 'SPACE'], ['GUNAME', 'SEQG3-GUNAME', 'SY-UNAME']], E: [['NUMBER', 'SY-TABIX'], ['SUBRC', 'SY-SUBRC']], T: [['ENQ', 'SEQG3']] } },
+  RS_VARIANT_CONTENTS: { area: 'SABO', p: { I: [['REPORT', 'RSVAR-REPORT'], ['VARIANT', 'RSVAR-VARIANT']], E: [], T: [['VALUTAB', 'RSPARAMS']] } },
   SWNC_COLLECTOR_GET_DIRECTORY: { area: 'SCSM_COLLECTOR', p: { I: [], E: [], T: [['DIRECTORY_KEYS', 'SWNCMONIKEY']] } },
   SWNC_COLLECTOR_GET_AGGREGATES: { area: 'SCSM_COLLECTOR', p: { I: [['COMPONENT', 'SWNCHOSTNAME'], ['ASSIGNDSYS', 'SWNCSYSID', 'SY-SYSID'], ['PERIODTYPE', 'SWNCPERITYPE'], ['PERIODSTRT', 'SWNCDATUM'], ['SUMMARY_ONLY', 'SWNC_CFLAG', 'SPACE'], ['FACTOR', 'SWNCDIVFACTOR', '1000']], E: [], T: [['USERTCODE', 'SWNCAGGUSERTCODE'], ['RFCSRVR', 'SWNCAGGRFCSRVR']] } },
 };
@@ -56,14 +58,16 @@ function loadSources(s) {
   for (const [k, v] of s instanceof Map ? s : Object.entries(s)) add(k, v);
   return out;
 }
+const memo = f => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, f(k)); return m.get(k); }; };
 function loadUsage(u) {
   if (typeof u === 'string') u = existsSync(u) ? JSON.parse(readFileSync(u, 'utf8')) : raise('SYSTEM_FAILURE', 'The usage file is missing');
   return u instanceof Map ? [...u].map(([k, n]) => [...k.split('|'), n]) : u?.rows ?? [];
 }
 
 // Options: sources (Map, object, JSON file or folder), usage (Map, { rows } or file), user, mandt, tables (names the user may read),
-// today (system date), workloadMonths (how long ST03N keeps months), callMonitorFrom (YYYYMM, when the call monitor was switched on), rowOrder 'reversed'.
-export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '800', tables: allowed = ALLOWED_TABLES, today, workloadMonths = 3, callMonitorFrom = '', rowOrder } = {}) {
+// today (system date), workloadMonths (how long ST03N keeps months), callMonitorFrom (YYYYMM, when the call monitor was switched on), rowOrder 'reversed',
+// slowReads: a read that must go through more rows than this ends like on a busy real system, with the dump TIME_OUT. Off by default.
+export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '800', tables: allowed = ALLOWED_TABLES, today, workloadMonths = 3, callMonitorFrom = '', rowOrder, slowReads = 0 } = {}) {
   const db = new Db(dbPath, { readOnly: true, mandt }), may = new Set(allowed);
   db.sql.exec('PRAGMA case_sensitive_like=ON'); if (rowOrder === 'reversed') db.sql.exec('PRAGMA reverse_unordered_selects=ON');
   const exists = new Set(db.sql.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all().map(r => r.name));
@@ -83,6 +87,14 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     }
     return t;
   };
+
+  // Which rows the database has to go through: only the hits when the condition names the first field of the key or of an index (DD17S), otherwise all of them, or as many as were asked for.
+  const leading = memo(name => new Set([tables[name].keys.find(k => tables[name].byName[k].type !== 'CLNT'), ...(exists.has('DD17S') ? all("SELECT FIELDNAME f, MIN(POSITION) FROM DD17S WHERE SQLTAB=? AND AS4LOCAL='A' AND FIELDNAME NOT IN ('MANDT','CLIENT','LEDNR') GROUP BY INDEXNAME", name).map(r => r.f) : [])]));
+  const rowsOf = memo(name => all(`SELECT COUNT(*) n FROM ${q(name)}`)[0].n);
+  function timeLimit(t, where, skip, count) {
+    if ([...where.matchAll(/"(\w+)" (?:=|IN|BETWEEN|LIKE|>=?|<=?) ?(?!>)/g)].some(m => leading(t.name).has(m[1])) && !/ OR /.test(where)) return;
+    const rows = where || !count ? rowsOf(t.name) : Math.min(rowsOf(t.name), skip + count); if (rows > slowReads) raise('SYSTEM_FAILURE', `Time limit exceeded. (TIME_OUT, SAPLSDTX, ${t.name})`);
+  }
 
   function readTable({ QUERY_TABLE, DELIMITER = '', NO_DATA = '', ROWSKIPS = 0, ROWCOUNT = 0, OPTIONS = [], FIELDS = [] }) {
     const t = getTable(String(QUERY_TABLE).trim()), sep = String(DELIMITER).trimEnd(), noData = String(NO_DATA).trim();
@@ -104,6 +116,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     let w; try { w = parseWhere(lines, t, { refuse: secret }); } catch (e) { if (e instanceof WhereError) raise('OPTION_NOT_VALID', e.message); throw e; }
     if (noData) return { EXPORTING: {}, TABLES: { FIELDS: out, OPTIONS, DATA: [] } };
     const c = clientField(t), args = [...(c ? [mandt] : []), ...w.args], cond = [c && `${q(c)}=?`, w.sql && `(${w.sql})`, HIDDEN_ROWS[t.name]].filter(Boolean).join(' AND ');
+    if (slowReads) timeLimit(t, w.sql, skip, count);
     // No ORDER BY: the module doesn't sort, so callers must not count on an order.
     const st = db.sql.prepare(`SELECT ${cols.map(x => q(x.f.name)).join(',')} FROM ${q(t.name)}${cond ? ` WHERE ${cond}` : ''}${count || skip ? ` LIMIT ${count || -1} OFFSET ${skip}` : ''}`);
     st.setReturnArrays(true);
@@ -115,7 +128,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
   }
 
   function fieldInfo({ TABNAME, FIELDNAME = '', LFIELDNAME = '' }) {
-    const t = tables[String(TABNAME).trim()]; if (!t || !exists.has(t.name)) raise('NOT_FOUND', `${TABNAME} was not found`);
+    const t = tables[String(TABNAME).trim()]; if (!t || !exists.has(t.name) && t.name !== 'SEQG3') raise('NOT_FOUND', `${TABNAME} was not found`);
     let off = 0; const want = String(LFIELDNAME || FIELDNAME).trim();
     const rows = t.fields.map((f, i) => {
       const packed = ['CURR', 'QUAN', 'DEC'].includes(f.type), size = packed ? (f.len >> 1) + 1 : { INT1: 1, INT2: 2, INT4: 4, FLTP: 8, LRAW: f.len, RAW: f.len }[f.type] ?? 2 * f.len;
@@ -126,7 +139,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
       off += size; return r;
     }).filter(r => !want || r.FIELDNAME === want);
     if (!rows.length) raise('NOT_FOUND', `${TABNAME}-${want} was not found`);
-    return { EXPORTING: { DDOBJTYPE: { TRANSP: 'TRANSP', CLUSTER: 'CLUSTER', POOL: 'POOL' }[t.category] ?? 'VIEW' }, TABLES: { DFIES_TAB: rows } };
+    return { EXPORTING: { DDOBJTYPE: { TRANSP: 'TRANSP', CLUSTER: 'CLUSTER', POOL: 'POOL' }[t.category] ?? (t.name === 'SEQG3' ? 'INTTAB' : 'VIEW') }, TABLES: { DFIES_TAB: rows } };
   }
 
   const countRows = ({ IT_TABLES = [] }) => ({ EXPORTING: {}, TABLES: { IT_TABLES: IT_TABLES.map(({ TABNAME }) => {
@@ -217,6 +230,16 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
       return { OBJECT_TYPE, OBJECT_NAME, PROC_TYPE, PROC_NAME, ROOT_TYPE, ROOT_NAME, COUNTER: n, LAST_USED: e > today && PERIOD === today.slice(0, 6) ? today : e, PERIOD }; });
   }
 
+  // SM12. The lock table lives in the memory of the enqueue server: SEQG3 is only a structure, so RFC_READ_TABLE can't read it. Without GUNAME one sees only the own locks, a blank means everybody. GARG may end with a star.
+  function locks({ GCLIENT = mandt, GNAME = '', GARG = '', GUNAME = user }) {
+    const want = { GCLIENT, GNAME, GUNAME }, rows = (exists.has('SEQG3') ? all(`SELECT * FROM ${q('SEQG3')} ORDER BY GTDATE, GTTIME, GNAME, GARG`) : []).filter(r => Object.entries(want).every(([f, v]) => !String(v).trim() || String(r[f]).trimEnd() === String(v).trim()) && (!String(GARG).trim() || (g => g.endsWith('*') ? String(r.GARG).startsWith(g.slice(0, -1)) : String(r.GARG).trimEnd() === g)(String(GARG).trimEnd())));
+    return { EXPORTING: { NUMBER: rows.length, SUBRC: 0 }, TABLES: { ENQ: rows } };
+  }
+  // The saved selection of a report. VTYPE and VNAME are more than RSPARAMS has: they name a date that is worked out when the report starts.
+  function variant({ REPORT = '', VARIANT = '' }) {
+    const k = { REPORT: String(REPORT).trim(), VARIANT: String(VARIANT).trim() }; if (k.REPORT.length > 40 || k.VARIANT.length > 14 || !one('VARID', k)) raise('VARIANT_NON_EXISTENT', `Variant ${k.VARIANT} of ${k.REPORT} does not exist`);
+    const l = db.select('VARI', { RELID: 'VA', ...k }, { order: 'SRTF2' }).filter(x => x.CLUSTD); return { EXPORTING: {}, TABLES: { VALUTAB: l.length ? unpack(l.map(x => x.CLUSTD)).filter(x => x[1]).map(([, t]) => { const [SELNAME, KIND, SIGN, OPTION, LOW, HIGH, VTYPE, VNAME] = t.split('\t'); return { SELNAME, KIND, SIGN, OPTION, LOW, HIGH, VTYPE, VNAME }; }) : [] } };
+  }
   const release = () => one('CVERS', { COMPONENT: 'SAP_BASIS' })?.RELEASE ?? '';
   const handlers = {
     RFC_PING: () => ({ EXPORTING: {}, TABLES: {} }),
@@ -227,7 +250,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     },
     RFC_READ_TABLE: readTable, DDIF_FIELDINFO_GET: fieldInfo, EM_GET_NUMBER_OF_ENTRIES: countRows, RPY_PROGRAM_READ: readProgram, RPY_FUNCTIONMODULE_READ: p => readFunction(p), RPY_FUNCTIONMODULE_READ_NEW: p => readFunction(p, true), RFC_READ_TEXT: readText, BAPI_PO_GETDETAIL: getPo,
     BAPI_COMPANYCODE_GETLIST: () => ({ EXPORTING: { RETURN: { TYPE: '', CODE: '', MESSAGE: '' } }, TABLES: { COMPANYCODE_LIST: db.select('T001', {}, { fields: ['BUKRS', 'BUTXT'] }).map(r => ({ COMP_CODE: r.BUKRS, COMP_NAME: r.BUTXT })) } }),
-    SWNC_COLLECTOR_GET_DIRECTORY: workloadDirectory, SWNC_COLLECTOR_GET_AGGREGATES: workload,
+    SWNC_COLLECTOR_GET_DIRECTORY: workloadDirectory, SWNC_COLLECTOR_GET_AGGREGATES: workload, ENQUEUE_READ: locks, RS_VARIANT_CONTENTS: variant,
   };
   // SAP's own function modules that a real ECC certainly has. We don't have their list, so the name decides.
   const SAPS = /^(BAPI|RFC|TH|RS|RSAQ|RPY|SUSR|PRGN|DD|DDIF|TMS|BP|JOB|SWNC|SAPWL|IDOC|EDI|INBOUND|MASTER|HR|CONVERSION|READ|STRF|SEO|REUSE|ENQUEUE|DEQUEUE|FAGL|SD|ME|MB|G|K|CO|POPUP|SYSTEM|TABLE|SPBT|ABAP4|AUTHORITY|SXPG|EPS|SO|SCMA|OCS|SLIC|SMON|GET|DATE|NUMBER)_/;

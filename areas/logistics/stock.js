@@ -52,15 +52,16 @@ function MI07(ctx, p) {
   status(ctx, h, { BUDAT: budat, LSTAT: '' }); return { iblnr: h.IBLNR, differences: off.length, ...(doc && { mblnr: doc.mblnr, mjahr: doc.mjahr }) };
 }
 
-// MR21 { werks, date, items: [{ matnr, price }] }: a new standard price or moving average price. Stock is revalued at once.
+// MR21 { werks, date, items: [{ matnr, price, bwtar? }] }, with split valuation for one valuation type: a new standard price or moving average price. Stock is revalued at once.
 function MR21(ctx, p) {
   const { db } = ctx, budat = p.date || ctx.date, bukrs = db.one('T001K', { BWKEY: p.werks })?.BUKRS || ctx.error('M7', '892', `Plant ${p.werks} does not exist`), t = db.one('T001', { BUKRS: bukrs }), period = ctx.fiscal(bukrs, budat), lines = []; checkPeriod(ctx, bukrs, budat);
   for (const it of p.items) {
-    const key = { MATNR: it.matnr, BWKEY: p.werks, BWTAR: '' }, m = db.one('MBEW', key), price = r2(it.price); if (!m) ctx.error('M7', '090', `Accounting data not yet maintained for material ${it.matnr} ${p.werks}`); if (!(price > 0)) ctx.error('SE', '316', 'Enter a price');
+    const all = { MATNR: it.matnr, BWKEY: p.werks, BWTAR: '' }, key = { ...all, BWTAR: it.bwtar || '' }, m = db.one('MBEW', key), price = r2(it.price); if (!m) ctx.error('M7', '090', `Accounting data not yet maintained for material ${it.matnr} ${p.werks}`); if (!(price > 0)) ctx.error('SE', '316', 'Enter a price');
     const S = m.VPRSV === 'S', v = r2(r2(m.LBKUM * price / (m.PEINH || 1)) - m.SALK3), bk = { bwkey: p.werks, bklas: m.BKLAS };
-    valuate(ctx, { matnr: it.matnr, bwkey: p.werks, period }); // moves month-end values first
+    valuate(ctx, { matnr: it.matnr, bwkey: p.werks, period, charg: it.bwtar }); // moves month-end values first
     ctx.updateLogged('MATERIAL', it.matnr, 'MBEW', key, S ? { STPRS: price, LAEPR: budat, STPRV: m.STPRS } : { VERPR: price, LAEPR: budat });
-    if (v) { db.update('MBEW', key, { SALK3: r2(m.SALK3 + v), ...(!S && { SALKV: r2(m.SALK3 + v) }) }); const x = { matnr: it.matnr, werks: p.werks, menge: m.LBKUM, meins: db.one('MARA', { MATNR: it.matnr }).MEINS, bwkey: p.werks, prctr: db.one('MARC', { MATNR: it.matnr, WERKS: p.werks })?.PRCTR };
+    if (v) { db.update('MBEW', key, { SALK3: r2(m.SALK3 + v), ...(!S && { SALKV: r2(m.SALK3 + v) }) }); if (it.bwtar) { const s = db.one('MBEW', all), n = r2(s.SALK3 + v); db.update('MBEW', all, { SALK3: n, SALKV: n, ...(s.LBKUM && { VERPR: r2(n / s.LBKUM * (s.PEINH || 1)) }) }); }
+      const x = { ...(it.bwtar && { BWTAR: it.bwtar }), matnr: it.matnr, werks: p.werks, menge: m.LBKUM, meins: db.one('MARA', { MATNR: it.matnr }).MEINS, bwkey: p.werks, prctr: db.one('MARC', { MATNR: it.matnr, WERKS: p.werks })?.PRCTR };
       lines.push({ ...line('BSX', account(ctx, t.KTOPL, 'BSX', bk), v, v), ...x, BUSTW: 'PR01', VPRSV: m.VPRSV }, { bschl: v > 0 ? '93' : '83', shkzg: v > 0 ? 'H' : 'S', koart: 'S', ktosl: 'UMB', hkont: account(ctx, t.KTOPL, 'UMB', { ...bk, shkzg: v > 0 ? 'H' : 'S' }), dmbtr: Math.abs(v), wrbtr: Math.abs(v), ...x }); }
   }
   return booked(ctx, p, bukrs, budat, period, lines, 'Price change');
@@ -69,7 +70,7 @@ function MR21(ctx, p) {
 function MR22(ctx, p) {
   const { db } = ctx, budat = p.date || ctx.date, bukrs = db.one('T001K', { BWKEY: p.werks })?.BUKRS || ctx.error('M7', '892', `Plant ${p.werks} does not exist`), t = db.one('T001', { BUKRS: bukrs }), period = ctx.fiscal(bukrs, budat), lines = []; checkPeriod(ctx, bukrs, budat);
   for (const it of p.items) {
-    const v = r2(it.amount); if (!v) ctx.error('F5', '696', 'Enter an amount'); const val = valuate(ctx, { matnr: it.matnr, bwkey: p.werks, dv: v, period }), rest = r2(v - val.bsx), bk = { bwkey: p.werks, bklas: val.m.BKLAS }, x = { matnr: it.matnr, werks: p.werks, bwkey: p.werks, prctr: val.prctr };
+    const v = r2(it.amount); if (!v) ctx.error('F5', '696', 'Enter an amount'); const val = valuate(ctx, { matnr: it.matnr, bwkey: p.werks, dv: v, period, charg: it.bwtar }), rest = r2(v - val.bsx), bk = { bwkey: p.werks, bklas: val.m.BKLAS }, x = { ...(it.bwtar && { BWTAR: it.bwtar }), matnr: it.matnr, werks: p.werks, bwkey: p.werks, prctr: val.prctr };
     if (val.bsx) lines.push({ ...line('BSX', account(ctx, t.KTOPL, 'BSX', bk), val.bsx, val.bsx), ...x, BUSTW: 'PR01', VPRSV: val.m.VPRSV }); if (rest) lines.push({ ...line('PRD', account(ctx, t.KTOPL, 'PRD', bk), rest, rest), ...x });
     lines.push({ bschl: v > 0 ? '93' : '83', shkzg: v > 0 ? 'H' : 'S', koart: 'S', ktosl: 'UMB', hkont: account(ctx, t.KTOPL, 'UMB', { ...bk, shkzg: v > 0 ? 'H' : 'S' }), dmbtr: Math.abs(v), wrbtr: Math.abs(v), ...x });
   }

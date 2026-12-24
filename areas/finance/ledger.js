@@ -108,9 +108,11 @@ export function customizing(sys, c, day) {
 // Which profit centre a material belongs to: trading goods and services, and what lies in the spares depot, are service business.
 const ofMaterial = (werks, mtart) => werks === '2010' ? 'PC2000' : ['HAWA', 'DIEN'].includes(mtart) || werks === '1020' && mtart !== 'FERT' ? 'PC1200' : 'PC1100';
 const ofCostCentre = k => k.KOKRS === KOKRS_DE ? { '0000301100': 'PC3100', '0000301200': 'PC3200' }[k.KOSTL] || 'PC3000' : k.BUKRS === '2000' ? 'PC2000' : k.WERKS === '1020' ? 'PC1200' : k.WERKS === '1010' && 'FH'.includes(k.KOSAR) ? 'PC1100' : 'PC1000';
+// Profit centres that belong to other companies, or that somebody made for one unit: their cost centres keep them.
+const OWN = /^PC(?!(1000|1100|1200|1999|2000|3000|3100|3200)$)/;
 // Runs twice: once the first materials are there, and again before the first posting, when every area has added its own.
 export function assignCentres(sys, c, last) {
-  const { db } = sys; if (c.ledger !== 'new') return; for (const k of db.select('CSKS', {}, { fields: ['KOKRS', 'KOSTL', 'DATBI', 'BUKRS', 'WERKS', 'KOSAR'] })) db.update('CSKS', { KOKRS: k.KOKRS, KOSTL: k.KOSTL, DATBI: k.DATBI }, { PRCTR: ofCostCentre(k) });
+  const { db } = sys; if (c.ledger !== 'new') return; for (const k of db.select('CSKS', {}, { fields: ['KOKRS', 'KOSTL', 'DATBI', 'BUKRS', 'WERKS', 'KOSAR', 'PRCTR'] })) if (!OWN.test(k.PRCTR)) db.update('CSKS', { KOKRS: k.KOKRS, KOSTL: k.KOSTL, DATBI: k.DATBI }, { PRCTR: ofCostCentre(k) });
   for (const m of db.query(`SELECT c."MATNR" m,c."WERKS" w,a."MTART" t FROM "MARC" c JOIN "MARA" a ON a."MANDT"=c."MANDT" AND a."MATNR"=c."MATNR" ORDER BY 1,2`)) db.update('MARC', { MATNR: m.m, WERKS: m.w }, { PRCTR: ofMaterial(m.w, m.t) });
   if (last) hidden(sys, c);
 }
@@ -138,7 +140,7 @@ export function takeOver(sys, c) {
     }
     const tax = new Set(rows.filter(b => b.BUZID === 'T').map(b => b.BUZEI)), s = b => b.SHKZG === 'S' ? 1 : -1, before = k.BUDAT < c.ledgerSince;
     if (rows.length) view(ctx, { bukrs: k.BUKRS, belnr: k.BELNR, gjahr: k.GJAHR, monat: k.MONAT, budat: k.BUDAT, blart: k.BLART, waers: k.WAERS, activ: k.GLVOR, awtyp: k.AWTYP, awref: k.AWKEY.slice(0, 10), aworg: k.AWKEY.slice(10), kokrs, infoOnly: before },
-      rows.map(b => { const g = gl(k.BUKRS, b.HKONT); return { buzei: b.BUZEI, koart: b.KOART, shkzg: b.SHKZG, h: s(b) * b.DMBTR, t: s(b) * b.WRBTR, hkont: b.HKONT, prctr: b.PRCTR, umskz: b.UMSKZ, mwskz: b.MWSKZ, ktosl: b.KTOSL, bschl: b.BSCHL, vbund: b.VBUND, rebzg: b.REBZG, rebzj: b.REBZJ, rebzz: +b.REBZZ, gvtyp: b.GVTYP, localOnly: !!g.XSALH, open: b.XOPVW === 'X', tax: tax.has(b.BUZEI) }; }));
+      rows.map(b => { const g = gl(k.BUKRS, b.HKONT); return { buzei: b.BUZEI, koart: b.KOART, shkzg: b.SHKZG, h: s(b) * b.DMBTR, t: s(b) * b.WRBTR, hkont: b.HKONT, prctr: b.PRCTR, umskz: b.UMSKZ, mwskz: b.MWSKZ, ktosl: b.KTOSL, bschl: b.BSCHL, vbund: b.VBUND, rebzg: b.REBZG, rebzj: b.REBZJ, rebzz: +b.REBZZ, gvtyp: b.GVTYP, gsber: b.GSBER, fkber: b.FKBER_LONG, negative: b.XNEGP, localOnly: !!g.XSALH, open: b.XOPVW === 'X', tax: tax.has(b.BUZEI) }; }));
     const list = clears.get(k.BUKRS + k.BELNR + k.GJAHR); if (list && !before && list.every(x => x.AUGDT === k.BUDAT)) for (const g of Map.groupBy(list, x => x.LIFNR || x.KUNNR || x.HKONT).values()) if (!r2(sum(g, x => x.SHKZG === 'S' ? x.DMBTR : -x.DMBTR))) relink(ctx, g, { bukrs: k.BUKRS, augbl: k.BELNR, auggj: k.GJAHR, augdt: k.BUDAT });
   }
   // Totals. diff = classic ledger less what the documents gave
@@ -150,7 +152,7 @@ export function takeOver(sys, c) {
     const base = (y, m) => new Map(db.query(`SELECT "RACCT"||'|'||"RTCUR"||'|'||"DRCRK" k,SUM("TSL${m}") t,SUM("HSL${m}") h FROM "FAGLFLEXT" WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RACCT"<>? AND "RRCTY"='0' GROUP BY 1`, y, l.rldnr, bukrs, zero).map(x => [x.k, x]));
     const years = db.query(`SELECT DISTINCT "RYEAR" y FROM "GLT0" WHERE "BUKRS"=? AND "RYEAR">=? ORDER BY 1`, bukrs, String(first)).map(x => x.y), filled = new Set(), carry = y => { if (!filled.has(y) && filled.size) carryForward(ctx, { bukrs, gjahr: y, rldnr: l.rldnr }); filled.add(y); };
     for (const y of years) for (const m of VT) {
-      if (m === 'VT' && +y > first) { if (same) carryForward(ctx, { bukrs, gjahr: y, rldnr: l.rldnr }); continue; } const [gjahr, monat] = at(y, +m > 12 && !same ? '12' : m), had = base(gjahr, monat), all = db.query(`SELECT "RACCT" a,"RTCUR" w,"DRCRK" d,"TSL${m}" t,"HSL${m}" h FROM "GLT0" WHERE "RLDNR"='00' AND "BUKRS"=? AND "RYEAR"=? ORDER BY 1,2,3`, bukrs, y); if (!same && +m > 12) continue; if (!same) carry(gjahr);
+      if (m === 'VT' && +y > first) { if (same) carryForward(ctx, { bukrs, gjahr: y, rldnr: l.rldnr }); continue; } const [gjahr, monat] = at(y, +m > 12 && !same ? '12' : m), had = base(gjahr, monat), all = db.query(`SELECT "RACCT" a,"RTCUR" w,"DRCRK" d,ROUND(SUM("TSL${m}"),2) t,ROUND(SUM("HSL${m}"),2) h FROM "GLT0" WHERE "RLDNR"='00' AND "BUKRS"=? AND "RYEAR"=? GROUP BY 1,2,3 ORDER BY 1,2,3`, bukrs, y); if (!same && +m > 12) continue; if (!same) carry(gjahr);
       const left = new Map(), put = (a, w, d, p, t, h, rassc = '') => { if (r2(t) || r2(h)) addTotals(db, { RYEAR: gjahr, RTCUR: w, ACTIV: m === 'VT' ? '' : 'RFBU', AWTYP: m === 'VT' ? '' : 'BKPF', RLDNR: l.rldnr, RRCTY: '0', RVERS: '001', RACCT: a, RBUKRS: bukrs, PRCTR: p, SEGMENT: segmentOf(db, bukrs, p), KOKRS: kokrs, RASSC: rassc, DRCRK: d }, monat, r2(t), r2(h)); };
       for (const g of all) { const o = had.get(`${g.a}|${g.w}|${g.d}`), t = r2(g.t - (o?.t || 0)), h = r2(g.h - (o?.h || 0)); if (!t && !h) continue; const w = share(bukrs, y, m, g.a), tot = sum(w, x => x[1]); let ts = 0, hs = 0; w.forEach(([p, v], i) => { const end = i === w.length - 1, a = end ? r2(t - ts) : r2(t * v / tot), b = end ? r2(h - hs) : r2(h * v / tot); ts = r2(ts + a); hs = r2(hs + b); put(g.a, g.w, g.d, p, a, b); left.set(p, r2((left.get(p) || 0) + b)); }); }
       for (const [p, h] of left) if (h) put(zero, WAERS, h > 0 ? 'H' : 'S', p, -h, -h);
@@ -162,10 +164,10 @@ export function takeOver(sys, c) {
 // How the past of an account is spread over the profit centres: [[profit centre, weight], ...]
 function shares(db) {
   const cost = new Map(), pc = new Map(), centre = objnr => { if (!pc.has(objnr)) { const k = objnr.startsWith('KS') ? db.select('CSKS', { KOKRS: objnr.slice(2, 6), KOSTL: objnr.slice(6, 16) }, { limit: 1 })[0] : objnr.startsWith('OR') ? db.select('AUFK', { AUFNR: objnr.slice(2) }, { fields: ['PRCTR'] })[0] : null; pc.set(objnr, k?.PRCTR || ''); } return pc.get(objnr); };
-  for (const x of db.query(`SELECT "OBJNR" o,"GJAHR" y,"KSTAR" k,${MONTHS.map(m => `SUM("WKG0${m}") m${m}`).join(',')} FROM "COSP" WHERE "WRTTP"='04' AND "VRGNG"='COIN' GROUP BY 1,2,3 ORDER BY 1,2,3`)) { const p = centre(x.o); if (p) for (const m of MONTHS) if (x['m' + m] > 0) { const k = [x.o.startsWith('KS3') ? DE : p === 'PC2000' ? '2000' : '1000', x.y, m, x.k].join('|'), w = cost.get(k) || cost.set(k, new Map()).get(k); w.set(p, (w.get(p) || 0) + x['m' + m]); } }
+  for (const x of db.query(`SELECT "OBJNR" o,"GJAHR" y,"KSTAR" k,${MONTHS.map(m => `SUM("WKG0${m}") m${m}`).join(',')} FROM "COSP" WHERE "WRTTP"='04' AND "VRGNG"='COIN' GROUP BY 1,2,3 ORDER BY 1,2,3`)) { const p = centre(x.o); if (p && !OWN.test(p)) for (const m of MONTHS) if (x['m' + m] > 0) { const k = [x.o.startsWith('KS3') ? DE : p === 'PC2000' ? '2000' : '1000', x.y, m, x.k].join('|'), w = cost.get(k) || cost.set(k, new Map()).get(k); w.set(p, (w.get(p) || 0) + x['m' + m]); } }
   const mix = { 1000: [['PC1000', 6], ['PC1100', 78], ['PC1200', 16]], [DE]: [['PC3000', 12], ['PC3100', 30], ['PC3200', 58]] }, one = p => [[p, 1]];
   return (bukrs, y, m, a) => {
-    if (bukrs === '2000') return one('PC2000'); const w = cost.get([bukrs, y, m, a].join('|')); if (w) return [...w]; const n = +a;
+    if (bukrs === '2000' || !mix[bukrs]) return one('PC' + bukrs); const w = cost.get([bukrs, y, m, a].join('|')); if (w) return [...w]; const n = +a;
     if (bukrs === DE) return n === +A.serviceRevenue ? one('PC3200') : n >= 400000 && n < 480000 ? one('PC3000') : [ACC.bank, ACC.equity, ACC.retained].includes(a) ? one('PC3000') : mix[DE];
     if (a === ACC.spareStock) return [['PC1100', 35], ['PC1200', 65]]; if (n >= 300000 && n < 320000 || n >= 790000 && n < 794000 || n >= 893000 && n < 896000) return one('PC1100'); if (n === 800100 || n === 800300) return one('PC1200'); if (n >= 800000 && n < 890000) return [['PC1100', 88], ['PC1200', 12]];
     if (n < 113000 || n >= 113000 && n < 114000 || n >= 165000 && n < 171000 || n >= 176000 && n < 179000 || n === 900000) return one('PC1000'); return mix[1000];

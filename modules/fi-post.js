@@ -16,7 +16,16 @@ const fiscal = (db, bukrs, date) => byVariant(date, get(db, 'T001', { BUKRS: buk
 // cleared and reopened are called when open items are cleared and when a clearing is taken back.
 export const hooks = { before: [], after: [], cleared: [], reopened: [] };
 export const signed = l => l.shkzg === 'S' ? l.dmbtr : -l.dmbtr;
-const YEAR = { RLDNR: '00', RRCTY: '0', RVERS: '001', RBUSA: '', RPMAX: '016' };
+// Key of the classic ledger. The totals of an account are split by business area (RBUSA), so without it a query gives one row per area.
+const YEAR = { RLDNR: '00', RRCTY: '0', RVERS: '001', RPMAX: '016' }, other = s => s === 'S' ? 'H' : 'S';
+// The side of the totals that a line changes. A negative posting (XNEGP) takes its amount off the other side instead of adding to its own.
+export const totalSide = l => l.XNEGP === 'X' ? other(l.SHKZG) : l.SHKZG;
+// SAP keeps every amount with two decimals and moves the point for currencies that have more or fewer (TCURX): 12,345 yen stand as 123.45, 12.345 dinar as 123.45 as well. factor: stored amount for one unit of money.
+export const factor = (db, waers) => { const x = db.select('TCURX', { CURRKEY: waers }, { fields: ['CURRDEC'], limit: 1 })[0]; return x ? 10 ** (x.CURRDEC - 2) : 1; };
+const rate5 = v => Math.round(v * 1e5) / 1e5;
+// Inside the modules a rate always turns a stored amount into a stored amount. BKPF-KURSF shows the rate for one unit of money, and these two go from one to the other.
+export const shownRate = (db, waers, local, kursf) => kursf ? rate5(kursf * factor(db, waers) / factor(db, local)) : kursf;
+export const storedRate = (db, h) => +h.KURSF ? rate5(h.KURSF / factor(db, h.WAERS) * factor(db, h.HWAER)) : 0;
 export const MONTHS = Array.from({ length: 16 }, (_, i) => pad(i + 1, 2));
 // SAP stores the transaction that really ran. Most F- codes are only a menu entry that calls another one with a filled first screen.
 const CALLED = { 'F-02': 'FB01', 'F-22': 'FB01', 'F-27': 'FB01', 'F-43': 'FB01', 'F-90': 'FB01', 'F-91': 'FB01', 'F-92': 'FB01', 'F-28': 'FBZ1', 'F-53': 'FBZ2', 'F-07': 'FBZ2', 'F-47': 'FBA6', 'F-48': 'FBA7', 'F-54': 'FBA8', 'F-37': 'FBA1', 'F-29': 'FBA2', 'F-39': 'FBA3', 'F-04': 'FB05', 'F-30': 'FB05', 'F-51': 'FB05', 'F-03': 'FB1S', 'F-32': 'FB1D', 'F-44': 'FB1K' };
@@ -41,6 +50,7 @@ const LINE_KIND = { BSX: 'M', WRX: 'W', PRD: 'P', FR1: 'F', FR2: 'F', FR3: 'F', 
             mwskz, matnr, werks, menge, meins, ebeln, ebelp, kostl, prctr, aufnr, projk (WBS element, PRPS-PSPNR), paobjnr (profitability segment), zuonr, sgtxt, zterm, zfbdt, zbd1t, zbd2t, zbd3t, zbd1p, zbd2p, zlspr, zlsch,
             ktosl, rebzg, rebzj, rebzz, bwkey }  A network (order of type 20) needs its activity too: aufnr, aufpl, aplzl. It is stored as BSEG-NPLNR.  Any other BSEG field may be given in capitals. bsec: { NAME1, ORT01, ... } name and address of a one-time customer or vendor.
    taxes: [{ mwskz, hkont, shkzg, hwbas, hwste, ktosl, kschl, kbetr }] -> BSET. hwbas and hwste in local currency. */
+// Lines get their business area (GSBER) and functional area (FKBER) in modules/fi-areas.js. A line with XNEGP is a negative posting.
 export function post(ctx, doc) {
   const { db } = ctx, { bukrs } = doc;
   const t001 = get(db, 'T001', { BUKRS: bukrs }, 'WAERS', 'KTOPL', 'LAND1'); if (!t001) ctx.error('F5', '165', `Company code ${bukrs} is not defined`);
@@ -105,7 +115,7 @@ export function post(ctx, doc) {
     for (const w of l.wt || []) db.insert('WITH_ITEM', { ...w, ...id, BUZEI: row.BUZEI });
     totals(ctx, bukrs, row, gjahr, monat, local);
   });
-  (doc.taxes || []).forEach((t, i) => db.insert('BSET', { ...id, BUZEI: pad(i + 1, 3), MWSKZ: t.mwskz, TXGRP: group(t.mwskz), BUPLA: place, HKONT: t.hkont, SHKZG: t.shkzg, HWBAS: r2(t.hwbas), FWBAS: r2(t.hwbas / kursf), HWSTE: r2(t.hwste), FWSTE: r2(t.hwste / kursf), KTOSL: t.ktosl, KSCHL: t.kschl, KBETR: t.kbetr || 0 }));
+  (doc.taxes || []).forEach((t, i) => db.insert('BSET', { ...id, BUZEI: pad(i + 1, 3), MWSKZ: t.mwskz, TXGRP: group(t.mwskz), BUPLA: place, HKONT: t.hkont, SHKZG: t.shkzg, HWBAS: r2(t.hwbas), FWBAS: r2(t.hwbas / kursf), HWSTE: r2(t.hwste), FWSTE: r2(t.hwste / kursf), TXDAT: doc.txdat, KTOSL: t.ktosl, KSCHL: t.kschl, KBETR: t.kbetr || 0 }));
   let reversed; if (doc.stblg) {
     const old = { BUKRS: bukrs, BELNR: doc.stblg, GJAHR: doc.stjah || gjahr }, o = db.one('BKPF', old);
     if (o && !o.STBLG) db.update('BKPF', old, { STBLG: belnr, STJAH: gjahr, STGRD: doc.stgrd, XREVERSAL: '1' });
@@ -116,7 +126,7 @@ export function post(ctx, doc) {
 }
 
 const header = (ctx, id, d) => ctx.db.insert('BKPF', { ...id, BLART: d.blart, BLDAT: d.bldat, BUDAT: d.budat, MONAT: d.monat, CPUDT: ctx.date, CPUTM: d.cputm || ctx.time, WWERT: d.budat, USNAM: ctx.user, TCODE: calledCode(d.tcode || ctx.tcode), GRPID: d.grpid, BVORG: d.bvorg, DBBLG: d.dbblg, STODT: d.stodt, XSTOV: d.stodt ? 'X' : '', PPNAM: d.ppnam, XBLNR: d.xblnr, BKTXT: (d.bktxt || '').slice(0, 25),
-  WAERS: d.waers, KURSF: d.kursf, HWAER: d.hwaer, GLVOR: d.glvor, AWTYP: d.awtyp || 'BKPF', AWKEY: d.awkey || id.BELNR + id.BUKRS + id.GJAHR, STBLG: d.stblg, STJAH: d.stjah, STGRD: d.stgrd, XREVERSAL: d.stblg ? '2' : '', BSTAT: d.bstat });
+  WAERS: d.waers, KURSF: shownRate(ctx.db, d.waers, d.hwaer, d.kursf), HWAER: d.hwaer, GLVOR: d.glvor, AWTYP: d.awtyp || 'BKPF', AWKEY: d.awkey || id.BELNR + id.BUKRS + id.GJAHR, STBLG: d.stblg, STJAH: d.stjah, STGRD: d.stgrd, XREVERSAL: d.stblg ? '2' : '', BSTAT: d.bstat });
 
 // A clearing document (status A): only a header with a number. SAP makes one when open items cancel out and nothing has to be posted.
 export function clearingDoc(ctx, { bukrs, budat, blart = 'AB', bktxt, cputm }) {
@@ -178,7 +188,7 @@ function checkCostObject(ctx, l, kokrs, bukrs, date) {
   // Revenue without a cost object goes to profitability analysis, which is not a posting here.
   if (l.costElement && !l.kostl && !l.aufnr && !+l.projk) { if (+l.paobjnr || ['11', '12'].includes(l.costElement.KATYP)) l.costElement = null; else ctx.error('KI', '235', `Account ${l.hkont} requires an assignment to a CO object`); }
   // An order takes the cost. A cost centre next to it is only information.
-  if (l.aufnr) { const o = get(db, 'AUFK', { AUFNR: l.aufnr }, 'OBJNR', 'BUKRS', 'PRCTR', 'LOEKZ', 'IDAT3', 'AUTYP'); if (!o) ctx.error('KO', '104', `Order ${l.aufnr} does not exist`); if (o.LOEKZ || o.IDAT3 && o.IDAT3 !== '00000000') ctx.error('RU', '494', `Order ${l.aufnr} is closed`); if (o.BUKRS && o.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${o.BUKRS}, not ${bukrs}`); l.objnr = o.OBJNR; l.autyp = o.AUTYP; if (o.AUTYP !== '20' || !+l.projk) l.prctr ||= o.PRCTR;
+  if (l.aufnr) { const o = get(db, 'AUFK', { AUFNR: l.aufnr }, 'OBJNR', 'BUKRS', 'PRCTR', 'LOEKZ', 'IDAT3', 'AUTYP', 'GSBER', 'FUNC_AREA'); if (!o) ctx.error('KO', '104', `Order ${l.aufnr} does not exist`); if (o.LOEKZ || o.IDAT3 && o.IDAT3 !== '00000000') ctx.error('RU', '494', `Order ${l.aufnr} is closed`); if (o.BUKRS && o.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${o.BUKRS}, not ${bukrs}`); l.objnr = o.OBJNR; l.autyp = o.AUTYP; l.area = o.GSBER; l.func = o.FUNC_AREA; if (o.AUTYP !== '20' || !+l.projk) l.prctr ||= o.PRCTR;
     if (o.AUTYP === '20') { l.network = true; if (+l.aplzl) l.objnr = 'NV' + pad(l.aufpl ||= db.one('AFKO', { AUFNR: l.aufnr })?.AUFPL || 0, 10) + pad(l.aplzl, 8); } } // costs of a network lie on its activities
   // A WBS element must exist, take postings (account assignment element, for revenue a billing element) and be released. A network next to it goes first.
   if (+l.projk) {
@@ -189,10 +199,10 @@ function checkCostObject(ctx, l, kokrs, bukrs, date) {
     l.objnr ||= w.OBJNR; l.prctr ||= w.PRCTR;
   }
   if (!l.kostl) return;
-  const c = get(db, 'CSKS', { KOKRS: kokrs, KOSTL: l.kostl, ...valid }, 'BKZKP', 'BUKRS', 'PRCTR'); if (!c) ctx.error('KI', '161', `Cost center ${kokrs}/${l.kostl} does not exist on ${date}`);
+  const c = get(db, 'CSKS', { KOKRS: kokrs, KOSTL: l.kostl, ...valid }, 'BKZKP', 'BUKRS', 'PRCTR', 'GSBER', 'FUNC_AREA'); if (!c) ctx.error('KI', '161', `Cost center ${kokrs}/${l.kostl} does not exist on ${date}`);
   if (c.BKZKP) ctx.error('KI', '170', `Cost center ${kokrs}/${l.kostl} locked for primary postings at this time`);
   if (c.BUKRS && c.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${c.BUKRS}, not ${bukrs}`);
-  l.prctr ||= c.PRCTR;
+  l.prctr ||= c.PRCTR; l.area ||= c.GSBER; l.func ||= c.FUNC_AREA;
 }
 
 // Controlling gets its own document in the same step: one line per cost element line with a cost centre. Actual costs, value type 04.
@@ -206,7 +216,7 @@ function controlling(ctx, id, doc, lines, reversed) {
   cost.forEach(([l, item], i) => {
     const sg = l.shkzg === 'S' ? 1 : -1, contra = lines.find(x => PARTNER[x.koart]) || lines.find(x => x.shkzg !== l.shkzg);
     db.insert('COEP', { ...key, BUZEI: i + 1, PERIO: period, GJAHR: gjahr, WTGBTR: sg * l.wrbtr, WOGBTR: sg * l.dmbtr, WKGBTR: sg * l.dmbtr, LEDNR: '00', OBJNR: l.objnr || 'KS' + doc.kokrs + l.kostl, WRTTP: '04', VERSN: '000', KSTAR: l.hkont, VRGNG: 'COIN', BEKNZ: sideOf(l, doc), TWAER: doc.waers, OWAER: doc.local,
-      SGTXT: (l.sgtxt || '').slice(0, 50), REFBZ: item, REFBZ_FI: item, GKOAR: contra.koart, GKONT: contra.koart === 'D' ? contra.kunnr : contra.lifnr || contra.hkont, WERKS: l.werks, MATNR: l.matnr, EBELN: l.ebeln, EBELP: l.ebelp, PAOBJNR: l.paobjnr, BUKRS: id.BUKRS });
+      SGTXT: (l.sgtxt || '').slice(0, 50), REFBZ: item, REFBZ_FI: item, GKOAR: contra.koart, GKONT: contra.koart === 'D' ? contra.kunnr : contra.lifnr || contra.hkont, WERKS: l.werks, MATNR: l.matnr, EBELN: l.ebeln, EBELP: l.ebelp, PAOBJNR: l.paobjnr, BUKRS: id.BUKRS, GSBER: l.GSBER, FKBER: l.FKBER_LONG });
     costTotals(ctx, 'COSP', { OBJNR: l.objnr || 'KS' + doc.kokrs + l.kostl, GJAHR: gjahr, WRTTP: '04', KSTAR: l.hkont, VRGNG: 'COIN', BEKNZ: sideOf(l, doc), TWAER: doc.waers }, period, { WTG: sg * l.wrbtr, WOG: sg * l.dmbtr, WKG: sg * l.dmbtr });
   });
 }
@@ -253,14 +263,15 @@ function bump(db, table, key, add, extra) {
 }
 function totals(ctx, bukrs, b, gjahr, monat, local) {
   const { db } = ctx, sg = b.SHKZG === 'S' ? 1 : -1, P = PARTNER[b.KOART], year = P && { [P.field]: b[P.field], BUKRS: bukrs, GJAHR: gjahr };
-  bump(db, 'GLT0', { ...YEAR, BUKRS: bukrs, RYEAR: gjahr, RACCT: b.HKONT, RTCUR: b.PSWSL, DRCRK: b.SHKZG }, { ['TSL' + monat]: sg * b.PSWBT, ['HSL' + monat]: sg * b.DMBTR });
-  if (P && b.UMSKZ) bump(db, P.special, { ...year, SHBKZ: b.UMSKZ }, { [b.SHKZG === 'S' ? 'SOLLL' : 'HABNL']: b.DMBTR });
-  else if (P) bump(db, P.totals, year, { [`UM${monat}${b.SHKZG}`]: b.DMBTR, ...(b.XUMSW && { [`UM${monat}U`]: b.KOART === 'D' ? sg * b.DMBTR : -sg * b.DMBTR }) }, { ERDAT: ctx.date, USNAM: ctx.user });
+  const side = totalSide(b), up = side === b.SHKZG ? 1 : -1, area = b.GSBER || '';
+  bump(db, 'GLT0', { ...YEAR, BUKRS: bukrs, RYEAR: gjahr, RACCT: b.HKONT, RBUSA: area, RTCUR: b.PSWSL, DRCRK: side }, { ['TSL' + monat]: sg * b.PSWBT, ['HSL' + monat]: sg * b.DMBTR });
+  if (P && b.UMSKZ) bump(db, P.special, { ...year, SHBKZ: b.UMSKZ }, { [side === 'S' ? 'SOLLL' : 'HABNL']: up * b.DMBTR });
+  else if (P) bump(db, P.totals, year, { [`UM${monat}${side}`]: up * b.DMBTR, ...(b.XUMSW && { [`UM${monat}U`]: b.KOART === 'D' ? sg * b.DMBTR : -sg * b.DMBTR }) }, { ERDAT: ctx.date, USNAM: ctx.user });
   // A late posting into an old year also corrects opening balances that were already carried forward, as SAP does.
   for (let y = +gjahr + 1; y <= +fiscal(db, bukrs, ctx.date).gjahr; y++) {
     const next = String(y);
     if (db.select('GLT0', { ...YEAR, BUKRS: bukrs, RYEAR: next, HSLVT: { op: '<>', v: 0 } }, { limit: 1, fields: ['RACCT'] }).length) {
-      const profit = b.GVTYP; opening(db, bukrs, next, profit ? retainedAccount(ctx, bukrs, b.GVTYP) : b.HKONT, profit ? local : b.PSWSL, sg * (profit ? b.DMBTR : b.PSWBT), sg * b.DMBTR);
+      const profit = b.GVTYP; opening(db, bukrs, next, area, profit ? retainedAccount(ctx, bukrs, b.GVTYP) : b.HKONT, profit ? local : b.PSWSL, sg * (profit ? b.DMBTR : b.PSWBT), sg * b.DMBTR);
     }
     if (!P) continue;
     if (b.UMSKZ) { if (db.select(P.special, { BUKRS: bukrs, GJAHR: next, SALDV: { op: '<>', v: 0 } }, { limit: 1, fields: [P.field] }).length) bump(db, P.special, { ...year, GJAHR: next, SHBKZ: b.UMSKZ }, { SALDV: sg * b.DMBTR }); }
@@ -268,8 +279,8 @@ function totals(ctx, bukrs, b, gjahr, monat, local) {
   }
 }
 // The opening balance of an account sits in one row, debit or credit, by its sign.
-function opening(db, bukrs, ryear, racct, rtcur, tsl, hsl) {
-  const key = { ...YEAR, BUKRS: bukrs, RYEAR: ryear, RACCT: racct, RTCUR: rtcur }, rows = db.select('GLT0', key);
+function opening(db, bukrs, ryear, rbusa, racct, rtcur, tsl, hsl) {
+  const key = { ...YEAR, BUKRS: bukrs, RYEAR: ryear, RACCT: racct, RBUSA: rbusa, RTCUR: rtcur }, rows = db.select('GLT0', key);
   const t = r2(tsl + sum(rows, r => r.TSLVT)), h = r2(hsl + sum(rows, r => r.HSLVT)), side = h < 0 || (!h && t < 0) ? 'H' : 'S';
   for (const r of rows) if (r.DRCRK !== side && (r.TSLVT || r.HSLVT)) db.update('GLT0', { ...key, DRCRK: r.DRCRK }, { TSLVT: 0, HSLVT: 0 });
   if (rows.some(r => r.DRCRK === side)) db.update('GLT0', { ...key, DRCRK: side }, { TSLVT: t, HSLVT: h }); else if (t || h) db.insert('GLT0', { ...key, DRCRK: side, TSLVT: t, HSLVT: h });
@@ -280,11 +291,11 @@ export function retainedAccount(ctx, bukrs, gvtyp) {
   return (r && r.KONTS) || ctx.error('F5', '597', `Rules for act determination for transaction BIL in ch/acts ${KTOPL} do not exist`);
 }
 
-// Carries the balances of the year before into gjahr. Balance sheet accounts keep their currency, profit and loss goes to retained earnings in local currency. Can be repeated.
+// Carries the balances of the year before into gjahr, each business area for itself. Balance sheet accounts keep their currency, profit and loss goes to retained earnings in local currency. Can be repeated.
 export function carryForwardGl(ctx, bukrs, gjahr) {
   const { db } = ctx, t001 = db.one('T001', { BUKRS: bukrs }) || ctx.error('F5', '165', `Company code ${bukrs} is not defined`), prev = String(gjahr - 1), bal = new Map();
   for (const r of db.select('GLT0', { ...YEAR, BUKRS: bukrs, RYEAR: prev })) {
-    const gv = db.one('SKA1', { KTOPL: t001.KTOPL, SAKNR: r.RACCT })?.GVTYP, k = gv ? retainedAccount(ctx, bukrs, gv) + '|' + t001.WAERS : r.RACCT + '|' + r.RTCUR;
+    const gv = db.one('SKA1', { KTOPL: t001.KTOPL, SAKNR: r.RACCT })?.GVTYP, k = r.RBUSA + '|' + (gv ? retainedAccount(ctx, bukrs, gv) + '|' + t001.WAERS : r.RACCT + '|' + r.RTCUR);
     const h = r.HSLVT + sum(MONTHS, m => r['HSL' + m]), t = gv ? h : r.TSLVT + sum(MONTHS, m => r['TSL' + m]), b = bal.get(k) || [0, 0]; bal.set(k, [b[0] + t, b[1] + h]);
   }
   db.update('GLT0', { ...YEAR, BUKRS: bukrs, RYEAR: gjahr }, { TSLVT: 0, HSLVT: 0 });
@@ -303,11 +314,11 @@ export function carryForwardVendors(ctx, bukrs, gjahr) {
   return { from: prev, to: String(gjahr), ...n };
 }
 
-// Rate from TCURR, type M, valid on the date. GDATU is stored inverted, so the smallest value from there on is the newest rate.
+// Rate for stored amounts from TCURR, type M, valid on the date. GDATU is stored inverted, so the smallest value from there on is the newest rate.
 export function exchangeRate(ctx, from, to, date, optional) {
   const r = ctx.db.select('TCURR', { KURST: 'M', FCURR: from, TCURR: to, GDATU: { op: '>=', v: String(99999999 - Number(date)) } }, { order: 'GDATU', limit: 1 })[0];
   if (!r) return optional ? 0 : ctx.error('SG', '105', `Enter rate ${from} / ${to} rate type M for ${date} in the system settings`);
-  return Math.round(r.UKURS * (r.TFACT || 1) / (r.FFACT || 1) * 1e5) / 1e5;
+  return rate5(r.UKURS * (r.TFACT || 1) / (r.FFACT || 1) / factor(ctx.db, from) * factor(ctx.db, to));
 }
 
 // Balance of a G/L account at the end of the month of this date, from the totals (GLT0). Debit is plus. Older documents are archived, so line items alone do not give the balance.

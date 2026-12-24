@@ -3,12 +3,12 @@ import { r2, r3, pad } from '../../core/util.js';
 import { exchangeRate } from '../../modules/fi-post.js';
 
 // Where each condition sits in procedure ZGSTIN: step, counter, account key, category, class, calculation, statistical
-const AT = { PR00: [11, 1, 'ERL', '', 'B', 'C'], PN00: [11, 2, 'ERL', '', 'B', 'C'], VA00: [12, 1, 'ERL', '', 'B', 'C'], K004: [101, 1, 'ERS', '', 'A', 'A'], K005: [101, 2, 'ERS', '', 'A', 'A'], K007: [101, 3, 'ERS', '', 'A', 'A'], RB00: [105, 1, 'ERS', '', 'A', 'B'], KF00: [815, 1, 'ERF', 'F', 'B', 'B'],
+const AT = { PR00: [11, 1, 'ERL', '', 'B', 'C'], PN00: [11, 2, 'ERL', '', 'B', 'C'], VA00: [12, 1, 'ERL', '', 'B', 'C'], K004: [101, 1, 'ERS', '', 'A', 'A'], K005: [101, 2, 'ERS', '', 'A', 'A'], K007: [101, 3, 'ERS', '', 'A', 'A'], HI01: [101, 4, 'ERS', '', 'A', 'A'], HI02: [101, 5, 'ERS', '', 'A', 'A'], RB00: [105, 1, 'ERS', '', 'A', 'B'], R100: [110, 1, 'ERS', '', 'A', 'A'], KF00: [815, 1, 'ERF', 'F', 'B', 'B'],
   JOCG: [900, 1, 'JOC', 'D', 'D', 'A'], JOSG: [900, 2, 'JOS', 'D', 'D', 'A'], JOIG: [900, 3, 'JOI', 'D', 'D', 'A'], SKTO: [930, 1, '', 'E', 'A', 'A', 'X'], VPRS: [940, 1, '', 'G', 'B', 'C', 'X'] };
 export const isTax = k => k === 'JOCG' || k === 'JOSG' || k === 'JOIG';
 export const rate = (ctx, from, to, date) => from === to ? 1 : exchangeRate(ctx, from, to, date);
 
-// The record valid on the day, from one of the condition tables A002 tax, A004 material, A005 and A305 customer and material, A007 customer, A304 price list, A901 surcharge for an option of a variant.
+// The record valid on the day, from one of the condition tables A002 tax, A004 material, A005 and A305 customer and material, A007 customer, A304 price list, A064 and A065 a node of the customer hierarchy, A901 surcharge for an option of a variant.
 function record(db, tab, key, date) {
   const valid = { DATBI: { op: '>=', v: date }, DATAB: { op: '<=', v: date } };
   const a = db.select(tab, { KAPPL: 'V', ...key, ...valid }, { fields: ['KNUMH'], limit: 1 })[0]; if (!a) return null;
@@ -24,8 +24,13 @@ export function taxes(ctx, d, taxm1) {
   if (d.abroad) return [condition(d, 'JOIG', { KBETR: 0, KONWA: '%', MWSK1: 'A0' })];
   return (d.sameState ? ['JOCG', 'JOSG'] : ['JOIG']).flatMap(k => { const p = taxRecord(ctx.db, k, taxm1, d.date); return p ? [condition(d, k, p, { KHERK: 'A' })] : []; });
 }
-/* d: { vkorg, ref (channel that keeps the prices), kunnr, waerk, date, kurrf (document to local currency), abroad, sameState, skonto }
-   x: { matnr, taxm1, meins, netpr (typed in, per base unit), free, freight, rebate, cost (per base unit, local), variant: keys of the surcharges for the options chosen } */
+// The nodes above a customer, the nearest first (KNVH). Only groups made for this purpose count (account group 0012): a branch below its head office is another matter.
+export function nodesAbove(db, kunnr, vkorg, vtweg, date) {
+  const out = []; for (let k = kunnr; out.length < 4;) { const h = db.select('KNVH', { HITYP: 'A', KUNNR: k, VKORG: vkorg, VTWEG: vtweg, SPART: '00', DATAB: { op: '<=', v: date }, DATBI: { op: '>=', v: date } }, { fields: ['HKUNNR'], limit: 1 })[0]; if (!h?.HKUNNR || !db.count('KNA1', { KUNNR: h.HKUNNR, KTOKD: '0012' })) break; out.push(k = h.HKUNNR); } return out;
+}
+const found = (list, f) => { for (const x of list) { const p = f(x); if (p) return p; } return null; };
+/* d: { vkorg, ref (channel that keeps the prices), nodes (of the customer hierarchy, the nearest first), kunnr, waerk, date, kurrf (document to local currency), abroad, sameState, skonto }
+   x: { matnr, taxm1, meins, netpr (typed in, per base unit), free, gift (free goods: the price is shown and taken off again), freight, rebate, cost (per base unit, local), variant: keys of the surcharges for the options chosen } */
 export function conditions(ctx, d, x) {
   const { db } = ctx, out = [], add = (KSCHL, p, more) => out.push(condition(d, KSCHL, p, more)), area = { VKORG: d.vkorg, VTWEG: d.ref };
   if (!x.free) {
@@ -34,7 +39,7 @@ export function conditions(ctx, d, x) {
     else if (!list) return null; // no price: the document stays incomplete
     else add('PR00', list, { KKURS: list.KONWA === d.waerk ? 1 : Math.round(rate(ctx, list.KONWA, 'INR', d.date) / rate(ctx, d.waerk, 'INR', d.date) * 1e5) / 1e5 });
     if (x.netpr === undefined) for (const v of x.variant || []) { const p = record(db, 'A901', { KSCHL: 'VA00', ...area, MATNR: x.matnr, VARCOND: v }, d.date); if (p) add('VA00', p, { VARCOND: v, KKURS: p.KONWA === d.waerk ? 1 : Math.round(rate(ctx, p.KONWA, 'INR', d.date) / rate(ctx, d.waerk, 'INR', d.date) * 1e5) / 1e5 }); }
-    if (x.netpr === undefined) for (const [k, p] of [['K004', record(db, 'A004', { KSCHL: 'K004', ...area, MATNR: x.matnr }, d.date)], ['K005', record(db, 'A005', { KSCHL: 'K005', ...area, KUNNR: d.kunnr, MATNR: x.matnr }, d.date)], ['K007', record(db, 'A007', { KSCHL: 'K007', ...area, SPART: '00', KUNNR: d.kunnr }, d.date)]]) if (p) add(k, p);
+    if (x.netpr === undefined && !x.gift) for (const [k, p] of [['K004', record(db, 'A004', { KSCHL: 'K004', ...area, MATNR: x.matnr }, d.date)], ['K005', record(db, 'A005', { KSCHL: 'K005', ...area, KUNNR: d.kunnr, MATNR: x.matnr }, d.date)], ['K007', record(db, 'A007', { KSCHL: 'K007', ...area, SPART: '00', KUNNR: d.kunnr }, d.date)], ['HI01', found(d.nodes || [], n => record(db, 'A064', { KSCHL: 'HI01', ...area, SPART: '00', HIENR: n }, d.date))], ['HI02', found(d.nodes || [], n => record(db, 'A065', { KSCHL: 'HI02', ...area, SPART: '00', HIENR: n, MATNR: x.matnr }, d.date))]]) if (p) add(k, p); if (x.gift) add('R100', { KBETR: -1000, KONWA: '%' }, { KHERK: 'A' });
     if (x.rebate) add('RB00', { KBETR: -x.rebate }); if (x.freight) add('KF00', { KBETR: x.freight });
     out.push(...taxes(ctx, d, x.taxm1));
     if (d.skonto) add('SKTO', { KBETR: -10 * d.skonto, KONWA: '%' }, { KHERK: 'A' });

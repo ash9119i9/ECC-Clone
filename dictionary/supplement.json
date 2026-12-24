@@ -217,7 +217,31 @@
     "check": ""
    }
   ],
+  "CSKS": [
+   {
+    "name": "FUNC_AREA",
+    "key": false,
+    "elem": "FKBER",
+    "domain": "FKBER",
+    "type": "CHAR",
+    "len": 16,
+    "dec": 0,
+    "text": "Functional Area",
+    "check": "TFKB"
+   }
+  ],
   "AUFK": [
+   {
+    "name": "FUNC_AREA",
+    "key": false,
+    "elem": "FKBER",
+    "domain": "FKBER",
+    "type": "CHAR",
+    "len": 16,
+    "dec": 0,
+    "text": "Functional Area",
+    "check": "TFKB"
+   },
    {
     "name": "VAPLZ",
     "key": false,

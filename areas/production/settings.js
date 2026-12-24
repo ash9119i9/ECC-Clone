@@ -34,6 +34,8 @@ export const RATES = { [COST_CENTRE.machine]: { SETUP: 265, MACH: 215, LABOUR: 2
 export const YEARS = ['2023', '2024', '2025', '2026'];
 export const rateOf = (kostl, lstar, year) => Math.round(RATES[kostl][lstar] * (1 + 0.055 * (+year - 2024)) / 5) * 5;
 export const ACTIVITIES = ['SETUP', 'MACH', 'LABOUR'];
+// Reasons of a variance (TRUG): 00 for scrap, 01 for rework
+export const REASONS = [['0010', 'Material defect'], ['0020', 'Machine or tool fault'], ['0030', 'Operator error'], ['0040', 'Wrong drawing or program'], ['0050', 'Set-up pieces'], ['0110', 'Rework: dimension off'], ['0120', 'Rework: surface'], ['0130', 'Rework: failed test']];
 
 export function settings(sys, c) {
   serials(sys);
@@ -51,6 +53,9 @@ export function settings(sys, c) {
   t030(sys, 'BSX', { bklas: '7900', s: 790000 }); for (const k of ['VBR', 'VBO', 'VAX']) t030(sys, 'GBB', { komok: k, bklas: '7900', s: 405000 });
   t030(sys, 'PRD', { komok: 'PRF', s: 281500 });
 
+  // Why pieces are lost or have to be done again. Waste that is worth something, such as turnings, is a material of its own.
+  for (const [g, t] of REASONS) { put(sys, 'TRUG', { WERKS: PLANT, GRUND: g }); put(sys, 'TRUGT', { SPRAS: 'E', WERKS: PLANT, GRUND: g, GRDTX: t }); }
+  if (!db.count('T134', { MTART: 'ABF' })) { db.insert('T134', { ...db.one('T134', { MTART: 'ROH' }), MTART: 'ABF', BSEXT: '1' }); db.insert('T134T', { SPRAS: 'E', MTART: 'ABF', MTBEZ: 'Waste' }); }
   put(sys, 'T023', { MATKL: '07002', BKLAS: '7900' }); put(sys, 'T023T', { SPRAS: 'E', MATKL: '07002', WGBEZ: 'Semi-finished' });
   glAccount(sys, { saknr: +KSTAR.wipElement, text: 'WIP results analysis', cost: '31' });
 
@@ -61,6 +66,7 @@ export function settings(sys, c) {
   for (const [k, v, t] of [['KE', 'KEV', 'Sales order stock, no consumption'], ['KEK', '046', 'Make-to-order configurable material'], ['VSF', '101', 'Planning with final assembly'], ['KSL', '030', 'Sale from stock']]) { add('T459A', { BEDAE: k, BEDAR: v }); add('T459W', { SPRAS: 'E', BEDAE: k, BDTXT: t.slice(0, 30) }); }
   add('T459K', { BEDAR: '046', ATPPR: 'X', BEDSD: 'X', KNTTP: 'M', KZBWS: 'M', KONFI: '+', KALKU: 'A', AUART: '', PLNKZ: '', KALVAR: 'PPC4', KALSM_K: COSTED.kalsm }, { BEDAR: 'KEV', ATPPR: 'X', BEDSD: 'X', KNTTP: 'E', KZBWS: 'A', KALKU: 'A' }, { BEDAR: '030', ATPPR: 'X', BEDSD: 'X' }, { BEDAR: '101', ZUVKZ: '1', PLNKZ: '1' });
   for (const [b, sh, text] of [['281', 'H', 'GI for network'], ['282', 'S', 'RE for network']]) { put(sys, 'T156', { BWART: b, SHKZG: sh, KZGRU: '', BUSTR: b }); put(sys, 'T156T', { SPRAS: 'E', BWART: b, SOBKZ: '', KZBEW: '', BTEXT: text }); }
+  put(sys, 'T156', { BWART: '531', SHKZG: 'S', XSTBW: '', KZGRU: '.', BUSTR: '531', RSTYP: 'F' }, { BWART: '532', SHKZG: 'H', XSTBW: 'X', KZGRU: '.', BUSTR: '532', RSTYP: '' }); put(sys, 'T156T', { SPRAS: 'E', BWART: '531', KZBEW: '', BTEXT: 'Receipt by-product' }, { SPRAS: 'E', BWART: '532', KZBEW: '', BTEXT: 'RE receipt by-prod.' }); // the same rows as in logistics/movements.js, for builds without that area
 
   // Order types. The number range group 01 of object AUFTRAG belongs to production.
   for (const [b, sh, text] of [['350', 'S', 'TR blocked to QI'], ['553', 'H', 'GI scrapping QI']]) { put(sys, 'T156', { BWART: b, SHKZG: sh, KZGRU: b === '553' ? '+' : '.', BUSTR: b }); put(sys, 'T156T', { SPRAS: 'E', BWART: b, SOBKZ: '', KZBEW: '', BTEXT: text }); }

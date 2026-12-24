@@ -8,6 +8,7 @@ import * as india from './india.js';
 import '../../modules/fi-gst.js';
 import '../../modules/fi-cofi.js';
 import '../../modules/fi-rules.js';
+import '../../modules/fi-areas.js';
 import { handlers as cashHandlers } from '../../modules/fi-cash.js';
 import * as cash from './cash.js';
 import { assignCentres, handlers as ledgerHandlers } from './ledger.js';

@@ -2,7 +2,7 @@
 // Document splitting: tax, receivables, payables, bank and cash discount take the profit centres of the lines they belong to, a payment those of the invoices it pays (FAGL_SPLINFO). What is left over per profit centre goes through a clearing account, so every profit centre balances.
 // modules/fi-post.js calls the functions in `hooks`. The classic ledger (GLT0) is filled next to it as long as FAGL_ACTIVEC-WRITE_GLT0 is set.
 import { r2, pad, sum, fiscal as byVariant } from '../core/util.js';
-import { hooks, MONTHS, PARTNER, retainedAccount, periodOpen } from './fi-post.js';
+import { hooks, MONTHS, PARTNER, retainedAccount, periodOpen, totalSide } from './fi-post.js';
 
 const q = n => `"${n}"`, VT = ['VT', ...MONTHS], signed = l => l.shkzg === 'S' ? 1 : -1;
 // Kept with the table buffer, so a rollback empties it as well.
@@ -94,29 +94,29 @@ export function partsOf(ctx, { bukrs, belnr, gjahr, buzei }) {
 }
 
 // ---------- Writing ----------
-const ITEM = 'RCLNT RYEAR DOCNR RLDNR RBUKRS DOCLN ACTIV RTCUR AWTYP RRCTY RVERS LOGSYS RACCT PRCTR KOKRS SEGMENT RASSC TSL HSL KSL WSL DRCRK POPER RWCUR GJAHR BUDAT BELNR BUZEI BSCHL BSTAT LINETYPE XSPLITMOD USNAM TIMESTAMP'.split(' '), insertItem = `INSERT INTO "FAGLFLEXA" (${ITEM.map(q)}) VALUES (${ITEM.map(() => '?')})`;
+const ITEM = 'RCLNT RYEAR DOCNR RLDNR RBUKRS DOCLN ACTIV RTCUR AWTYP RRCTY RVERS LOGSYS RACCT PRCTR RFAREA RBUSA KOKRS SEGMENT RASSC TSL HSL KSL WSL DRCRK POPER RWCUR GJAHR BUDAT BELNR BUZEI BSCHL BSTAT LINETYPE XSPLITMOD USNAM TIMESTAMP'.split(' '), insertItem = `INSERT INTO "FAGLFLEXA" (${ITEM.map(q)}) VALUES (${ITEM.map(() => '?')})`;
 const INFO = 'MANDT BELNR GJAHR BUKRS BUZEI SPL_NO AWTYP AWREF AWORG PRCTR SEGMENT SHKZG BSCHL MWSKZ HKONT PSWSL PSWBT'.split(' '), insertInfo = `INSERT INTO "FAGL_SPLINFO" (${INFO.map(q)}) VALUES (${INFO.map(() => '?')})`, insertValue = `INSERT INTO "FAGL_SPLINFO_VAL" ("MANDT","BELNR","GJAHR","BUKRS","BUZEI","SPL_NO","CURTP","WAERS","WRBTR") VALUES (?,?,?,?,?,?,?,?,?)`;
-// SAP keeps groups of fields once and puts their number into the key: 00 currency and transaction, 01 ledger, 02 account, 03 profit centre and company, 04 partner.
-const GROUPS = { OBJNR00: ['RTCUR', 'ACTIV', 'AWTYP'], OBJNR01: ['RLDNR', 'RRCTY', 'RVERS'], OBJNR02: ['RACCT'], OBJNR03: ['RBUKRS', 'PRCTR', 'SEGMENT', 'KOKRS'], OBJNR04: ['RASSC'] }, TKEY = ['RCLNT', 'RYEAR', ...Array.from({ length: 9 }, (_, i) => 'OBJNR0' + i), 'DRCRK', 'RPMAX'];
-const number = (db, g, r) => once(db, g + GROUPS[g].map(f => r[f]).join('|'), () => {
-  const w = GROUPS[g].map(f => `"${f}"=?`).join(' AND '), old = db.prep(`SELECT "${g}" n FROM "FAGLFLEXT" WHERE ${w} LIMIT 1`).get(...GROUPS[g].map(f => r[f])); if (old) return old.n;
+// SAP keeps groups of fields once and puts their number into the key: 00 currency and transaction, 01 ledger, 02 account, 03 profit centre and company, 04 partner, 05 business and functional area.
+const GROUPS = { OBJNR00: ['RTCUR', 'ACTIV', 'AWTYP'], OBJNR01: ['RLDNR', 'RRCTY', 'RVERS'], OBJNR02: ['RACCT'], OBJNR03: ['RBUKRS', 'PRCTR', 'SEGMENT', 'KOKRS'], OBJNR04: ['RASSC'], OBJNR05: ['RBUSA', 'RFAREA'] }, TKEY = ['RCLNT', 'RYEAR', ...Array.from({ length: 9 }, (_, i) => 'OBJNR0' + i), 'DRCRK', 'RPMAX'];
+const number = (db, g, r) => once(db, g + GROUPS[g].map(f => r[f] ?? '').join('|'), () => {
+  const w = GROUPS[g].map(f => `"${f}"=?`).join(' AND '), old = db.prep(`SELECT "${g}" n FROM "FAGLFLEXT" WHERE ${w} LIMIT 1`).get(...GROUPS[g].map(f => r[f] ?? '')); if (old) return old.n;
   const top = Math.max(memory(db).get('top' + g) || 0, db.prep(`SELECT COALESCE(MAX("${g}"),0) n FROM "FAGLFLEXT"`).get().n) + 1; memory(db).set('top' + g, top); return top;
 });
 // Adds to a totals row. slot: VT or 01 to 16.
 function add(db, r, slot, t, h) {
   const all = { RCLNT: db.mandt, RYEAR: r.RYEAR, DRCRK: r.DRCRK, RPMAX: '016' }; for (const g in GROUPS) all[g] = number(db, g, r); const key = TKEY.map(k => all[k] ?? 0), fields = Object.values(GROUPS).flat(), f = ['TSL', 'HSL'].map(x => x + slot);
-  db.prep(`INSERT INTO "FAGLFLEXT" (${[...TKEY, ...fields, ...f].map(q)}) VALUES (${[...TKEY, ...fields, ...f].map(() => '?')}) ON CONFLICT (${TKEY.map(q)}) DO UPDATE SET ${f.map(x => `${q(x)}=ROUND(${q(x)}+excluded.${q(x)},2)`)}`).run(...key, ...fields.map(x => r[x]), r2(t), r2(h));
+  db.prep(`INSERT INTO "FAGLFLEXT" (${[...TKEY, ...fields, ...f].map(q)}) VALUES (${[...TKEY, ...fields, ...f].map(() => '?')}) ON CONFLICT (${TKEY.map(q)}) DO UPDATE SET ${f.map(x => `${q(x)}=ROUND(${q(x)}+excluded.${q(x)},2)`)}`).run(...key, ...fields.map(x => r[x] ?? ''), r2(t), r2(h));
   return key;
 }
 const yearOf = (l, d) => { const f = byVariant(d.budat, l.periv); return l.leading ? { gjahr: d.gjahr, monat: d.monat } : l.own && +d.monat > 12 ? { gjahr: f.gjahr, monat: d.monat } : f; };
 // Late postings also correct the balances that were already carried forward. P&L goes to retained earnings.
 function forward(ctx, l, bukrs, year, r, gvtyp, t, h) {
-  const now = +byVariant(ctx.date, l.periv).gjahr; for (let y = +year + 1; y <= now; y++) if (carried(ctx.db, l.rldnr, bukrs, String(y))) opening(ctx.db, { ...r, RYEAR: String(y), ACTIV: '', AWTYP: '', ...(gvtyp && { RACCT: retainedAccount(ctx, bukrs, gvtyp), RTCUR: t001(ctx.db, bukrs).WAERS, RASSC: '' }) }, gvtyp ? h : t, h);
+  const now = +byVariant(ctx.date, l.periv).gjahr; for (let y = +year + 1; y <= now; y++) if (carried(ctx.db, l.rldnr, bukrs, String(y))) opening(ctx.db, { ...r, RYEAR: String(y), ACTIV: '', AWTYP: '', RFAREA: '', ...(gvtyp && { RACCT: retainedAccount(ctx, bukrs, gvtyp), RTCUR: t001(ctx.db, bukrs).WAERS, RASSC: '' }) }, gvtyp ? h : t, h);
 }
 const carried = (db, rldnr, bukrs, year) => once(db, 'cf' + rldnr + bukrs + year, () => !!db.prep(`SELECT 1 x FROM "FAGLFLEXT" WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='0' AND "HSLVT"<>0 LIMIT 1`).get(year, rldnr, bukrs));
 // The opening balance sits in one row, debit or credit, by its sign.
 function opening(db, r, t, h) {
-  const w = ['RYEAR', 'RLDNR', 'RRCTY', 'RVERS', 'RBUKRS', 'RACCT', 'RTCUR', 'PRCTR', 'SEGMENT', 'RASSC', 'ACTIV', 'AWTYP'], old = db.prep(`SELECT "DRCRK" d,"TSLVT" t,"HSLVT" h FROM "FAGLFLEXT" WHERE ${w.map(f => q(f) + '=?').join(' AND ')}`).all(...w.map(f => r[f])), T = r2(t + sum(old, o => o.t)), H = r2(h + sum(old, o => o.h)), side = H < 0 || (!H && T < 0) ? 'H' : 'S';
+  const w = ['RYEAR', 'RLDNR', 'RRCTY', 'RVERS', 'RBUKRS', 'RACCT', 'RTCUR', 'PRCTR', 'SEGMENT', 'RASSC', 'RBUSA', 'RFAREA', 'ACTIV', 'AWTYP'], old = db.prep(`SELECT "DRCRK" d,"TSLVT" t,"HSLVT" h FROM "FAGLFLEXT" WHERE ${w.map(f => q(f) + '=?').join(' AND ')}`).all(...w.map(f => r[f] ?? '')), T = r2(t + sum(old, o => o.t)), H = r2(h + sum(old, o => o.h)), side = H < 0 || (!H && T < 0) ? 'H' : 'S';
   for (const o of old) if (o.t || o.h) add(db, { ...r, DRCRK: o.d }, 'VT', -o.t, -o.h); if (T || H) add(db, { ...r, DRCRK: side }, 'VT', T, H);
 }
 
@@ -126,11 +126,11 @@ function write(ctx, doc, sign = 1) {
   if (sign < 0) { for (const n of doc.numbers) db.prep(`DELETE FROM "FAGLFLEXA" WHERE "RCLNT"=? AND "RYEAR"=? AND "DOCNR"=? AND "RLDNR"=? AND "RBUKRS"=?`).run(db.mandt, n.gjahr, n.docnr, n.rldnr, d.bukrs); for (const t of ['FAGL_SPLINFO', 'FAGL_SPLINFO_VAL']) db.prep(`DELETE FROM "${t}" WHERE "MANDT"=? AND "BELNR"=? AND "GJAHR"=? AND "BUKRS"=?`).run(db.mandt, d.belnr, d.gjahr, d.bukrs); }
   else doc.numbers = d.infoOnly ? [] : doc.numbers || ledgers(db, d.bukrs).filter(l => !d.only || d.only.includes(l.rldnr)).map(l => { const { gjahr, monat } = yearOf(l, d), same = l.leading || l.periv === t001(db, d.bukrs).PERIV || d.only; return { l, rldnr: l.rldnr, gjahr, monat, docnr: same ? d.belnr : ctx.number('FAGL_DOCNR', '01', { sub: d.bukrs + l.rldnr, year: gjahr }) }; });
   for (const n of doc.numbers) {
-    const partner = n.l.scen.has('FIN_CONS'), centre = n.l.scen.has('FIN_PCA'), seg = n.l.scen.has('FIN_SEGM'), totals = new Map(); let i = n.from || 0;
+    const partner = n.l.scen.has('FIN_CONS'), centre = n.l.scen.has('FIN_PCA'), seg = n.l.scen.has('FIN_SEGM'), busa = n.l.scen.has('FIN_GSBER'), ukv = n.l.scen.has('FIN_UKV'), totals = new Map(); let i = n.from || 0;
     for (const r of out) {
-      const side = r.shkzg, h = r2(r.h), t = r2(r.t), own = r.localOnly, pc = centre ? r.pc : '', sg = seg ? segmentOf(db, d.bukrs, r.pc) : '', rassc = partner ? r.vbund || '' : '', cur = own ? local : d.waers, tsl = own ? h : t;
-      if (sign > 0) item.run(db.mandt, n.gjahr, n.docnr, n.rldnr, d.bukrs, pad(++i, 6), d.activ, cur, d.awtyp, '0', '001', d.logsys || '', r.hkont, pc, d.kokrs, sg, rassc, tsl, h, 0, t, side, '0' + n.monat, d.waers, d.gjahr, d.budat, d.belnr, r.buzei, r.bschl || '', d.bstat || '', r.type, r.mod, ctx.user, stamp);
-      const k = [r.hkont, pc, sg, rassc, cur, side].join('|'), x = totals.get(k); if (x) { x.t += tsl; x.h += h; } else totals.set(k, { t: tsl, h, gv: r.gvtyp, r: { RYEAR: n.gjahr, RTCUR: cur, ACTIV: d.activ, AWTYP: d.awtyp, RLDNR: n.rldnr, RRCTY: '0', RVERS: '001', RACCT: r.hkont, RBUKRS: d.bukrs, PRCTR: pc, SEGMENT: sg, KOKRS: d.kokrs, RASSC: rassc, DRCRK: side } });
+      const side = totalSide({ SHKZG: r.shkzg, XNEGP: r.negative }), ba = busa ? r.gsber || '' : '', fa = ukv ? r.fkber || '' : '', h = r2(r.h), t = r2(r.t), own = r.localOnly, pc = centre ? r.pc : '', sg = seg ? segmentOf(db, d.bukrs, r.pc) : '', rassc = partner ? r.vbund || '' : '', cur = own ? local : d.waers, tsl = own ? h : t;
+      if (sign > 0) item.run(db.mandt, n.gjahr, n.docnr, n.rldnr, d.bukrs, pad(++i, 6), d.activ, cur, d.awtyp, '0', '001', d.logsys || '', r.hkont, pc, fa, ba, d.kokrs, sg, rassc, tsl, h, 0, t, side, '0' + n.monat, d.waers, d.gjahr, d.budat, d.belnr, r.buzei, r.bschl || '', d.bstat || '', r.type, r.mod, ctx.user, stamp);
+      const k = [r.hkont, pc, sg, rassc, cur, side, ba, fa].join('|'), x = totals.get(k); if (x) { x.t += tsl; x.h += h; } else totals.set(k, { t: tsl, h, gv: r.gvtyp, r: { RYEAR: n.gjahr, RTCUR: cur, ACTIV: d.activ, AWTYP: d.awtyp, RLDNR: n.rldnr, RRCTY: '0', RVERS: '001', RACCT: r.hkont, RBUKRS: d.bukrs, PRCTR: pc, SEGMENT: sg, KOKRS: d.kokrs, RASSC: rassc, RBUSA: ba, RFAREA: fa, DRCRK: side } });
     }
     n.to = i; for (const { t, h, gv, r } of totals.values()) if (r2(t) || r2(h)) { const key = add(db, r, n.monat, sign * t, sign * h); if (sign < 0) db.prep(`DELETE FROM "FAGLFLEXT" WHERE ${TKEY.map(f => q(f) + '=?').join(' AND ')} AND ${VT.map(m => `"HSL${m}"=0 AND "TSL${m}"=0`).join(' AND ')}`).run(...key); if (+n.gjahr < +byVariant(ctx.date, n.l.periv).gjahr) forward(ctx, n.l, d.bukrs, n.gjahr, r, gv, sign * t, sign * h); }
   }
@@ -146,7 +146,7 @@ const remember = (db, doc) => { const m = memory(db); let r = m.get('recent'); i
 export function view(ctx, head, lines, { fixed = new Map(), copy, only } = {}) { const doc = { head: { ...head, only }, lines, fixed, copy }; split(ctx, doc); write(ctx, doc); if (!only) remember(ctx.db, doc); return doc; }
 function follow(ctx, id, d, lines, reversed) {
   const { db } = ctx; if (!active(db) || memory(db).get('wait') || db.beforeLedger) return;
-  const own = lines.map((l, i) => ({ buzei: pad(i + 1, 3), koart: l.koart, shkzg: l.shkzg, h: signed(l) * l.dmbtr, t: signed(l) * l.wrbtr, hkont: l.hkont, prctr: l.prctr, follow: l.follow, umskz: l.umskz, mwskz: l.mwskz, ktosl: l.ktosl, bschl: l.bschl, vbund: l.VBUND, rebzg: l.rebzg, rebzj: l.rebzj, rebzz: l.rebzz, gvtyp: l.ska1.GVTYP, localOnly: !!l.skb1.XSALH, open: l.skb1.XOPVW === 'X', tax: !!d.taxes?.some(t => t.hkont === l.hkont && t.mwskz === l.mwskz) }));
+  const own = lines.map((l, i) => ({ buzei: pad(i + 1, 3), koart: l.koart, shkzg: l.shkzg, h: signed(l) * l.dmbtr, t: signed(l) * l.wrbtr, hkont: l.hkont, prctr: l.prctr, follow: l.follow, umskz: l.umskz, mwskz: l.mwskz, ktosl: l.ktosl, bschl: l.bschl, vbund: l.VBUND, rebzg: l.rebzg, rebzj: l.rebzj, rebzz: l.rebzz, gvtyp: l.ska1.GVTYP, gsber: l.GSBER, fkber: l.FKBER_LONG, negative: l.XNEGP, localOnly: !!l.skb1.XSALH, open: l.skb1.XOPVW === 'X', tax: !!d.taxes?.some(t => t.hkont === l.hkont && t.mwskz === l.mwskz) }));
   // A reversal takes the profit centres of the document it reverses
   let copy; if (reversed) { copy = new Map(); for (const l of own) if (!l.prctr) { const p = partsOf(ctx, { bukrs: id.BUKRS, belnr: reversed.BELNR, gjahr: reversed.GJAHR, buzei: l.buzei }); if (p.length && r2(sum(p, x => x.h)) === r2(-l.h)) copy.set(l.buzei, p.map(x => ({ pc: x.pc, h: -x.h, t: -x.t }))); } if (!copy.size) copy = undefined; }
   view(ctx, { bukrs: id.BUKRS, belnr: id.BELNR, gjahr: id.GJAHR, monat: d.monat, budat: d.budat, blart: d.blart, waers: d.waers, activ: d.glvor || 'RFBU', awtyp: d.awtyp || 'BKPF', awref: d.awkey.slice(0, 10), aworg: d.awkey.slice(10, 20), kokrs: d.kokrs }, own, { copy });
@@ -185,10 +185,10 @@ hooks.before.push(assign); hooks.after.push(follow); hooks.cleared.push(cleared)
 export function carryForward(ctx, { bukrs, gjahr, rldnr }) {
   const { db } = ctx; if (!active(db)) ctx.error('FAGL_LEDGER_CUST', '080', 'The new general ledger is not active'); const list = ledgers(db, bukrs).filter(l => !rldnr || l.rldnr === rldnr); if (!list.length) ctx.error('FAGL_LEDGER_CUST', '069', `Ledger ${rldnr || ''} is not assigned to company code ${bukrs}`); const year = String(gjahr), T = t001(db, bukrs), out = {};
   for (const l of list) {
-    const rows = db.query(`SELECT "RACCT" a,"RTCUR" w,"PRCTR" p,"SEGMENT" s,"RASSC" r,ROUND(SUM(${VT.map(m => `"TSL${m}"`).join('+')}),2) t,ROUND(SUM(${VT.map(m => `"HSL${m}"`).join('+')}),2) h FROM "FAGLFLEXT" WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='0' GROUP BY 1,2,3,4,5 ORDER BY 1,2,3,4,5`, String(year - 1), l.rldnr, bukrs), bal = new Map();
+    const rows = db.query(`SELECT "RACCT" a,"RTCUR" w,"PRCTR" p,"SEGMENT" s,"RASSC" r,"RBUSA" u,ROUND(SUM(${VT.map(m => `"TSL${m}"`).join('+')}),2) t,ROUND(SUM(${VT.map(m => `"HSL${m}"`).join('+')}),2) h FROM "FAGLFLEXT" WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='0' GROUP BY 1,2,3,4,5,6 ORDER BY 1,2,3,4,5,6`, String(year - 1), l.rldnr, bukrs), bal = new Map();
     db.query(`UPDATE "FAGLFLEXT" SET "TSLVT"=0,"HSLVT"=0 WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='0' AND ("TSLVT"<>0 OR "HSLVT"<>0)`, year, l.rldnr, bukrs);
-    for (const x of rows) { const gv = once(db, 'gv' + T.KTOPL + x.a, () => db.one('SKA1', { KTOPL: T.KTOPL, SAKNR: x.a })?.GVTYP || ''), k = gv ? [retainedAccount(ctx, bukrs, gv), T.WAERS, x.p, x.s, ''] : [x.a, x.w, x.p, x.s, x.r], b = bal.get(k.join('|')) || bal.set(k.join('|'), { k, t: 0, h: 0 }).get(k.join('|')); b.t += gv ? x.h : x.t; b.h += x.h; }
-    for (const { k: [a, w, p, s, r], t, h } of bal.values()) if (r2(t) || r2(h)) add(db, { RYEAR: year, RTCUR: w, ACTIV: '', AWTYP: '', RLDNR: l.rldnr, RRCTY: '0', RVERS: '001', RACCT: a, RBUKRS: bukrs, PRCTR: p, SEGMENT: s, KOKRS: area(db, bukrs), RASSC: r, DRCRK: r2(h) < 0 || !r2(h) && r2(t) < 0 ? 'H' : 'S' }, 'VT', r2(t), r2(h));
+    for (const x of rows) { const gv = once(db, 'gv' + T.KTOPL + x.a, () => db.one('SKA1', { KTOPL: T.KTOPL, SAKNR: x.a })?.GVTYP || ''), k = gv ? [retainedAccount(ctx, bukrs, gv), T.WAERS, x.p, x.s, '', x.u] : [x.a, x.w, x.p, x.s, x.r, x.u], b = bal.get(k.join('|')) || bal.set(k.join('|'), { k, t: 0, h: 0 }).get(k.join('|')); b.t += gv ? x.h : x.t; b.h += x.h; }
+    for (const { k: [a, w, p, s, r, u], t, h } of bal.values()) if (r2(t) || r2(h)) add(db, { RYEAR: year, RTCUR: w, ACTIV: '', AWTYP: '', RLDNR: l.rldnr, RRCTY: '0', RVERS: '001', RACCT: a, RBUKRS: bukrs, PRCTR: p, SEGMENT: s, KOKRS: area(db, bukrs), RASSC: r, RBUSA: u, DRCRK: r2(h) < 0 || !r2(h) && r2(t) < 0 ? 'H' : 'S' }, 'VT', r2(t), r2(h));
     memory(db).delete('cf' + l.rldnr + bukrs + year); out[l.rldnr] = bal.size;
   }
   return { from: String(year - 1), to: year, accounts: out };

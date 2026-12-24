@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { tables } from '../core/dictionary.js';
 import { addDays, pad } from '../core/util.js';
+import { build } from './abap/catalogue.js';
 import { TCODES } from '../setup/tcodes.js';
 
 let data; export const sapObjects = () => data ??= JSON.parse(readFileSync(new URL('./sap-objects.json', import.meta.url)));
@@ -26,6 +27,8 @@ export function repository(sys, c) {
       for (const i of [`L${n}TOP`, `L${n}UXX`, ...mine.map(x => `L${n}U${x[1]}`)]) { prog(i, 'I', ''); inc('SAPL' + n, i); }
       for (const [name, no, t, mode = ''] of mine) { f(name, 'SAPL' + n, no, mode); if (t) ft('E', name, t); e(name, n, 'X'); }
     }
+    // The where-used entries of a deleted function module went with it, and one that runs in another system never had any. Only the text of the programs in abap/edges.js still names them.
+    for (const { edge: x } of build(sys.seed).objects) for (const n of [x?.kind === 'F' && x.missing, x?.remote]) if (n) db.delete('CROSS', { TYPE: 'F', NAME: n });
     // Modules that SAP generates from a lock object, for the locks the company's programs set
     db.query("SELECT DISTINCT NAME n FROM CROSS WHERE TYPE='F' AND (NAME LIKE 'ENQUEUE_%' OR NAME LIKE 'DEQUEUE_%') AND NAME NOT IN (SELECT FUNCNAME FROM TFDIR) ORDER BY 1").forEach((x, i) => { const g = `/1BCDWBEN/SEN${pad(i >> 1, 4)}`; f(x.n, g.replace('BEN/', 'BEN/SAPL'), pad(1 + i % 2, 2), ''); ft('E', x.n, `${x.n[0] === 'E' ? 'Request lock for object' : 'Release lock on object'} ${x.n.slice(8)}`); e(x.n, g, 'X'); }); }
   // Transactions, the program of those we knew only by name, and the object checked at the start

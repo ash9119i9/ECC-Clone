@@ -14,8 +14,10 @@ export function flow(ctx, { v, pv, n, pn, to, from, q = 0, meins = '', vrkme, va
   ctx.db.insert('VBFA', { VBELV: v, POSNV: pv, VBELN: n, POSNN: pn, VBTYP_N: to, VBTYP_V: from, RFMNG: r3(q), MEINS: meins, VRKME: vrkme || meins, RFWRT: r2(value), WAERS: waers, PLMIN: sign, ERDAT: ctx.date, ERZET: ctx.time, MATNR: matnr, STUFE: stufe, BWART: bwart, MJAHR: mjahr, FKTYP: fktyp, FPLNR: fplnr, FPLTR: fpltr });
 }
 export const following = (db, v, pv, ...to) => db.select('VBFA', { VBELV: v, ...(pv && { POSNV: pv }), VBTYP_N: to });
+// The language of a printout: the condition record of the message for this customer decides (B001, NACH), and without one the language of the partner.
+const languageOf = (db, kappl, kschl, parnr) => { const b = db.select('B001', { KAPPL: kappl, KSCHL: kschl, KNDNR: parnr }, { fields: ['KNUMH'], limit: 1 })[0]; return b && db.one('NACH', { KNUMH: b.KNUMH })?.SPRAS || get(db, 'KNA1', { KUNNR: parnr }, 'SPRAS')?.SPRAS || 'E'; };
 export function message(ctx, kappl, objky, kschl, parnr, parvw, sent = true) {
-  ctx.db.insert('NAST', { KAPPL: kappl, OBJKY: objky, KSCHL: kschl, SPRAS: 'E', PARNR: parnr, PARVW: parvw, ERDAT: ctx.date, ERUHR: ctx.time, NACHA: '1', ANZAL: 1, VSZTP: '4', USNAM: ctx.user, LDEST: 'LP01', DIMME: 'X', NAUTO: 'X', OBJTYPE: { V1: 'BUS2032', V2: 'LIKP', V3: 'VBRK' }[kappl], VSTAT: sent ? '1' : '0', ...(sent && { DATVR: ctx.date, UHRVR: ctx.time }) });
+  ctx.db.insert('NAST', { KAPPL: kappl, OBJKY: objky, KSCHL: kschl, SPRAS: languageOf(ctx.db, kappl, kschl, parnr), PARNR: parnr, PARVW: parvw, ERDAT: ctx.date, ERUHR: ctx.time, NACHA: '1', ANZAL: 1, VSZTP: '4', USNAM: ctx.user, LDEST: 'LP01', DIMME: 'X', NAUTO: 'X', OBJTYPE: { V1: 'BUS2032', V2: 'LIKP', V3: 'VBRK' }[kappl], VSTAT: sent ? '1' : '0', ...(sent && { DATVR: ctx.date, UHRVR: ctx.time }) });
 }
 export const changed = (ctx, cls, id, table, where, set) => ctx.updateLogged(cls, id, table, where, set);
 

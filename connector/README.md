@@ -29,6 +29,8 @@ await ecc.readTexts([{ object: 'EKKO', name: '4500000001', id: 'F01', language: 
 | `RPY_FUNCTIONMODULE_READ`, `RPY_FUNCTIONMODULE_READ_NEW` | Standard | Interface and source by the name of the module. Lines have 72 characters in `SOURCE`, any length in `NEW_SOURCE` (only the new one). The interface is read from the comment block at the top of the source. Field names of the parameter tables are from memory |
 | `RFC_READ_TEXT` | Standard | The long texts of `STXH`. Send the keys in `TEXT_LINES`, get the lines back. A missing text gives a row in `MESSAGES`, not an exception |
 | `SWNC_COLLECTOR_GET_DIRECTORY`, `SWNC_COLLECTOR_GET_AGGREGATES` | Standard (the data of ST03N) | Months only, component TOTAL only, last 3 months by default. Response times are not simulated, so those fields are absent |
+| `ENQUEUE_READ` | Standard (the data of SM12) | The locks of the moment of the build. Send `GUNAME` as a blank to see the locks of all users. `SEQG3` is a structure, `RFC_READ_TABLE` refuses it |
+| `RS_VARIANT_CONTENTS` | SAP's module, but **not remote-enabled** in ECC | The saved selection of a report (`VARI-CLUSTD`). A customer has to add a small RFC module of their own that calls it. `VTYPE` and `VNAME` name dates that are worked out at the start and are not in SAP's `RSPARAMS` |
 | `BAPI_PO_GETDETAIL`, `BAPI_COMPANYCODE_GETLIST` | Standard BAPIs | Main fields only. Texts, services and history totals are absent |
 | `RFC_PING`, `RFC_SYSTEM_INFO`, `RFC_GET_FUNCTION_INTERFACE` | Standard | The interface lists only what is built here |
 | `file('CALL_MONITOR')` | **Not RFC.** A file we ask the customer's basis team for | See below |
@@ -43,9 +45,11 @@ Every function that changes data is refused, and so is `RFC_ABAP_INSTALL_AND_RUN
 
 **Long texts.** `STXL-CLUSTD` holds them packed, so a table read shows nothing. `RFC_READ_TEXT` unpacks them. Inside, SAP uses its own packing (LZH), and we use deflate.
 
-**Can't be read this way:** `EDID4-SDATA` (the content of messages), saved report variants (`VARI-CLUSTD`), the messages of the application log (`BALDAT-CLUSTD`, only `BALHDR` with its counters), attached notes (`SOC3-CLUSTD`), scanned documents and drawings (only their links and document numbers are in the database) and other fields over 512 characters. `unreadable()` and every manifest list them.
+**Can't be read this way:** `EDID4-SDATA` (the content of messages), saved report variants (`VARI-CLUSTD`, use `RS_VARIANT_CONTENTS`), the messages of the application log (`BALDAT-CLUSTD`, only `BALHDR` with its counters), attached notes (`SOC3-CLUSTD`), scanned documents and drawings (only their links and document numbers are in the database) and other fields over 512 characters. `unreadable()` and every manifest list them.
 
 **The company's own tables** (Z and Y) are read like SAP's. Their names and fields are in `DD02L` and `DD03L`, and the ZZ fields the company added to standard tables come with those tables. On a real system the role needs S_TABU_NAM for each of them. The masking knows personal data by SAP's field names, so name the company's own fields with `extra`, for example `{ ZMM_VENDOR_EXT: { CONTACT: 'name', MOBILE: 'phone', EMAIL: 'mail' } }`. About 11,000 more tables of SAP are listed in `DD02L` by name only. Reading them gives `NOT_AUTHORIZED`, and `DDIF_FIELDINFO_GET` gives `NOT_FOUND`, although a real system would show their fields.
+
+**Slow reads:** here every read is fast. A real system stops a call after some minutes (rdisp/max_wprun_time) with the dump TIME_OUT, and the caller gets SYSTEM_FAILURE "Time limit exceeded". `slowReads: 300000` in `createRfc`, or `node cli.js serve ravi 4700 --slow 300000`, does the same for every `RFC_READ_TABLE` that has to go through more rows than that. That is a read without a condition on the first field of the key or of an index in `DD17S`, or with `OR`. A read with `ROWCOUNT` and no condition only counts the rows it skips and returns. It is off by default and a rough rule: it stops at once instead of after minutes, and real databases sometimes find a better way.
 
 ## Usage data
 

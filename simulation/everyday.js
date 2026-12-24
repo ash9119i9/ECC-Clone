@@ -33,7 +33,8 @@ export function everyday(h) {
     [0.3, e => goods(e, '551', 0.03, { grund: '0001' })], [0.45, e => goods(e, '311', 0.4)],
     [0.01, e => { const g = big(e); if (g) order(e, g); }],
   ];
-  function stockOf(werks) { return db.select('MARD', { WERKS: werks, LABST: { op: '>', v: 4 } }, { order: 'MATNR, LGORT', fields: ['MATNR', 'LGORT', 'LABST'] }); }
+  // Without the materials with split valuation: every movement of those names a valuation type
+  function stockOf(werks) { const split = new Set(db.query(`SELECT "MATNR" m FROM "MBEW" WHERE "MANDT"=? AND "BWKEY"=? AND "BWTTY"<>'' AND "BWTAR"=''`, db.mandt, werks).map(x => x.m)); return db.select('MARD', { WERKS: werks, LABST: { op: '>', v: 4 } }, { order: 'MATNR, LGORT', fields: ['MATNR', 'LGORT', 'LABST'] }).filter(x => !split.has(x.MATNR)); }
   function goods(e, bwart, share, more = {}) {
     const werks = r.pick(c.plants).werks, list = stockOf(werks); if (!list.length) return; const x = r.pick(list), { MEINS: meins, MATKL } = db.one('MARA', { MATNR: x.MATNR }), move = (f, lgort, umlgo, menge) => run(f, 'MIGO', mostly(U.warehouse[werks]), { bwart, budat: posted(f), bldat: f.date, items: [{ matnr: x.MATNR, werks, lgort, menge, umlgo, ...(bwart === '551' && { kostl: stock.centre(r, MATKL, werks) }), ...more }] });
     if (bwart === '551') return move(e, x.LGORT, undefined, part(x.LABST, share, meins));

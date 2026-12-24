@@ -1,9 +1,11 @@
 // Logistics invoice verification: MIRO, MR8M, MRBR, consignment settlement MRKO and the GR/IR account maintenance MR11.
 import { r2, r3, sum, pad, fiscal, addDays, daysBetween } from '../core/util.js';
-import { post, changeDocument } from './fi-post.js';
+import { post, changeDocument, shownRate, storedRate } from './fi-post.js';
 import { taxLines, terms as paymentTerms } from './fi.js';
 import { account, assigned, assignment, checkPeriod, costKey, history, infoRecord, line, orderOwner, orderValue, owed, owned, ownerKey, position, priceQty, purchaseOrder, rateOn, sameRef, take, toBase, valuate } from './mm-inventory.js';
 
+// RBKP-KURSF is the rate for one unit of money, as in BKPF. Read back, it becomes the rate post() works with. They differ only for currencies without two decimals (TCURX).
+const rateOf = (ctx, rb) => storedRate(ctx.db, { ...rb, HWAER: company(ctx, rb.BUKRS).WAERS }) || 1;
 const REASONS = ['SPGRP', 'SPGRM', 'SPGRT']; // price, quantity, date
 const awkey = r => r.BELNR + r.GJAHR;
 const company = (ctx, bukrs) => ctx.db.one('T001', { BUKRS: bukrs }) || ctx.error('F5', '165', `Company code ${bukrs} does not exist`);
@@ -86,7 +88,7 @@ function finish(ctx, doc, { lifnr, net, gross: given, zterm, zlspr, reasons = []
   const terms = paymentTerms(ctx, zterm || db.one('LFB1', { LIFNR: lifnr, BUKRS: bukrs })?.ZTERM || '', { bldat, budat }), manual = zlspr || terms.zlspr || '';
   const due = addDays(terms.zfbdt, terms.zbd3t || terms.zbd2t || terms.zbd1t || 0), codes = [...net.keys()], dmbtr = r2(sum(lines, l => l.shkzg === other ? l.dmbtr : -l.dmbtr));
   lines.unshift({ bschl: s > 0 ? '31' : '21', shkzg: s > 0 ? 'H' : 'S', koart: 'K', lifnr, wrbtr: gross, dmbtr, mwskz: codes.length > 1 ? '**' : codes[0], ...terms, zlspr: reasons.length ? 'R' : manual, sgtxt: text });
-  db.insert('RBKP', { ...id, BLART: 'RE', BLDAT: bldat, BUDAT: budat, USNAM: ctx.user, TCODE: ctx.tcode, CPUDT: ctx.date, CPUTM: ctx.time, VGART: 'RD', XBLNR: xblnr, BUKRS: bukrs, LIFNR: lifnr, WAERS: waers, KURSF: waers === t001.WAERS ? 1 : kursf, RMWWR: gross, WMWST1: tax, MWSKZ1: codes[0], MWSKZ2: codes[1], ZTERM: terms.zterm, ZBD1T: terms.zbd1t, ZBD1P: terms.zbd1p, ZBD2T: terms.zbd2t, ZBD2P: terms.zbd2p, ZBD3T: terms.zbd3t,
+  db.insert('RBKP', { ...id, BLART: 'RE', BLDAT: bldat, BUDAT: budat, USNAM: ctx.user, TCODE: ctx.tcode, CPUDT: ctx.date, CPUTM: ctx.time, VGART: 'RD', XBLNR: xblnr, BUKRS: bukrs, LIFNR: lifnr, WAERS: waers, KURSF: waers === t001.WAERS ? 1 : shownRate(db, waers, t001.WAERS, kursf), RMWWR: gross, WMWST1: tax, MWSKZ1: codes[0], MWSKZ2: codes[1], ZTERM: terms.zterm, ZBD1T: terms.zbd1t, ZBD1P: terms.zbd1p, ZBD2T: terms.zbd2t, ZBD2P: terms.zbd2p, ZBD3T: terms.zbd3t,
     XRECH: s > 0 ? 'X' : '', BEZNK: beznk, BKTXT: bktxt, XRBTX: codes.length > 1 ? 'X' : '', RBSTAT: '5', ZLSPR: manual, ZFBDT: terms.zfbdt });
   for (const kind of [reasons.length && 'A', manual && 'M']) if (kind) db.insert('RBKP_BLOCKED', { MRM_ZLSPR: kind, BUKRS: bukrs, GJAHR: id.GJAHR, LIFNR: lifnr, BELNR: id.BELNR, USNAM: ctx.user, BUDAT: budat, EKGRP: ekgrp, FAELL: due });
   const fi = post(ctx, { bukrs, blart: 'RE', bldat, budat, waers, kursf, xblnr, bktxt, awtyp: 'RMRP', awkey: awkey(id), glvor: 'RMRP', lines: lines.map(l => l.ktosl === 'BSX' ? { ...l, BUSTW: 'RE01', ERFMG: l.menge, ERFME: l.menge ? l.meins : '' } : l), taxes });
@@ -94,18 +96,19 @@ function finish(ctx, doc, { lifnr, net, gross: given, zterm, zlspr, reasons = []
   return { belnr: id.BELNR, gjahr: id.GJAHR, blocked: reasons, accounting: fi.belnr };
 }
 
+const typed = po => po.BWTAR ? { BWTAR: po.BWTAR } : {}; // the valuation type of an item, on all its lines
 // What an invoice adds to (or takes off) the value of an item after its receipt: to the assigned cost, or to stock as far as stock is left, the rest to price differences.
 function revalue(ctx, doc, po, diff, diffW, q, x) {
   const { t001, period } = doc; if (!diff && !diffW) return 0;
   const { ass, owner } = sides(ctx, po); if (ass) { doc.lines.push({ ...assigned(ass, diff, diffW), ...x }); return 0; }
-  const val = valuate(ctx, { matnr: po.MATNR, bwkey: po.WERKS, dv: diff, cover: toBase(po, q), period, owner }), bk = { bwkey: po.WERKS, bklas: val.m.BKLAS }, prd = r2(diff - val.bsx), sw = diff ? r2(diffW * val.bsx / diff) : 0;
+  const val = valuate(ctx, { matnr: po.MATNR, bwkey: po.WERKS, dv: diff, cover: toBase(po, q), period, owner, charg: po.BWTAR }), bk = { bwkey: po.WERKS, bklas: val.m.BKLAS }, prd = r2(diff - val.bsx), sw = diff ? r2(diffW * val.bsx / diff) : 0;
   if (val.bsx) doc.lines.push({ ...line('BSX', account(ctx, t001.KTOPL, 'BSX', bk), val.bsx, sw), ...x, prctr: val.prctr, BUSTW: 'RE01', VPRSV: val.m.VPRSV, ...owned(owner) }); if (prd) doc.lines.push({ ...line('PRD', account(ctx, t001.KTOPL, 'PRD', { ...bk, shkzg: prd > 0 ? 'S' : 'H' }), prd, r2(diffW - sw)), ...x, prctr: val.prctr, ...owned(owner) }); return val.bsx;
 }
 // One planned delivery cost: clears what the receipts put on the clearing account (EKBZ). The rest is a difference in the value of the goods.
 function costItem(ctx, doc, ko, po, it, i, w, mwskz) {
   const { db } = ctx, { s, kursf, id, bukrs, t001 } = doc, key = { EBELN: po.EBELN, EBELP: po.EBELP }, k = db.select('KONV', { KNUMV: ko.KNUMV, KPOSN: pad(po.EBELP, 6), KSCHL: it.kschl })[0]; if (!k) ctx.error('M8', '014', `Purchase order ${po.EBELN} item ${po.EBELP} has no delivery costs ${it.kschl}`);
   const cost = { STUNR: k.STUNR, ZAEHK: k.ZAEHK }, p = { q: 0, v: 0, irq: 0 }; for (const z of db.select('EKBZ', { ...key, ...cost })) { const d = (z.VGABE === '1') === (z.SHKZG === 'S') ? 1 : -1; p.q += d * z.MENGE; p.v += d * z.AREWR; if (z.VGABE === '2') p.irq -= d * z.MENGE; }
-  const openQ = r3(s * p.q), openV = r2(s * p.v), q = r3(it.menge ?? Math.max(openQ, 0)), t = take(openQ, openV, 0, q), iv = r2(w * kursf), cw = kursf === 1 ? t.v : r2(t.v / kursf), x = { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, mwskz };
+  const openQ = r3(s * p.q), openV = r2(s * p.v), q = r3(it.menge ?? Math.max(openQ, 0)), t = take(openQ, openV, 0, q), iv = r2(w * kursf), cw = kursf === 1 ? t.v : r2(t.v / kursf), x = { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, mwskz, ...typed(po) };
   const diff = r2(s * (iv - t.v)), kvsl = costKey(ctx, ko, po, cost), shkzg = s > 0 ? 'S' : 'H', buzei = pad(i + 1, 6); if (t.v) doc.lines.push({ ...line(kvsl, account(ctx, t001.KTOPL, kvsl, { bwkey: po.WERKS, shkzg }), s * t.v, s * cw), ...x, menge: q, meins: po.MEINS });
   const toStock = revalue(ctx, doc, po, diff, r2(s * (w - cw)), q || p.irq || po.MENGE, x);
   db.insert('RSEG', { ...id, BUZEI: buzei, ...key, MATNR: po.MATNR, BWKEY: po.WERKS, BUKRS: bukrs, WERKS: po.WERKS, WRBTR: w, SHKZG: shkzg, MWSKZ: mwskz, MENGE: q, BSTME: po.MEINS, BPMNG: priceQty(po, q), BPRME: po.BPRME, MEINS: po.LMEIN || po.MEINS, PSTYP: po.PSTYP, KNTTP: po.KNTTP, XEKBZ: 'X', KSCHL: k.KSCHL, ...cost, BUSTW: 'RE01', XLIFO: '', MATBF: po.MATNR, STOCK_POSTING: toStock, SGTXT: it.text, HSN_SAC: india(t001) ? po.J_1BNBM : '' });
@@ -114,7 +117,7 @@ function costItem(ctx, doc, ko, po, it, i, w, mwskz) {
 function unplanned(ctx, doc, items, total) {
   const base = sum(items, it => it.wrbtr); let left = total;
   items.forEach((it, i) => {
-    const w = i === items.length - 1 ? left : r2(total * it.wrbtr / base), { po } = purchaseOrder(ctx, it.ebeln, it.ebelp); left = r2(left - w); const s = doc.s; revalue(ctx, doc, po, r2(s * w * doc.kursf), s * w, it.menge || po.MENGE, { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, mwskz: it.mwskz || po.MWSKZ });
+    const w = i === items.length - 1 ? left : r2(total * it.wrbtr / base), { po } = purchaseOrder(ctx, it.ebeln, it.ebelp); left = r2(left - w); const s = doc.s; revalue(ctx, doc, po, r2(s * w * doc.kursf), s * w, it.menge || po.MENGE, { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, mwskz: it.mwskz || po.MWSKZ, ...typed(po) });
     ctx.db.update('RSEG', { ...doc.id, BUZEI: pad(i + 1, 6) }, { BNKAN: w });
   });
 }
@@ -140,13 +143,13 @@ function invoiceItem(ctx, doc, ko, po, it, i, w, mwskz) {
   let clearW = 0, clearV = 0;
   if (viaGrir && !later) { const rest = r3(q - t.q), rw = service && t.q ? 0 : !t.q ? w : r2(w * rest / q); clearW = r2(t.w + rw); clearV = r2(t.v + (rest === q ? iv : rw * kursf)); }
   const priceV = r2((w - clearW) * kursf), fx = kursf === 1 ? 0 : r2(iv - clearV - priceV), kdm = fx && !ass ? account(ctx, t001.KTOPL, 'KDM', { bwkey: po.WERKS, optional: true, shkzg: s * fx > 0 ? 'S' : 'H' }) : null;
-  const diff = r2(s * (iv - clearV - (kdm ? fx : 0))), diffW = r2(s * (w - clearW)), x = { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, mwskz }, unit = { menge: q, meins: po.MEINS };
+  const diff = r2(s * (iv - clearV - (kdm ? fx : 0))), diffW = r2(s * (w - clearW)), x = { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, mwskz, ...typed(po) }, unit = { menge: q, meins: po.MEINS };
   if (clearV || clearW) doc.lines.push({ ...line('WRX', account(ctx, t001.KTOPL, 'WRX', { bwkey: po.WERKS, shkzg: s > 0 ? 'S' : 'H' }), s * clearV, s * clearW), ...x, ...unit });
   if (kdm) doc.lines.push({ ...line('KDM', kdm, s * fx, 0), ...x });
   let toStock = 0, val = null;
   if (ass) { if (diff || diffW) doc.lines.push({ ...assigned(ass, diff, diffW), ...x, ...(viaGrir ? {} : unit) }); }
   else {
-    val = valuate(ctx, { matnr: po.MATNR, bwkey: po.WERKS, dv: diff, cover: toBase(po, q || pos.irq), period, owner }); toStock = val.bsx;
+    val = valuate(ctx, { matnr: po.MATNR, bwkey: po.WERKS, dv: diff, cover: toBase(po, q || pos.irq), period, owner, charg: po.BWTAR }); toStock = val.bsx;
     x.prctr = val.prctr; Object.assign(x, owned(owner)); const prd = r2(diff - toStock), bk = { bwkey: po.WERKS, bklas: val.m.BKLAS }, sw = diff ? r2(diffW * toStock / diff) : 0;
     if (toStock) doc.lines.push({ ...line('BSX', account(ctx, t001.KTOPL, 'BSX', bk), toStock, sw), ...x, VPRSV: val.m.VPRSV });
     if (prd) doc.lines.push({ ...line('PRD', account(ctx, t001.KTOPL, 'PRD', { ...bk, shkzg: prd > 0 ? 'S' : 'H' }), prd, r2(diffW - sw)), ...x });
@@ -157,7 +160,7 @@ function invoiceItem(ctx, doc, ko, po, it, i, w, mwskz) {
   const total = r3(position(rows).irq + s * q), final = po.PSTYP !== '1' && ko.BSTYP !== 'L' && !later && (po.RETPO ? -total : total) >= po.MENGE ? 'X' : ''; if (!later && final !== po.EREKZ && po.PSTYP !== '1') db.update('EKPO', { EBELN: po.EBELN, EBELP: po.EBELP }, { EREKZ: final });
   const buzei = pad(i + 1, 6), refKey = ref ? { LFBNR: ref.LFBNR, LFGJA: ref.LFGJA, LFPOS: ref.LFPOS } : {}, shkzg = s > 0 ? 'S' : 'H';
   db.insert('RSEG', { ...id, BUZEI: buzei, EBELN: po.EBELN, EBELP: po.EBELP, ZEKKN: kn?.ZEKKN || 0, MATNR: po.MATNR, BWKEY: po.WERKS, BUKRS: bukrs, WERKS: po.WERKS, WRBTR: w, SHKZG: shkzg, MWSKZ: mwskz, MENGE: q, BSTME: po.MEINS, BPMNG: priceQty(po, q), BPRME: po.BPRME, MEINS: po.LMEIN || po.MEINS, PSTYP: po.PSTYP, KNTTP: po.KNTTP,
-    BKLAS: val?.m.BKLAS, LBKUM: val?.m.LBKUM || 0, SALK3: val?.m.SALK3 || 0, VMSAL: val?.m.VMSAL || 0, VRKUM: val?.m.VMKUM || 0, EREKZ: final, EXKBE: 'X', TBTKZ: later ? 'X' : '', ...Object.fromEntries(why.map(r => [r, 'X'])), BUSTW: ass ? 'RE02' : 'RE01', XBLNR: ref?.XBLNR, ...refKey, MATBF: po.MATNR, STOCK_POSTING: toStock, SGTXT: it.text, HSN_SAC: india(t001) ? po.J_1BNBM : '' });
+    BWTAR: po.BWTAR, BKLAS: val?.m.BKLAS, LBKUM: val?.m.LBKUM || 0, SALK3: val?.m.SALK3 || 0, VMSAL: val?.m.VMSAL || 0, VRKUM: val?.m.VMKUM || 0, EREKZ: final, EXKBE: 'X', TBTKZ: later ? 'X' : '', ...Object.fromEntries(why.map(r => [r, 'X'])), BUSTW: ass ? 'RE02' : 'RE01', XBLNR: ref?.XBLNR, ...refKey, MATBF: po.MATNR, STOCK_POSTING: toStock, SGTXT: it.text, HSN_SAC: india(t001) ? po.J_1BNBM : '' });
   if (kn) db.insert('RBCO', { ...id, BUZEI: buzei, COBL_NR: '0001', WRBTR: w, KOKRS: kn.KOKRS, KOSTL: kn.KOSTL, AUFNR: kn.AUFNR, ANLN1: kn.ANLN1, ANLN2: kn.ANLN2, PRCTR: kn.PRCTR, VBELN: kn.VBELN, VBELP: kn.VBELP, PS_PSP_PNR: kn.PS_PSP_PNR, NPLNR: kn.NPLNR, AUFPL: kn.AUFPL, APLZL: kn.APLZL, SAKNR: kn.SAKTO, MENGE: q, MEINS: po.MEINS, BPMNG: priceQty(po, q), MWSKZ: mwskz, ZEKKN: kn.ZEKKN, BUKRS: bukrs, SHKZG: shkzg, WERKS: po.WERKS });
   if (po.PSTYP === '1') limitUsed(ctx, po, shkzg === 'S' ? w : -w);
   db.insert('EKBE', { EBELN: po.EBELN, EBELP: po.EBELP, ZEKKN: kn?.ZEKKN || 0, VGABE: later ? '3' : '2', ...id, BUZEI: buzei.slice(2), BEWTP: later ? 'N' : 'Q', BUDAT: doc.budat, MENGE: q, BPMNG: priceQty(po, q), DMBTR: iv, WRBTR: w, WAERS: doc.waers, AREWR: clearV, AREWW: clearW, HSWAE: t001.WAERS, REEWR: iv, REFWR: w, SHKZG: shkzg,
@@ -186,13 +189,13 @@ function MR8M(ctx, p) {
   if (old.STBLG) ctx.error('F5', '361', `Document ${old.BELNR} has already been reversed with ${old.STBLG}`);
   if (old.BLART === 'KP') ctx.error('M8', '415', `Document ${old.BELNR} is an account maintenance document and cannot be reversed here`);
   checkPeriod(ctx, old.BUKRS, budat);
-  const bk = accountingDoc(ctx, old), fid = { BUKRS: old.BUKRS, BELNR: bk.BELNR, GJAHR: bk.GJAHR }, ktopl = company(ctx, old.BUKRS).KTOPL, kursf = old.KURSF || 1;
+  const bk = accountingDoc(ctx, old), fid = { BUKRS: old.BUKRS, BELNR: bk.BELNR, GJAHR: bk.GJAHR }, ktopl = company(ctx, old.BUKRS).KTOPL, kursf = rateOf(ctx, old);
   const belnr = ctx.number('RE_BELEG', '01', { year: period.gjahr }), id = { BELNR: belnr, GJAHR: period.gjahr }, flip = x => x === 'S' ? 'H' : 'S', lines = [];
   const back = { 70: '75', 75: '70', 31: '21', 21: '31', 40: '50', 50: '40', 81: '91', 91: '81', 83: '93', 93: '83', 85: '95', 95: '85', 86: '96', 96: '86', 89: '99', 99: '89' };
   for (const b of db.select('BSEG', fid, { order: 'BUZEI' })) {
-    const v = b.SHKZG === 'S' ? -b.DMBTR : b.DMBTR, w = b.SHKZG === 'S' ? -b.WRBTR : b.WRBTR, x = { matnr: b.MATNR, werks: b.WERKS, ebeln: b.EBELN, ebelp: b.EBELP, mwskz: b.MWSKZ, menge: b.MENGE, meins: b.MEINS, prctr: b.PRCTR, ...(b.KTOSL === 'KON' && { zuonr: b.ZUONR }), ...(b.VBEL2 && { VBEL2: b.VBEL2, POSN2: b.POSN2 }) };
+    const v = b.SHKZG === 'S' ? -b.DMBTR : b.DMBTR, w = b.SHKZG === 'S' ? -b.WRBTR : b.WRBTR, x = { matnr: b.MATNR, werks: b.WERKS, ebeln: b.EBELN, ebelp: b.EBELP, mwskz: b.MWSKZ, menge: b.MENGE, meins: b.MEINS, prctr: b.PRCTR, ...(b.KTOSL === 'KON' && { zuonr: b.ZUONR }), ...(b.VBEL2 && { VBEL2: b.VBEL2, POSN2: b.POSN2 }), ...(b.BWTAR && { BWTAR: b.BWTAR }) };
     if (b.KTOSL === 'BSX') { // the stock may have gone since; then the rest is a price difference
-      const po = b.EBELN && db.one('EKPO', { EBELN: b.EBELN, EBELP: b.EBELP }), owner = po ? sides(ctx, po).owner : null; Object.assign(x, owned(owner)); const val = valuate(ctx, { matnr: b.MATNR, bwkey: b.BWKEY, dv: v, period, owner }), prd = r2(v - val.bsx), sw = r2(w * val.bsx / v);
+      const po = b.EBELN && db.one('EKPO', { EBELN: b.EBELN, EBELP: b.EBELP }), owner = po ? sides(ctx, po).owner : null; Object.assign(x, owned(owner)); const val = valuate(ctx, { matnr: b.MATNR, bwkey: b.BWKEY, dv: v, period, owner, charg: b.BWTAR }), prd = r2(v - val.bsx), sw = r2(w * val.bsx / v);
       if (val.bsx) lines.push({ ...line('BSX', b.HKONT, val.bsx, sw), ...x, BUSTW: 'RE01', VPRSV: val.m.VPRSV, ERFMG: b.ERFMG, ERFME: b.ERFME });
       if (prd) lines.push({ ...line('PRD', account(ctx, ktopl, 'PRD', { bwkey: b.BWKEY, bklas: val.m.BKLAS }), prd, r2(w - sw)), ...x });
     } else lines.push({ bschl: back[b.BSCHL] || b.BSCHL, shkzg: flip(b.SHKZG), koart: b.KOART, hkont: b.HKONT, lifnr: b.LIFNR, ...(b.KOART === 'A' && { anln1: b.ANLN1, anln2: b.ANLN2, ANBWA: b.ANBWA }), wrbtr: b.WRBTR, dmbtr: b.DMBTR, ktosl: b.KTOSL, ...x, kostl: b.KOSTL, aufnr: b.AUFNR, XAUTO: b.XAUTO,
@@ -233,7 +236,7 @@ function MRBR(ctx, p) {
   return release(ctx, rb, !!p.auto);
 }
 function release(ctx, rb, auto) {
-  const { db } = ctx, id = { BELNR: rb.BELNR, GJAHR: rb.GJAHR }, left = new Set(), kursf = rb.KURSF || 1, oid = rb.BELNR + rb.GJAHR;
+  const { db } = ctx, id = { BELNR: rb.BELNR, GJAHR: rb.GJAHR }, left = new Set(), kursf = rateOf(ctx, rb), oid = rb.BELNR + rb.GJAHR;
   const kinds = db.select('RBKP_BLOCKED', id).map(b => b.MRM_ZLSPR), manual = kinds.includes('M'); if (auto && !kinds.includes('A')) return { belnr: rb.BELNR, gjahr: rb.GJAHR, released: false, blocked: ['ZLSPR'] };
   for (const g of db.select('RSEG', id)) {
     const had = REASONS.filter(r => g[r]); if (!had.length) continue; let still = [];
@@ -293,13 +296,13 @@ function MR11(ctx, p) {
   const belnr = ctx.number('RE_BELEG', '01', { year: gjahr }), id = { BELNR: belnr, GJAHR: gjahr }, lines = [], total = r2(sum(open, o => o.v));
   const kursf = ko.WAERS === t001.WAERS ? 1 : rateOn(ctx, ko.WAERS, t001.WAERS, budat), blart = db.one('T003', { BLART: 'KP' }) ? 'KP' : 'AB';
   open.forEach((o, i) => {
-    const s = o.v > 0 ? 'S' : 'H', q = Math.abs(o.q), v = Math.abs(o.v), w = Math.abs(o.w), x = { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP }, key = o.ref ? { LFBNR: o.ref.LFBNR, LFGJA: o.ref.LFGJA, LFPOS: o.ref.LFPOS } : {};
+    const s = o.v > 0 ? 'S' : 'H', q = Math.abs(o.q), v = Math.abs(o.v), w = Math.abs(o.w), x = { matnr: po.MATNR, werks: po.WERKS, ebeln: po.EBELN, ebelp: po.EBELP, ...typed(po) }, key = o.ref ? { LFBNR: o.ref.LFBNR, LFGJA: o.ref.LFGJA, LFPOS: o.ref.LFPOS } : {};
     lines.push({ ...line('WRX', account(ctx, t001.KTOPL, 'WRX', { bwkey: po.WERKS, shkzg: s }), o.v, o.w), ...x, menge: q, meins: po.MEINS });
-    const m = ass || !po.MATNR ? null : db.one(owner ? owner.sobkz === 'E' ? 'EBEW' : 'QBEW' : 'MBEW', { MATNR: po.MATNR, BWKEY: po.WERKS, BWTAR: '', ...(owner && ownerKey(owner)) }), toStock = revalue(ctx, { t001, period, lines }, po, r2(-o.v), r2(-o.w), q || Math.abs(o.irq) || po.MENGE, x);
+    const m = ass || !po.MATNR ? null : db.one(owner ? owner.sobkz === 'E' ? 'EBEW' : 'QBEW' : 'MBEW', { MATNR: po.MATNR, BWKEY: po.WERKS, BWTAR: owner ? '' : po.BWTAR, ...(owner && ownerKey(owner)) }), toStock = revalue(ctx, { t001, period, lines }, po, r2(-o.v), r2(-o.w), q || Math.abs(o.irq) || po.MENGE, x);
     db.insert('RSEG', { ...id, BUZEI: pad(i + 1, 6), EBELN: po.EBELN, EBELP: po.EBELP, ZEKKN: kn?.ZEKKN || 0, MATNR: po.MATNR, BWKEY: po.WERKS, BUKRS: ko.BUKRS, WERKS: po.WERKS, WRBTR: w, SHKZG: s, MENGE: q, BSTME: po.MEINS, BPMNG: priceQty(po, q), BPRME: po.BPRME, MEINS: po.LMEIN || po.MEINS, PSTYP: po.PSTYP, KNTTP: po.KNTTP, BKLAS: m?.BKLAS, LBKUM: m?.LBKUM || 0, SALK3: m?.SALK3 || 0, EXKBE: 'X', STOCK_POSTING: toStock, ...key, HSN_SAC: india(t001) ? po.J_1BNBM : '' });
     db.insert('EKBE', { EBELN: po.EBELN, EBELP: po.EBELP, ZEKKN: kn?.ZEKKN || 0, VGABE: '2', ...id, BUZEI: pad(i + 1, 4), BEWTP: 'K', BUDAT: budat, MENGE: q, BPMNG: priceQty(po, q), DMBTR: v, WRBTR: w, WAERS: ko.WAERS, AREWR: v, AREWW: w, HSWAE: t001.WAERS, SHKZG: s, ...key, CPUDT: ctx.date, CPUTM: ctx.time, BLDAT: budat, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: po.WERKS, ERNAM: ctx.user, WKURS: kursf });
   });
-  db.insert('RBKP', { ...id, BLART: 'KP', BLDAT: budat, BUDAT: budat, USNAM: ctx.user, TCODE: ctx.tcode, CPUDT: ctx.date, CPUTM: ctx.time, VGART: 'RD', BUKRS: ko.BUKRS, LIFNR: ko.LIFNR, WAERS: ko.WAERS, KURSF: kursf, XRECH: total > 0 ? 'X' : '', RBSTAT: '5' });
+  db.insert('RBKP', { ...id, BLART: 'KP', BLDAT: budat, BUDAT: budat, USNAM: ctx.user, TCODE: ctx.tcode, CPUDT: ctx.date, CPUTM: ctx.time, VGART: 'RD', BUKRS: ko.BUKRS, LIFNR: ko.LIFNR, WAERS: ko.WAERS, KURSF: shownRate(db, ko.WAERS, t001.WAERS, kursf), XRECH: total > 0 ? 'X' : '', RBSTAT: '5' });
   const fi = post(ctx, { bukrs: ko.BUKRS, blart, bldat: budat, budat, waers: ko.WAERS, kursf, awtyp: 'RMRP', awkey: belnr + gjahr, glvor: 'RMRP', bktxt: p.bktxt, lines });
   return { belnr, gjahr, amount: total, accounting: fi.belnr };
 }

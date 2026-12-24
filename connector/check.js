@@ -51,6 +51,7 @@ db.insert('CDPOS', { ...cd, TABNAME: 'LFA1', TABKEY: '8000000100001', FNAME: 'ST
 db.insert('USR02', { BNAME: 'BATCHUSER', USTYP: 'B', PWDSALTEDHASH: '{x-issha, 1024}SECRETHASH' });
 db.insert('TSTC', { TCODE: 'ME21N', PGMNA: 'RM_MEPO_GUI' }); db.insert('TFDIR', { FUNCNAME: 'Z_TEST_FM', PNAME: 'SAPLZTEST' }); db.insert('TRDIR', { NAME: 'ZTEST', SUBC: '1', CNAM: 'DEV1' }); db.insert('TRDIRT', { NAME: 'ZTEST', SPRSL: 'E', TEXT: 'Test report' });
 for (const PERNR of ['00000000', '00001001']) { db.insert('REGUH', { LAUFD: '20260131', LAUFI: 'TEST', ZBUKR: '1000', PERNR, VBLNR: PERNR, RBETR: -100 }); db.insert('PAYR', { ZBUKR: '1000', HBKID: 'HDFC', HKTID: 'MAIN', CHECT: PERNR, PERNR }); }
+for (const [GNAME, GARG, GUNAME] of [['EKKO', '8004500000001', 'BUYER1'], ['MARA', '800M1', 'MASTER1']]) db.insert('SEQG3', { GNAME, GARG, GMODE: 'E', GCLIENT: '800', GUNAME, GTDATE: '20261130', GTTIME: '101500' });
 db.insert('EDID4', { DOCNUM: '1', COUNTER: '0', SEGNUM: '1', SDATA: 'x'.repeat(900) });
 db.sql.exec('COMMIT');
 const usage = new Map([['T|ME21N|BUYER1|202611|', 7], ['T|ME21N|BUYER2|202611|', 3], ['R|ZTEST|BATCHUSER|202610|', 2], ['R|ZTEST|BATCHUSER|202603|ME21N', 9], ['F|Z_TEST_FM|WMSUSER|202611|', 4]]);
@@ -145,6 +146,9 @@ try {
   // Salaries stand in the payment tables
   for (const t of ['REGUH', 'PAYR']) { same(`${t} without salaries`, read(t, '', ['PERNR']).DATA.map(d => d.WA), ['00000000']); same(`${t} asked for salaries`, read(t, "PERNR <> '00000000'", ['PERNR']).DATA, []); }
   await throws('loans to workers', 'NOT_AUTHORIZED', () => read('ZHR_LOAN', '', []));
+
+  // Locks: only through the function module, not as a table
+  const enq = p => rfc.call('ENQUEUE_READ', p); same('all locks', [enq({ GUNAME: '' }).EXPORTING.NUMBER, enq({ GUNAME: '' }).TABLES.ENQ.map(x => x.GNAME)], [2, ['EKKO', 'MARA']]); same('locks of one record', enq({ GUNAME: '', GNAME: 'EKKO', GARG: '80045*' }).TABLES.ENQ.map(x => x.GUNAME), ['BUYER1']); same('without a user name one sees the own locks', enq({}).EXPORTING.NUMBER, 0); await throws('the lock structure is not a table', 'NOT_AUTHORIZED', () => read('SEQG3', '', []));
 
   // Extract and mask
   const time = '2026-12-23T10:00:00Z', key = 'a test key, not a real one', out = join(dir, 'facts'), list = ['LFA1', 'LFBK', 'LFB1', 'ADRP', 'KNA1', 'CDPOS', 'EKPO'];

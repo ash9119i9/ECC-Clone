@@ -84,7 +84,7 @@ LP|E|04|10|LF|F2|F2|||3|Scheduling Agreement`)) {
   }
   // category|invoice relevant|delivery relevant|schedule lines|pricing|returns|cost|text
   for (const [k, fk, lf, et, pr, ret, cost, t] of lines(`TAN|A||X|X||X|Standard Item
-TANN|||X|B||X|Free of Charge Item
+TANN|A||X|B||X|Free of Charge Item
 TAS|F||X|X||X|Third Party Item
 TAD|A||X|X|||Service
 TAX|A||X|X|||Non-stock Item
@@ -141,7 +141,7 @@ LP|NORM|LPN`)) it('T184', { AUART: a, MTPOS: m, PSTYV: p, ERNAM: 'SAP' });
   for (const [to, from, ps, p2, vo] of [['TA', 'AG', 'AGN', 'TAN', 'X'], ['TA', 'KM', 'KMN', 'TAN', 'X'], ['TA', 'TA', 'TAN', 'TAN', ''], ['TA', 'AG', 'AGC', 'TAC', 'X'], ['TA', 'TA', 'TAC', 'TAC', ''], ['AG', 'AF', 'AFN', 'AGN', 'X'], ['RE', 'TA', 'TAN', 'REN', ''], ['RE', 'TA', 'TAC', 'REN', ''], ['G2', 'TA', 'TAN', 'G2N', ''], ['G2', 'TA', 'TAC', 'G2N', '']]) { it('TVCPA', { AUARN: to, AUARV: from, ...nr(1, { GRUAK: 51, HINEU: 'X' }) }); it('TVCPA', { AUARN: to, AUARV: from, PSTYV: ps, PSTYN: p2, ...nr(301, { GRUAP: 151, GRUKD: 2, GRUPA: 1, POSVO: 'X', VOREF: vo, UPFLU: 'X', PLMIN: '+', KNPRS: vo ? 'C' : 'B' }) }); if (from === 'TA' && to !== 'RE') continue; it('TVCPA', { AUARN: to, AUARV: from, PSTYV: ps, ETTYV: 'CP', ETTYN: 'CP', ...nr(501, { GRUEP: 201 }) }); }
   for (const [to, ft, ps] of [['RE', 'F2', 'REN'], ['G2', 'F2', 'G2N'], ['L2', 'F2', 'L2N']]) { it('TVCPA', { AUARN: to, FKARV: ft, ...nr(1, { GRUAK: 52, HINEU: 'X' }) }); for (const own of ['TAN', 'TAC', 'TAK']) it('TVCPA', { AUARN: to, FKARV: ft, PSTYV: own, PSTYN: ps, ...nr(303, { GRUAP: 152, GRUKD: 3, GRUPA: 2, POSVO: 'X', UPFLU: 'X', PLMIN: to === 'L2' ? '+' : '-', KNPRS: 'D' }) }); }
   for (const [lf, au, ps] of [['LF', 'TA', 'TAN TANN TAX TAC TAK'], ['LF', 'SO', 'TAN TANN'], ['LF', 'KL', 'KLN'], ['LR', 'RE', 'REN'], ['LF', 'KE', 'KEN'], ['LF', 'LP', 'LPN']]) { it('TVCPL', { LFARN: lf, AUARV: au, AUBED: 1, AUZUS: 51, GRUAK: 1, GRUKD: 1, GRUPA: 1 }); for (const p of ps.split(' ')) it('TVCPL', { LFARN: lf, AUARV: au, PSTYV: p, AUBED: 101, ETBED: 102, GRUAP: 101, POSVO: '', PLMIN: '+', UPFLU: 'X' }); }
-  for (const [fk, lf, au, ps, price, sign] of [['F2', 'LF', '', 'TAN', 'G', '+'], ['F2', 'LF', '', 'TAX', 'G', '+'], ['F2', 'LF', '', 'TAC', 'G', '+'], ['F2', 'LF', '', 'TAK', 'G', '+'], ['F8', 'LF', '', 'TAN', 'G', ''], ['F2', '', 'WV', 'WVN', 'D', '+'], ['F2', '', 'TA', 'TAD', 'G', '+'], ['RE', '', 'RE', 'REN', 'D', '-'], ['G2', '', 'G2', 'G2N', 'D', '-'], ['L2', '', 'L2', 'L2N', 'D', '+']]) { it('TVCPF', { FKARN: fk, LFARV: lf, AUARV: au, GRBED: lf ? 3 : 1, GRURK: 1, GRUKO: 1, ORDNR_FI: 'B', XBLNR_FI: 'E' }); it('TVCPF', { FKARN: fk, LFARV: lf, AUARV: au, PSTYV: ps, GRBED: lf ? 4 : 2, GRURP: 1, KNPRS: price, PLMIN: sign, FKMGK: lf ? 'B' : 'A', POSVO: 'X', PFKUR: 'C' }); }
+  for (const [fk, lf, au, ps, price, sign] of [['F2', 'LF', '', 'TAN', 'G', '+'], ['F2', 'LF', '', 'TANN', 'G', '+'], ['F2', 'LF', '', 'TAX', 'G', '+'], ['F2', 'LF', '', 'TAC', 'G', '+'], ['F2', 'LF', '', 'TAK', 'G', '+'], ['F8', 'LF', '', 'TAN', 'G', ''], ['F2', '', 'WV', 'WVN', 'D', '+'], ['F2', '', 'TA', 'TAD', 'G', '+'], ['RE', '', 'RE', 'REN', 'D', '-'], ['G2', '', 'G2', 'G2N', 'D', '-'], ['L2', '', 'L2', 'L2N', 'D', '+']]) { it('TVCPF', { FKARN: fk, LFARV: lf, AUARV: au, GRBED: lf ? 3 : 1, GRURK: 1, GRUKO: 1, ORDNR_FI: 'B', XBLNR_FI: 'E' }); it('TVCPF', { FKARN: fk, LFARV: lf, AUARV: au, PSTYV: ps, GRBED: lf ? 4 : 2, GRURP: 1, KNPRS: price, PLMIN: sign, FKMGK: lf ? 'B' : 'A', POSVO: 'X', PFKUR: 'C' }); }
 
   // ---- Blocks, reasons, incompletion
   for (const [k, t, b] of [['01', 'Credit limit', 'X'], ['02', 'Political reasons', 'X'], ['03', 'Bottleneck material', ''], ['04', 'Export papers missng', ''], ['12', 'Waiting for customer', '']]) { it('TVLS', { LIFSP: k, SPELF: 'X', SPEBE: b, SPEKO: 'X', SPEWA: 'X', SPEAU: k === '02' ? 'X' : '' }); it('TVLST', { ...E, LIFSP: k, VTEXT: t }); }
@@ -158,6 +158,9 @@ VA00||C|B||VA00||Variant Price
 K004|X|A|A||K004||Material
 K005|X|A|A||K005||Customer/Material
 K007|X|A|A||K007||Customer Discount
+HI01|X|A|A||HI01||Hierarchy
+HI02|X|A|A||HI02||Hierarchy/Material
+R100|X|A|A||||100% discount
 RB00|X|B|A||||Discount (Value)
 KF00||B|B|F|||Freight
 JOCG||A|D|D|JTAX||IN: Central GST
@@ -177,7 +180,10 @@ VPRS||C|B|G|||Internal price`);
 101|1|K004|20|||||ERS
 101|2|K005|20|||||ERS
 101|3|K007|20|||||ERS
+101|4|HI01|20|||||ERS
+101|5|HI02|20|||||ERS
 105|1|RB00||||||ERS
+110|1|R100|20|||||ERS
 300|0||||2|||
 815|1|KF00||||||ERF
 899|0||||||2|

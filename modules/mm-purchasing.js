@@ -39,6 +39,24 @@ export const warning = (ctx, id, no, text) => { if (ctx.db.one('T160M', { MSGVS:
 // Goods with an owner go to the stock of a sales order (E) or project (Q) and are valued there (KZBWS M). Consignment is K.
 const special = (ctx, it, pstyp) => { const s = pstyp === '2' ? 'K' : it.matnr && it.knttp && ctx.db.one('T163K', { KNTTP: it.knttp })?.SOBKZ || ''; return { SOBKZ: s, KZBWS: s === 'E' || s === 'Q' ? 'M' : '' }; };
 
+// ---------- Quota arrangements ----------
+/* Several suppliers share the need for a material (EQUK, EQUP). It counts only while it is valid and when the material master asks for it (MARC-USEQU). The next lot goes to the supplier with the lowest rating:
+   (allocated quantity EQUP-QUMNG + base quantity EQUP-QUBMG) / quota EQUP-QUOTE. Requisitions and orders add to the allocated quantity. The quotas need not add up to 100. */
+export function quotaOf(ctx, matnr, werks, date) {
+  const { db } = ctx; if (!matnr || !db.select('MARC', { MATNR: matnr, WERKS: werks }, { fields: ['USEQU'] })[0]?.USEQU) return null;
+  const k = db.select('EQUK', { MATNR: matnr, WERKS: werks, BDATU: { op: '>=', v: date } }, { order: 'BDATU', limit: 1 })[0]; return k && k.VDATU <= date ? { k, items: db.select('EQUP', { QUNUM: k.QUNUM }, { order: 'QUPOS' }) } : null;
+}
+export const nextSource = q => q.items.filter(i => i.QUOTE > 0 && !(i.MAXMG && i.QUMNG >= i.MAXMG)).map(i => [(i.QUMNG + i.QUBMG) / i.QUOTE, i]).sort((a, b) => a[0] - b[0] || (a[1].QUPOS < b[1].QUPOS ? -1 : 1))[0]?.[1];
+function allocate(ctx, x, dq) { const key = x?.QUNUM && dq ? { QUNUM: x.QUNUM, QUPOS: x.QUPOS } : null, i = key && ctx.db.one('EQUP', key); if (i) ctx.db.update('EQUP', key, { QUMNG: r3(Math.max(0, i.QUMNG + dq)) }); }
+const waiting = b => Math.max(0, r3(b.MENGE - b.BSMNG)); // of a requisition: not ordered yet
+/* MEQ1 { matnr, werks, vdatu, bdatu, items: [{ lifnr, quote, qubmg, maxmg }] }: a new quota arrangement. An older one that is still valid ends the day before. */
+function MEQ1(ctx, p) {
+  const { db } = ctx, vdatu = p.vdatu || ctx.date, bdatu = p.bdatu || '99991231', w = { MATNR: p.matnr, WERKS: p.werks }; material(ctx, p.matnr, p.werks); if (!p.items?.length || bdatu < vdatu) ctx.error('06', '010', 'Enter a period and at least one item');
+  for (const k of db.select('EQUK', w)) if (k.VDATU <= bdatu && k.BDATU >= vdatu) { if (k.VDATU >= vdatu) ctx.error('06', '353', `Quota arrangement ${k.QUNUM} is already valid in this period`); db.delete('EQUK', { ...w, BDATU: k.BDATU }); db.insert('EQUK', { ...k, BDATU: addDays(vdatu, -1) }); }
+  const qunum = next(ctx, 'QUNUM', 'EQUK', 'QUNUM'); db.insert('EQUK', { ...w, BDATU: bdatu, VDATU: vdatu, QUNUM: qunum, ERDAT: ctx.date, ERNAM: ctx.user });
+  p.items.forEach((it, i) => { if (!db.count('LFA1', { LIFNR: it.lifnr })) ctx.error('F2', '079', `Vendor ${it.lifnr} does not exist`); if (!(it.quote > 0)) ctx.error('06', '010', 'Enter a quota'); db.insert('EQUP', { QUNUM: qunum, QUPOS: pad(i + 1, 3), BESKZ: 'F', LIFNR: it.lifnr, QUOTE: it.quote, QUBMG: it.qubmg || 0, MAXMG: it.maxmg || 0 }); }); return { qunum };
+}
+
 // ---------- Requisition ----------
 function ME51N(ctx, p) {
   const { db } = ctx, banfn = ctx.number('BANF', '01'); if (!p.items?.length) ctx.error('06', '010', 'The requisition contains no items');
@@ -46,9 +64,10 @@ function ME51N(ctx, p) {
     if (it.vbeln) it = { ...it, knttp: it.knttp || 'M' }; const m = it.matnr ? material(ctx, it.matnr, it.werks) : null, key = { BANFN: banfn, BNFPO: pad((i + 1) * 10, 5) }, pstyp = category(it.pstyp), bukrs = db.one('T001K', { BWKEY: it.werks })?.BUKRS;
     if (!bukrs) ctx.error('M7', '892', `Plant ${it.werks} does not exist`); if (!(it.menge > 0)) ctx.error('M7', '040', 'Enter a quantity'); if (!m && !it.txz01) ctx.error('ME', '673', 'Enter material or short text');
     if (!m && !it.knttp) ctx.error('ME', '062', 'Account assignment mandatory for an item without material');
+    const quota = m && pstyp === '0' && !it.lifnr && !it.flief && !it.konnr && !it.reswk ? quotaOf(ctx, it.matnr, it.werks, it.lfdat || ctx.date) : null, source = quota && nextSource(quota); if (source) { it = { ...it, flief: source.LIFNR }; allocate(ctx, source, it.menge); }
     const v = m && db.one('MBEW', { MATNR: it.matnr, BWKEY: it.werks, BWTAR: '' }), peinh = it.peinh || (it.preis === undefined && v?.PEINH) || 1;
     db.insert('EBAN', { ...key, BSART: p.bsart || 'NB', BSTYP: 'B', STATU: 'N', ESTKZ: it.estkz || 'R', EKGRP: it.ekgrp, ERNAM: ctx.user, ERDAT: ctx.date, AFNAM: (it.afnam || ctx.user).slice(0, 12), TXZ01: it.txz01 || m.text, MATNR: it.matnr, EMATN: it.matnr, WERKS: it.werks, LGORT: it.lgort, ...special(ctx, it, pstyp), BANPR: '02', MATKL: it.matkl || m?.MATKL, MENGE: it.menge, MEINS: it.meins || m?.MEINS || (pstyp === '9' ? 'LE' : 'ST'),
-      BADAT: ctx.date, LPEIN: '1', LFDAT: it.lfdat || addDays(ctx.date, 14), FRGDT: ctx.date, PREIS: it.preis ?? (v ? (v.VPRSV === 'S' ? v.STPRS : v.VERPR) : 0), PEINH: peinh, WAERS: local(ctx, bukrs).WAERS, PSTYP: pstyp, KNTTP: it.knttp, KZVBR: it.knttp ? 'V' : '', WEPOS: pstyp === '1' ? '' : 'X', REPOS: pstyp === '2' ? '' : 'X', EKORG: it.ekorg, LIFNR: it.lifnr, FLIEF: it.flief, RESWK: it.reswk, KONNR: it.konnr, KTPNR: it.konnr ? pad(it.ktpnr || 10, 5) : '', DISPO: it.dispo, BEDNR: it.bednr });
+      BADAT: ctx.date, LPEIN: '1', LFDAT: it.lfdat || addDays(ctx.date, 14), FRGDT: ctx.date, PREIS: it.preis ?? (v ? (v.VPRSV === 'S' ? v.STPRS : v.VERPR) : 0), PEINH: peinh, WAERS: local(ctx, bukrs).WAERS, PSTYP: pstyp, KNTTP: it.knttp, KZVBR: it.knttp ? 'V' : '', WEPOS: pstyp === '1' ? '' : 'X', REPOS: pstyp === '2' ? '' : 'X', EKORG: it.ekorg, LIFNR: it.lifnr, FLIEF: it.flief, RESWK: it.reswk, KONNR: it.konnr, KTPNR: it.konnr ? pad(it.ktpnr || 10, 5) : '', DISPO: it.dispo, BEDNR: it.bednr, BWTAR: it.bwtar, ...(source && { QUNUM: source.QUNUM, QUPOS: source.QUPOS }) });
     if (it.knttp) { const kokrs = controllingArea(ctx, bukrs), cc = it.kostl ? costCentre(ctx, bukrs, it.kostl, ctx.date) : null; db.insert('EBKN', { ...key, ZEBKN: 1, ERDAT: ctx.date, ERNAM: ctx.user, MENGE: it.menge, SAKTO: it.knttp === 'A' ? assetAccount(ctx, bukrs, it) : costAccount(ctx, bukrs, it, it.matkl), KOSTL: it.kostl, KOKRS: kokrs, PRCTR: cc?.PRCTR, AUFNR: it.aufnr, ANLN1: it.anln1, ANLN2: it.anln1 ? it.anln2 || '0000' : '', ...purpose(ctx, it) }); }
     requisitionRelease(ctx, key);
   });
@@ -135,7 +154,7 @@ export function createDocument(ctx, p, bstyp = 'F') {
   const items = p.items.map(it => {
     if (!it.banfn) return it; const b = db.one('EBAN', { BANFN: it.banfn, BNFPO: pad(it.bnfpo || 10, 5) }); if (!b || b.LOEKZ) ctx.error('06', '275', `Purchase requisition ${it.banfn} item ${it.bnfpo} does not exist or is deleted`);
     if (b.FRGRL) ctx.error('06', '055', `Purchase requisition ${it.banfn} not yet released`); const k = b.KNTTP ? db.one('EBKN', { BANFN: b.BANFN, BNFPO: b.BNFPO }) : null;
-    const from = { matnr: b.MATNR, txz01: b.TXZ01, matkl: b.MATKL, menge: r3(b.MENGE - b.BSMNG), meins: b.MEINS, werks: b.WERKS, lgort: b.LGORT, eindt: b.LFDAT, pstyp: b.PSTYP, knttp: b.KNTTP, kostl: k?.KOSTL, hkont: k?.SAKTO, afnam: b.AFNAM, ...(k?.AUFNR && { aufnr: k.AUFNR }), ...(k?.ANLN1 && { anln1: k.ANLN1, anln2: k.ANLN2 }), ...(k?.VBELN && { vbeln: k.VBELN, posnr: k.VBELP }), ...(k?.NPLNR ? { nplnr: k.NPLNR, aufpl: k.AUFPL, aplzl: k.APLZL } : +k?.PS_PSP_PNR && { projk: k.PS_PSP_PNR }), ...(b.KONNR && { konnr: b.KONNR, ktpnr: b.KTPNR }) };
+    const from = { matnr: b.MATNR, txz01: b.TXZ01, matkl: b.MATKL, menge: r3(b.MENGE - b.BSMNG), meins: b.MEINS, werks: b.WERKS, lgort: b.LGORT, eindt: b.LFDAT, pstyp: b.PSTYP, knttp: b.KNTTP, kostl: k?.KOSTL, hkont: k?.SAKTO, afnam: b.AFNAM, ...(k?.AUFNR && { aufnr: k.AUFNR }), ...(k?.ANLN1 && { anln1: k.ANLN1, anln2: k.ANLN2 }), ...(k?.VBELN && { vbeln: k.VBELN, posnr: k.VBELP }), ...(k?.NPLNR ? { nplnr: k.NPLNR, aufpl: k.AUFPL, aplzl: k.APLZL } : +k?.PS_PSP_PNR && { projk: k.PS_PSP_PNR }), ...(b.KONNR && { konnr: b.KONNR, ktpnr: b.KTPNR }), ...(b.BWTAR && { bwtar: b.BWTAR }) };
     return { ...from, ...Object.fromEntries(Object.entries(it).filter(([, v]) => v !== undefined)), eban: b };
   });
   const bukrs = p.bukrs || db.one('T001K', { BWKEY: items[0].werks })?.BUKRS, t001 = local(ctx, bukrs), ekorg = p.ekorg || db.one('T001W', { WERKS: items[0].werks })?.EKORG;
@@ -157,7 +176,7 @@ export function createDocument(ctx, p, bstyp = 'F') {
 function orderItem(ctx, ko, lfm1, it, ebelp) {
   const from = it.konnr ? contract(ctx, ko, it) : null; if (from) it = { ...from.terms, ...Object.fromEntries(Object.entries(it).filter(([, v]) => v !== undefined)) };
   if (it.vbeln && !it.knttp) it = { ...it, knttp: 'M' }; const { db } = ctx, pstyp = category(it.pstyp || (ko.RESWK && !ko.LIFNR ? 'U' : '')), werks = it.werks, bk = db.one('T001K', { BWKEY: werks }); if (!bk) ctx.error('M7', '892', `Plant ${werks} does not exist`); if (bk.BUKRS !== ko.BUKRS) ctx.error('M7', '849', `Plant ${werks} does not belong to company code ${ko.BUKRS}`);
-  const m = it.matnr ? material(ctx, it.matnr, werks) : null, mc = m && db.select('MARC', { MATNR: it.matnr, WERKS: werks }, { fields: ['LVORM', 'LGFSB', 'WEBAZ', 'PLIFZ', 'INSMK', 'SSQSS', 'STEUC'] })[0], t163 = db.one('T163', { PSTYP: pstyp }); if (!t163) ctx.error('ME', '719', `Item category ${it.pstyp} does not exist`);
+  const m = it.matnr ? material(ctx, it.matnr, werks) : null, mc = m && db.select('MARC', { MATNR: it.matnr, WERKS: werks }, { fields: ['LVORM', 'LGFSB', 'WEBAZ', 'PLIFZ', 'INSMK', 'SSQSS', 'STEUC', 'USEQU', 'BWTTY'] })[0], t163 = db.one('T163', { PSTYP: pstyp }); if (!t163) ctx.error('ME', '719', `Item category ${it.pstyp} does not exist`);
   if (!m && !it.txz01) ctx.error('ME', '673', 'Enter material or short text'); if (m?.LVORM || mc?.LVORM) ctx.error('V1', '406', `Material ${it.matnr} is marked for deletion`);
   if (!it.knttp && (!m || pstyp === '1' || pstyp === '9')) ctx.error('ME', '062', `Account assignment mandatory for item ${ebelp}`);
   const kind = ko.BSTYP, agreement = kind === 'K' || kind === 'L', moved = pstyp === '7';
@@ -177,13 +196,15 @@ function orderItem(ctx, ko, lfm1, it, ebelp) {
   const or = (v, d) => v === undefined ? d : flag(v), k = it.knttp ? db.one('T163K', { KNTTP: it.knttp }) : null; if (it.knttp && !k) ctx.error('ME', '715', `Account assignment category ${it.knttp} does not exist`);
   const po = { EBELN: ko.EBELN, EBELP: ebelp, ...special(ctx, it, pstyp), AEDAT: ctx.date, TXZ01: it.txz01 || m.text, MATNR: it.matnr, EMATN: it.matnr, BUKRS: ko.BUKRS, WERKS: werks, LGORT: it.lgort || (m && !it.knttp ? mc?.LGFSB : ''), MATKL: it.matkl || m?.MATKL, INFNR: info?.a.INFNR, IDNLF: info?.a.IDNLF, MENGE: kind === 'K' ? 0 : kind === 'L' ? r3(sum(it.schedule || [], x => x.menge)) : menge, KTMNG: agreement ? menge : 0, MEINS: meins, BPRME: bprme, BPUMZ: bpumz, BPUMN: bpumn, UMREZ: umrez, UMREN: umren, NETPR: netpr, PEINH: peinh, MWSKZ: it.mwskz ?? (e?.MWSKZ || ''),
     WEBAZ: mc?.WEBAZ || 0, SPINF: m && !it.knttp && !moved && kind === 'F' ? 'B' : '', PRSDR: 'X', SCHPR: '', UEBTO: it.uebto ?? e?.UEBTO ?? 0, UEBTK: e?.UEBTK || '', UNTTO: it.untto ?? e?.UNTTO ?? 0, PSTYP: pstyp, KNTTP: it.knttp, KZVBR: k?.KZVBR || '', WEPOS: or(it.wepos, limit ? '' : 'X'), WEUNB: limit ? '' : t163.WEUNB || k?.WEUNB || '', REPOS: or(it.repos, pstyp === '2' || moved ? '' : 'X'), WEBRE: or(it.webre, flag(e ? e.WEBRE : lfm1.WEBRE)), RETPO: flag(it.retpo), INSMK: it.insmk ?? (m && !it.knttp ? mc.INSMK : ''), SSQSS: m && !it.knttp ? mc.SSQSS : '', KONNR: it.konnr, KTPNR: it.konnr ? pad(it.ktpnr || 10, 5) : '', BSTAE: it.bstae, ANFNR: it.anfnr, ANFPS: it.anfnr ? pad(it.anfps || 10, 5) : '', ETFZ1: it.etfz1 || 0, ETFZ2: it.etfz2 || 0, BEDNR: it.bednr,
-    LMEIN: m?.MEINS || meins, PLIFZ: e?.APLFZ || mc?.PLIFZ || 0, BSTYP: kind, BANFN: it.banfn, BNFPO: it.banfn ? pad(it.bnfpo || 10, 5) : '', MTART: m?.MTART, NTGEW: m?.NTGEW || 0, BRGEW: m?.BRGEW || 0, GEWEI: m?.GEWEI, PRDAT: ko.BEDAT, INCO1: ko.INCO1, INCO2: ko.INCO2, AFNAM: it.afnam, BONUS: '', J_1BNBM: mc?.STEUC || '' };
+    LMEIN: m?.MEINS || meins, PLIFZ: e?.APLFZ || mc?.PLIFZ || 0, BSTYP: kind, BANFN: it.banfn, BNFPO: it.banfn ? pad(it.bnfpo || 10, 5) : '', MTART: m?.MTART, NTGEW: m?.NTGEW || 0, BRGEW: m?.BRGEW || 0, GEWEI: m?.GEWEI, PRDAT: ko.BEDAT, INCO1: ko.INCO1, INCO2: ko.INCO2, AFNAM: it.afnam, BONUS: '', J_1BNBM: mc?.STEUC || '', ...(mc?.BWTTY && !it.knttp && { BWTTY: mc.BWTTY, BWTAR: it.bwtar }) };
+  if (po.BWTTY && it.bwtar && !db.count('MBEW', { MATNR: po.MATNR, BWKEY: werks, BWTAR: it.bwtar })) ctx.error('M7', '018', `Valuation type ${it.bwtar} is not maintained for material ${po.MATNR} ${werks}`);
+  const quota = mc?.USEQU && !it.knttp && !moved && (kind === 'F' || kind === 'L') ? quotaOf(ctx, po.MATNR, werks, it.eindt || ko.BEDAT)?.items.find(i => i.LIFNR === ko.LIFNR) : null; if (quota) allocate(ctx, quota, r3(po.MENGE * umrez / umren));
   if (po.WEBRE && !po.WEPOS) po.WEBRE = '';
   po.NETWR = po.BRTWR = po.EFFWR = orderValue(po, menge); const extra = agreement || kind === 'A' || moved ? [] : supplements(ctx, ko, po, info, it.costs); if (extra.length) po.EFFWR = r2(po.NETWR + costs(extra)); if (kind === 'K') po.ZWERT = po.NETWR;
   if (service || limit) po.PACKNO = servicePackage(ctx, { ebeln: ko.EBELN, ebelp, waers: ko.WAERS, value: po.NETWR, menge, price: netpr, meins, text: po.TXZ01, matkl: po.MATKL, limit: it.limit, wkurs: ko.WKURS }).packno;
   db.insert('EKPO', po);
   const eindt = it.eindt || addDays(ko.BEDAT, po.PLIFZ || 7), key = { EBELN: ko.EBELN, EBELP: ebelp };
-  if (kind !== 'K' && !(kind === 'L' && !it.schedule)) (it.schedule || [{ eindt, menge }]).forEach((x, i) => db.insert('EKET', { ...key, ETENR: i + 1, EINDT: x.eindt, SLFDT: x.eindt, LPEIN: '1', MENGE: x.menge, ESTKZ: it.eban?.ESTKZ || '', BANFN: po.BANFN, BNFPO: po.BNFPO, BEDAT: ko.BEDAT, RSNUM: pstyp === '3' && it.components?.length ? requirements(ctx, po, it.components, eindt) : '' }));
+  if (kind !== 'K' && !(kind === 'L' && !it.schedule)) (it.schedule || [{ eindt, menge }]).forEach((x, i) => db.insert('EKET', { ...key, ETENR: i + 1, EINDT: x.eindt, SLFDT: x.eindt, LPEIN: '1', MENGE: x.menge, ESTKZ: it.eban?.ESTKZ || '', BANFN: po.BANFN, BNFPO: po.BNFPO, BEDAT: ko.BEDAT, ...(quota && { QUNUM: quota.QUNUM, QUPOS: quota.QUPOS }), RSNUM: pstyp === '3' && it.components?.length ? requirements(ctx, po, it.components, eindt) : '' }));
   if (it.knttp) {
     const kokrs = controllingArea(ctx, ko.BUKRS), cc = it.kostl ? costCentre(ctx, ko.BUKRS, it.kostl, ko.BEDAT) : null; if (it.knttp === 'K' && !cc) ctx.error('ME', '072', `Enter a cost center for item ${ebelp}`); if (it.knttp === 'F' && !db.count('AUFK', { AUFNR: it.aufnr || '' })) ctx.error('KO', '104', `Order ${it.aufnr || ''} does not exist`);
     db.insert('EKKN', { ...key, ZEKKN: 1, AEDAT: ctx.date, MENGE: menge, NETWR: po.NETWR, SAKTO: it.knttp === 'A' ? assetAccount(ctx, ko.BUKRS, it) : costAccount(ctx, ko.BUKRS, it, po.MATKL, k.KOMOK || 'VBR'), KOSTL: it.kostl, AUFNR: it.aufnr, ANLN1: it.anln1, ANLN2: it.anln1 ? it.anln2 || '0000' : '', KOKRS: kokrs, PRCTR: cc?.PRCTR, MWSKZ: po.MWSKZ, ...purpose(ctx, it) });
@@ -192,7 +213,7 @@ function orderItem(ctx, ko, lfm1, it, ebelp) {
   if (moved) db.insert('EKUB', { MATNR: po.MATNR, RESWK: ko.RESWK, EBELN: ko.EBELN, EBELP: ebelp });
   if (from) db.insert('EKAB', { KONNR: po.KONNR, KTPNR: po.KTPNR, ...key, BEDAT: ko.BEDAT, MENGE: menge, MEINS: meins, NETWR: po.NETWR, WAERS: ko.WAERS, WKURS: ko.WKURS, BUKRS: ko.BUKRS, WERKS: werks, EKORG: ko.EKORG, AEDAT: ctx.date, BSTYP: 'F' });
   if (e && po.SPINF) db.update('EINE', { INFNR: e.INFNR, EKORG: e.EKORG, ESOKZ: e.ESOKZ, WERKS: e.WERKS }, { EBELN: ko.EBELN, EBELP: ebelp, DATLB: ko.BEDAT });
-  if (it.eban) { const b = db.one('EBAN', { BANFN: it.eban.BANFN, BNFPO: it.eban.BNFPO }), n = r3(b.BSMNG + menge); db.update('EBAN', { BANFN: b.BANFN, BNFPO: b.BNFPO }, { BSMNG: n, STATU: 'B', EBELN: ko.EBELN, EBELP: ebelp, BEDAT: ko.BEDAT, EBAKZ: n >= b.MENGE ? 'X' : '' }); }
+  if (it.eban) { const b = db.one('EBAN', { BANFN: it.eban.BANFN, BNFPO: it.eban.BNFPO }), n = r3(b.BSMNG + menge); allocate(ctx, b, r3(waiting({ ...b, BSMNG: n }) - waiting(b))); db.update('EBAN', { BANFN: b.BANFN, BNFPO: b.BNFPO }, { BSMNG: n, STATU: 'B', EBELN: ko.EBELN, EBELP: ebelp, BEDAT: ko.BEDAT, EBAKZ: n >= b.MENGE ? 'X' : '' }); }
   return po;
 }
 // A pair of conversion factors in its smallest form, as SAP keeps it (at most 5 digits each).
@@ -248,6 +269,7 @@ function ME22N(ctx, p) {
     // The supplier confirms a date: order acknowledgement AB, shipping notification LA
     if (it.confirm) { const k = it.confirm, last = db.select('EKES', key, { order: 'ETENS DESC', limit: 1 })[0]; db.insert('EKES', { ...key, ETENS: Number(last?.ETENS || 0) + 1, EBTYP: k.ebtyp || 'AB', EINDT: k.eindt, LPEIN: '1', ERDAT: ctx.date, EZEIT: ctx.time, MENGE: k.menge ?? po.MENGE, ESTKZ: '1', KZDIS: 'X', XBLNR: k.xblnr, EMATN: po.EMATN }); }
     if (it.menge !== undefined || it.eindt) { log('EKET', { ...key, ETENR: 1 }, { ...(it.menge !== undefined && { MENGE: it.menge }), ...(it.eindt && { EINDT: it.eindt }) }); printed = true; }
+    if (set.LOEKZ !== undefined || set.MENGE !== undefined) { const was = po.LOEKZ ? 0 : po.MENGE, now = (set.LOEKZ ?? po.LOEKZ) ? 0 : set.MENGE ?? po.MENGE, e = was !== now && db.select('EKET', key, { order: 'ETENR', limit: 1 })[0]; if (e?.QUNUM) allocate(ctx, e, r3((now - was) * po.UMREZ / po.UMREN)); }
     if (Object.keys(set).length) { log('EKPO', key, set); db.update('EKPO', key, { AEDAT: ctx.date }); }
     if (it.loekz && !po.LOEKZ && po.BANFN) requisition(ctx, po, -po.MENGE); if (it.loekz !== undefined) printed = true;
   }
@@ -266,7 +288,7 @@ function ME22N(ctx, p) {
   return { ebeln: ko.EBELN, frgke: end.FRGKE, frgsx: end.FRGSX };
 }
 function requisition(ctx, po, dq) {
-  const key = { BANFN: po.BANFN, BNFPO: po.BNFPO }, b = ctx.db.one('EBAN', key); if (!b) return; const n = r3(Math.max(0, b.BSMNG + dq));
+  const key = { BANFN: po.BANFN, BNFPO: po.BNFPO }, b = ctx.db.one('EBAN', key); if (!b) return; const n = r3(Math.max(0, b.BSMNG + dq)); allocate(ctx, b, r3(waiting({ ...b, BSMNG: n }) - waiting(b)));
   ctx.db.update('EBAN', key, { BSMNG: n, STATU: n ? 'B' : 'N', EBAKZ: n >= b.MENGE ? 'X' : '', ...(n ? {} : { EBELN: '', EBELP: '', BEDAT: '' }) });
 }
 
@@ -320,9 +342,18 @@ function ME12(ctx, p) {
   }
   if (Object.keys(eine).length) log('EINE', key, eine); if (Object.keys(eina).length) log('EINA', { INFNR: a.INFNR }, eina); return { infnr: a.INFNR };
 }
+/* Another base unit: MM02 { matnr, meins, umrez, umren }, umren old units are umrez new ones. Only while there is no stock and nothing on order or reserved. The old unit stays as an alternative unit.
+   Documents keep the unit they were posted in. The price is still the one of the old unit: change it with MR21. */
+function baseUnit(ctx, p) {
+  const { db } = ctx, w = { MATNR: p.matnr }, m = db.one('MARA', w), { meins, umrez = 1, umren = 1 } = p, held = (t, ...f) => db.select(t, w, { fields: f }).some(r => f.some(x => r[x])), no = why => ctx.error('M3', '188', `Base unit of measure cannot be changed: ${why}`); if (meins === m.MEINS) return; if (!db.count('T006', { MSEHI: meins })) ctx.error('SE', '553', `Unit ${meins} does not exist`);
+  if (held('MARD', 'LABST', 'INSME', 'SPEME', 'RETME', 'UMLME') || held('MARC', 'TRAME', 'UMLMC') || held('MKOL', 'SLABS', 'SINSM', 'SSPEM') || held('MSLB', 'LBLAB', 'LBINS') || held('MSKA', 'KALAB', 'KAINS', 'KASPE') || held('MSPR', 'PRLAB', 'PRINS', 'PRSPE')) no('there is stock');
+  if (db.select('EKPO', { ...w, LOEKZ: '', ELIKZ: '', BSTYP: ['F', 'L'] }, { limit: 1, fields: ['EBELN'] }).length) no('there are open purchase orders'); if (db.select('EBAN', { ...w, LOEKZ: '', EBAKZ: '' }, { limit: 1, fields: ['BANFN'] }).length) no('there are open purchase requisitions'); if (db.select('RESB', { ...w, XLOEK: '', KZEAR: '' }, { limit: 1, fields: ['RSNUM'] }).length) no('there are open reservations');
+  const f = umren / umrez, weight = x => r3(x * f); for (const u of db.select('MARM', w)) { db.delete('MARM', { ...w, MEINH: u.MEINH }); if (u.MEINH === meins) continue; const [z, n] = shorten(u.UMREZ * umrez, u.UMREN * umren); db.insert('MARM', { ...u, UMREZ: z, UMREN: n }); }
+  db.insert('MARM', { ...w, MEINH: meins, UMREZ: 1, UMREN: 1, BRGEW: weight(m.BRGEW), GEWEI: m.GEWEI }); ctx.updateLogged('MATERIAL', p.matnr, 'MARA', w, { MEINS: meins, BRGEW: weight(m.BRGEW), NTGEW: weight(m.NTGEW) });
+}
 // MM02 { matnr, werks?, maktx?, any MARC, MBEW or MARA field in small letters }. With a plant, plant fields go first; without one only MARA is changed.
 function MM02(ctx, p) {
-  const { db } = ctx; material(ctx, p.matnr, p.werks); const log = (t, w, s) => ctx.updateLogged('MATERIAL', p.matnr, t, w, s), sets = { MARC: {}, MBEW: {}, MARA: {} };
+  const { db } = ctx; material(ctx, p.matnr, p.werks); if (p.meins && !p.werks) { baseUnit(ctx, p); const { meins, umrez, umren, ...rest } = p; p = rest; } const log = (t, w, s) => ctx.updateLogged('MATERIAL', p.matnr, t, w, s), sets = { MARC: {}, MBEW: {}, MARA: {} };
   for (const [f, v] of Object.entries(p)) {
     const F = f.toUpperCase(); if (['MATNR', 'WERKS', 'MAKTX'].includes(F)) continue; if (['LBKUM', 'SALK3', 'SALKV', 'VERPR', 'STPRS', 'MEINS'].includes(F)) ctx.error('M3', '180', `Field ${F} cannot be changed with this transaction`);
     const t = (p.werks ? ['MARC', 'MBEW', 'MARA'] : ['MARA']).find(x => db.table(x).byName[F]); if (!t) ctx.error('M3', '181', `Field ${F} does not exist or needs a plant`); sets[t][F] = v;
@@ -333,4 +364,4 @@ function MM02(ctx, p) {
   if (Object.keys(sets.MARA).length) log('MARA', { MATNR: p.matnr }, sets.MARA); db.update('MARA', { MATNR: p.matnr }, { LAEDA: ctx.date, AENAM: ctx.user }); return { matnr: p.matnr };
 }
 
-export default { ME51N, ME54N, ME21N, ME22N, ME29N, ML81N, ME12, MM02 };
+export default { ME51N, ME54N, ME21N, ME22N, ME29N, ML81N, ME12, MM02, MEQ1 };

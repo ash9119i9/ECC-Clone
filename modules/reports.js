@@ -4,7 +4,7 @@ import { check as cofi } from './fi-cofi.js';
 import { check as cash } from './fi-cash.js';
 import { AREAS } from '../areas/index.js';
 import { r2, pad, sum, fiscal, daysBetween } from '../core/util.js';
-import { archived, MONTHS, PARTNER } from './fi-post.js';
+import { archived, MONTHS, PARTNER, totalSide } from './fi-post.js';
 import { dueDate } from './fi.js';
 
 const SG = `CASE WHEN SHKZG='S' THEN 1 ELSE -1 END`, HSL = MONTHS.map(m => 'HSL' + m), near = (a, b) => Math.abs(a - b) < 0.005;
@@ -24,8 +24,8 @@ export function trialBalance(db, { bukrs, gjahr, monat = '16' }) {
 // The same from the line items, for years without archived documents before them. Opening balances are worked out from all earlier years, with profit and loss moved to retained earnings.
 export function trialBalanceFromLines(db, { bukrs, gjahr, monat = '16' }) {
   const ktopl = chart(db, bukrs), pl = pnl(db, ktopl), re = retained(db, ktopl), map = new Map(), at = k => map.get(k) || map.set(k, [0, 0, 0]).get(k);
-  for (const r of db.query(`SELECT b.HKONT, b.GJAHR, b.SHKZG, SUM(b.DMBTR) v FROM BSEG b JOIN BKPF k ON k.MANDT=b.MANDT AND k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.BSTAT NOT IN ('D','S') AND b.MANDT=? AND b.BUKRS=? AND (b.GJAHR<? OR (b.GJAHR=? AND k.MONAT<=?)) GROUP BY 1,2,3`, db.mandt, bukrs, gjahr, gjahr, String(monat).padStart(2, '0')))
-    if (r.GJAHR === gjahr) at(r.HKONT)[r.SHKZG === 'S' ? 1 : 2] += r.v; else at(pl.has(r.HKONT) ? re : r.HKONT)[0] += r.SHKZG === 'S' ? r.v : -r.v;
+  for (const r of db.query(`SELECT b.HKONT, b.GJAHR, b.SHKZG, b.XNEGP, SUM(b.DMBTR) v FROM BSEG b JOIN BKPF k ON k.MANDT=b.MANDT AND k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.BSTAT NOT IN ('D','S') AND b.MANDT=? AND b.BUKRS=? AND (b.GJAHR<? OR (b.GJAHR=? AND k.MONAT<=?)) GROUP BY 1,2,3,4`, db.mandt, bukrs, gjahr, gjahr, String(monat).padStart(2, '0')))
+    if (r.GJAHR === gjahr) at(r.HKONT)[totalSide(r) === 'S' ? 1 : 2] += r.XNEGP ? -r.v : r.v; else at(pl.has(r.HKONT) ? re : r.HKONT)[0] += r.SHKZG === 'S' ? r.v : -r.v;
   return balances(map);
 }
 
@@ -70,7 +70,7 @@ export function stockValue(db) { // own stock, and stock made or bought for one 
     const map = new Map(), t030 = db.select('T030', { KTOPL: ktopl, KTOSL: 'BSX' }), at = h => map.get(h) || map.set(h, { bukrs, hkont: h, bklas: [], mbew: 0, gl: 0 }).get(h);
     for (const k of db.select('T001K', { BUKRS: bukrs })) for (const t of t030) if (t.BWMOD === k.BWMOD) { const r = at(t.KONTS); if (!r.bklas.includes(t.BKLAS)) r.bklas.push(t.BKLAS); }
     if (!map.size) continue;
-    for (const r of db.query(`SELECT k.BWMOD, m.BKLAS, SUM(m.SALK3) v FROM (${['MBEW', 'EBEW', 'QBEW'].map(t => `SELECT MANDT,BWKEY,BKLAS,SALK3 FROM ${t}`).join(' UNION ALL ')}) m JOIN T001K k ON k.MANDT=m.MANDT AND k.BWKEY=m.BWKEY WHERE k.BUKRS=? GROUP BY 1,2`, bukrs)) { const t = t030.find(x => x.BWMOD === r.BWMOD && x.BKLAS === r.BKLAS); at(t ? t.KONTS : `no account for class ${r.BKLAS}`).mbew += r.v; }
+    for (const r of db.query(`SELECT k.BWMOD, m.BKLAS, SUM(m.SALK3) v FROM (${['MBEW', 'EBEW', 'QBEW'].map(t => `SELECT MANDT,BWKEY,BKLAS,SALK3 FROM ${t} WHERE BWTTY='' OR BWTAR<>''`).join(' UNION ALL ')}) m JOIN T001K k ON k.MANDT=m.MANDT AND k.BWKEY=m.BWKEY WHERE k.BUKRS=? GROUP BY 1,2`, bukrs)) { const t = t030.find(x => x.BWMOD === r.BWMOD && x.BKLAS === r.BKLAS); at(t ? t.KONTS : `no account for class ${r.BKLAS}`).mbew += r.v; }
     for (const r of db.query(`SELECT RACCT, SUM(${HSL.join('+')}+CASE WHEN RYEAR=(SELECT MIN(RYEAR) FROM GLT0 WHERE BUKRS=?) THEN HSLVT ELSE 0 END) v FROM GLT0 WHERE RLDNR='00' AND BUKRS=? GROUP BY 1`, bukrs, bukrs)) if (map.has(r.RACCT)) map.get(r.RACCT).gl = r.v;
     for (const r of map.values()) out.push({ ...r, mbew: r2(r.mbew), gl: r2(r.gl), diff: r2(r.gl - r.mbew) });
   }
@@ -85,9 +85,9 @@ const position = db => { const out = []; cash(db, (check, key, expected, actual)
 function newLedger(db) {
   const on = db.one('FAGL_ACTIVEC'); if (on?.ACTIVE !== 'X') return []; const out = [], add = (check, key, expected, actual) => out.push({ check, key, expected, actual }), q = (s, ...a) => db.query(s, ...a), cut = archived(db), sums = (f, t = 'HSL') => ['VT', ...MONTHS].map(m => `ROUND(SUM(${f}"${t}${m}"),2) ${t}${m}`).join(','), S = ['VT', ...MONTHS];
   const zero = db.one('T8G30B', { LINETYPE: '01001' })?.ACCOUNT, cos = new Map(db.select('T882G', {}).map(g => [g.RBUKRS + g.RLDNR, g])), lead = db.one('T881', { XLEADING: 'X' }).RLDNR, limit = new Map([...cos].map(([k, g]) => { const d = cut.get(g.RBUKRS); if (!d) return [k, '']; const f = fiscal(d, g.PERIV); return [k, f.gjahr + pad(f.monat, 2)]; })), old = (b, l, y, m) => y + m <= limit.get(b + l);
-  const plus = (m, k, v) => m.set(k, (m.get(k) || 0) + v), items = new Map(), totals = new Map(), centre = new Map();
-  for (const r of q(`SELECT "RBUKRS" b,"RLDNR" l,"RYEAR" y,"RACCT" a,"PRCTR" p,"SEGMENT" s,"DRCRK" d,"POPER" m,SUM("HSL") h FROM "FAGLFLEXA" GROUP BY 1,2,3,4,5,6,7,8`)) items.set([r.b, r.l, r.y, r.a, r.p, r.s, r.d, r.m.slice(1)].join('/'), r.h);
-  for (const r of q(`SELECT "RBUKRS" b,"RLDNR" l,"RYEAR" y,"RACCT" a,"PRCTR" p,"SEGMENT" s,"DRCRK" d,${sums('')} FROM "FAGLFLEXT" WHERE "RRCTY"='0' GROUP BY 1,2,3,4,5,6,7`)) for (const m of S) { const v = r['HSL' + m]; if (!v) continue; if (m !== 'VT') totals.set([r.b, r.l, r.y, r.a, r.p, r.s, r.d, m].join('/'), v); plus(centre, [r.b, r.l, r.y, r.p, r.s, m].join('/'), v); }
+  const plus = (m, k, v) => m.set(k, (m.get(k) || 0) + v), items = new Map(), totals = new Map(), centre = new Map(), by = r => r.u || r.f ? [r.u, r.f] : []; // business and functional area
+  for (const r of q(`SELECT "RBUKRS" b,"RLDNR" l,"RYEAR" y,"RACCT" a,"PRCTR" p,"SEGMENT" s,"DRCRK" d,"POPER" m,"RBUSA" u,"RFAREA" f,SUM("HSL") h FROM "FAGLFLEXA" GROUP BY 1,2,3,4,5,6,7,8,9,10`)) items.set([r.b, r.l, r.y, r.a, r.p, r.s, r.d, r.m.slice(1), ...by(r)].join('/'), r.h);
+  for (const r of q(`SELECT "RBUKRS" b,"RLDNR" l,"RYEAR" y,"RACCT" a,"PRCTR" p,"SEGMENT" s,"DRCRK" d,"RBUSA" u,"RFAREA" f,${sums('')} FROM "FAGLFLEXT" WHERE "RRCTY"='0' GROUP BY 1,2,3,4,5,6,7,8,9`)) for (const m of S) { const v = r['HSL' + m]; if (!v) continue; if (m !== 'VT') totals.set([r.b, r.l, r.y, r.a, r.p, r.s, r.d, m, ...by(r)].join('/'), v); plus(centre, [r.b, r.l, r.y, r.p, r.s, m].join('/'), v); }
   for (const k of new Set([...items.keys(), ...totals.keys()])) { const [b, l, y, a, , , , m] = k.split('/'), x = r2(items.get(k) || 0), t = r2(totals.get(k) || 0); if (!near(x, t) && !old(b, l, y, m)) add('NEW_LEDGER_LINES_VS_TOTALS', k, x, t); }
   for (const [k, v] of centre) if (Math.abs(v) > 0.05) add('PROFIT_CENTRE_BALANCE', k, 0, r2(v));
   for (const r of q(`SELECT "RBUKRS" b,"RLDNR" l,"BELNR" n,"GJAHR" y,"PRCTR" p,SUM("HSL") h FROM "FAGLFLEXA" GROUP BY 1,2,3,4,5 HAVING ABS(SUM("HSL"))>0.005`)) add('SPLIT_BALANCE', `${r.b}/${r.n}/${r.y}/${r.l}/${r.p}`, 0, r2(r.h));
@@ -125,15 +125,16 @@ function core(db) {
   for (const r of q(`SELECT DISTINCT b.BUKRS,b.BELNR,b.GJAHR FROM BSEG b LEFT JOIN BKPF k ON ${DOC('k', 'b')} WHERE k.BELNR IS NULL`)) add('LINES_WITHOUT_HEADER', doc(r), 'header', 'none');
 
   // Line items against monthly totals: G/L accounts (GLT0), vendors (LFC1) and customers (KNC1), special G/L items per year (LFC3, KNC3).
-  const gl = new Map(), glt0 = new Map(), glYear = new Map(), open = new Map(), started = new Set(), acct = Object.fromEntries(Object.entries(PARTNER).map(([k, P]) => [k, { P, lines: new Map(), totals: new Map(), year: new Map(), open: new Map(), started: new Set(), special: new Map(), specialTotals: new Map(), specialYear: new Map(), specialOpen: new Map() }]));
-  for (const r of q(`SELECT b.BUKRS,b.GJAHR,b.HKONT,b.PSWSL,b.SHKZG,b.KOART K,b.LIFNR,b.KUNNR,b.UMSKZ,k.MONAT, SUM(b.DMBTR) d, SUM(b.PSWBT) t FROM BSEG b JOIN BKPF k ON ${DOC('k', 'b')} WHERE k.BSTAT NOT IN ('D','S') GROUP BY 1,2,3,4,5,6,7,8,9,10`)) {
-    const s = r.SHKZG === 'S' ? 1 : -1, k = `${r.BUKRS}/${r.GJAHR}/${r.HKONT}/${r.PSWSL}/${r.SHKZG}/${r.MONAT}`; plus(gl, k, s * r.d); plus(gl, k + '/doc.currency', s * r.t);
-    const A = acct[r.K]; if (A) { const id = `${r.BUKRS}/${r.GJAHR}/${r[A.P.field]}`; if (r.UMSKZ) plus(A.special, `${id}/${r.UMSKZ}/${r.SHKZG}`, r.d); else plus(A.lines, `${id}/${r.SHKZG}/${r.MONAT}`, r.d); }
+  const gl = new Map(), glt0 = new Map(), glYear = new Map(), open = new Map(), areaYear = new Map(), areaOpen = new Map(), started = new Set(), acct = Object.fromEntries(Object.entries(PARTNER).map(([k, P]) => [k, { P, lines: new Map(), totals: new Map(), year: new Map(), open: new Map(), started: new Set(), special: new Map(), specialTotals: new Map(), specialYear: new Map(), specialOpen: new Map() }]));
+  for (const r of q(`SELECT b.BUKRS,b.GJAHR,b.HKONT,b.PSWSL,b.SHKZG,b.KOART K,b.LIFNR,b.KUNNR,b.UMSKZ,k.MONAT,b.GSBER,b.XNEGP, SUM(b.DMBTR) d, SUM(b.PSWBT) t FROM BSEG b JOIN BKPF k ON ${DOC('k', 'b')} WHERE k.BSTAT NOT IN ('D','S') GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12`)) {
+    // A negative posting stands on the other side of the totals, with a minus
+    const s = r.SHKZG === 'S' ? 1 : -1, side = totalSide(r), up = side === r.SHKZG ? 1 : -1, k = `${r.BUKRS}/${r.GJAHR}/${r.HKONT}/${r.PSWSL}${r.GSBER && ' ' + r.GSBER}/${side}/${r.MONAT}`; plus(gl, k, s * r.d); plus(gl, k + '/doc.currency', s * r.t);
+    const A = acct[r.K]; if (A) { const id = `${r.BUKRS}/${r.GJAHR}/${r[A.P.field]}`; if (r.UMSKZ) plus(A.special, `${id}/${r.UMSKZ}/${side}`, up * r.d); else plus(A.lines, `${id}/${side}/${r.MONAT}`, up * r.d); }
   }
   for (const r of q(`SELECT * FROM GLT0 WHERE RLDNR='00'`)) {
-    const y = `${r.BUKRS}/${r.RYEAR}/${r.RACCT}`; let total = 0; plus(open, y, r.HSLVT); if (r.HSLVT) started.add(`${r.BUKRS}/${r.RYEAR}`);
-    for (const m of MONTHS) if (r['HSL' + m] || r['TSL' + m]) { const k = `${y}/${r.RTCUR}/${r.DRCRK}/${m}`; plus(glt0, k, r['HSL' + m]); plus(glt0, k + '/doc.currency', r['TSL' + m]); total += r['HSL' + m]; }
-    plus(glYear, y, total);
+    const y = `${r.BUKRS}/${r.RYEAR}/${r.RACCT}`; let total = 0; plus(open, y, r.HSLVT); plus(areaOpen, `${y}/${r.RBUSA}`, r.HSLVT); if (r.HSLVT) started.add(`${r.BUKRS}/${r.RYEAR}`);
+    for (const m of MONTHS) if (r['HSL' + m] || r['TSL' + m]) { const k = `${y}/${r.RTCUR}${r.RBUSA && ' ' + r.RBUSA}/${r.DRCRK}/${m}`; plus(glt0, k, r['HSL' + m]); plus(glt0, k + '/doc.currency', r['TSL' + m]); total += r['HSL' + m]; }
+    plus(glYear, y, total); plus(areaYear, `${y}/${r.RBUSA}`, total);
   }
   partly('LINES_VS_GLT0', gl, glt0, k => { const [b, y, , , , m] = k.split('/'); return old(b, y, m); });
   // Each month of the ledger balances, with or without line items. In the archived months this finds a wrong total.
@@ -161,7 +162,9 @@ function core(db) {
     }
   };
   const info = new Map(db.select('T001', {}).map(t => [t.BUKRS, { pl: pnl(db, t.KTOPL), re: retained(db, t.KTOPL) }]));
-  carried('CARRYFORWARD_GL', open, glYear, started, (c, a) => info.get(c)?.pl.has(a) ? info.get(c).re : a); 
+  carried('CARRYFORWARD_GL', open, glYear, started, (c, a) => info.get(c)?.pl.has(a) ? info.get(c).re : a);
+  // The same for each business area. An account that is wrong as a whole was named already.
+  if ([...areaYear.keys()].some(k => !k.endsWith('/'))) { const known = new Set(out.filter(x => x.check === 'CARRYFORWARD_GL').map(x => x.key)), n = out.length; carried('CARRYFORWARD_BUSINESS_AREA', areaOpen, areaYear, started, (c, k) => { const [a, area] = k.split('/'); return (info.get(c)?.pl.has(a) ? info.get(c).re : a) + '/' + area; }); for (const x of out.splice(n)) if (!known.has(x.key.split('/').slice(0, 3).join('/'))) out.push(x); }
   for (const A of Object.values(acct)) { const n = 'CARRYFORWARD_' + A.P.name.toUpperCase(), any = new Set([...A.started, ...started]); carried(n, A.open, A.year, any, (c, a) => a); carried(n + '_SPECIAL', A.specialOpen, A.specialYear, any, (c, a) => a); }
 
   // Index tables against the line items, both ways. Then ledger against sub-ledger.

@@ -1,9 +1,10 @@
 // Users, addresses of persons, roles, authorizations and the transaction list.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { Rng, addDays, pad } from '../core/util.js';
 import { TCODES as BASE_TCODES } from './tcodes.js';
 import { staffing, keepSeats, administration } from './staff.js';
 import { Ctx } from '../core/system.js';
-import { AREAS, merged } from '../areas/index.js';
+import { AREAS, ORDER, has, merged } from '../areas/index.js';
 
 export const luw = (sys, fn) => sys.inLuw ? fn() : sys.batch(fn);
 // Filled by users(). The same object is sys.users.
@@ -104,9 +105,12 @@ SP02|Display Spool Requests|RSPOSP01NR|101
 SBWP|SAP Business Workplace|SAPMSSO0|1000`.split('\n').map(l => l.split('|'));
 export const VENDOR_TCODES = ['FK01', 'FK02', 'XK01', 'XK02', 'MK01', 'MK02'], PAY_TCODES = ['F110', 'F-53', 'F-58', 'F-48'], PO_TCODES = ['ME21N', 'ME22N', 'ME59N'], RELEASE_TCODES = ['ME29N', 'ME28'];
 
+// Is a role made by an area that this build leaves out (ECC_AREAS, ECC_EDGES)? With all areas in the build the answer is always no, so a wrong role name stops the build.
+const leftOut = role => ORDER.filter(n => !has(n) || (n === 'edges' && process.env.ECC_EDGES)).some(n => { const dir = new URL(`../areas/${n}/`, import.meta.url); return existsSync(dir) && readdirSync(dir).some(f => f.endsWith('.js') && readFileSync(new URL(f, dir), 'utf8').includes(`${role}: {`)); });
 export function users(sys, c) {
   const TCODES = { ...merged('tcodes'), ...BASE_TCODES }, ROLES = structuredClone({ ...BASE_ROLES, ...merged('roles') }), FUNCTION = { ...BASE_FUNCTION, ...merged('jobTitles') }, CLASS = { ...BASE_CLASS, ...merged('jobClasses') };
-  for (const [n, t] of Object.entries(merged('moreTcodes'))) ROLES[n].run += ' ' + t; // areas may add transactions to existing roles
+  // Areas may add transactions to existing roles, two of them also to the same one
+  for (const a of AREAS) for (const [n, t] of Object.entries(a.moreTcodes || {})) if (ROLES[n]) ROLES[n].run += ' ' + t; else if (!leftOut(n)) throw new Error(`moreTcodes of ${a.name}: role ${n} is not defined`);
   const { db } = sys, r = sys.rng.fork('users'), people = roster(c), plan = people.plan, joiners = plan.map(p => p.joiner), end = c.end, truth = t => sys.truth?.push({ sub: 'access', ...t });
   luw(sys, () => {
     // Transactions and authorization objects. The landscape part may have written some already.
