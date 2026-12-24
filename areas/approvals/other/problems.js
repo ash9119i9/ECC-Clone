@@ -55,10 +55,11 @@ export function history(h) {
 
   // --- Leave: taken without a request, approved when it had begun, approved by a colleague. O.leave asks O.odd for each earned leave that somebody wishes; the numbers of the cases are drawn before.
   if (hr) {
-    const turn = new Map(), free = r.shuffle(Array.from({ length: long ? Math.min(210, Math.round(days / 2)) : 14 }, (_, i) => i + 6)); for (const kind of ['none', 'late', 'other']) for (let n = long ? r.int(1, 3) : 1; n > 0; n--) turn.set(free.pop(), kind); let n = 0; const wait = [], asked = new Set();
+    const turn = new Map(), free = r.shuffle(Array.from({ length: long ? Math.min(210, Math.round(days / 2)) : 14 }, (_, i) => i + 6)); for (const kind of ['none', 'late', 'other']) for (let n = long ? r.int(1, 3) : 1; n > 0; n--) turn.set(free.pop(), kind); let n = 0; const wait = [], asked = new Set(); // who approved is only in the work item, and those of the first months are in the archive after two years
+    const rd = h.rng.fork('problems/leave'), due = long ? Array.from({ length: rd.int(1, 3) }, () => addDays(last, -rd.int(45, 380))).sort() : [];
     const seats = new Set(db.query("SELECT OBJID o FROM HRP1001 WHERE OTYPE='S' AND RSIGN='A' AND RELAT='012'").map(x => x.o)), admin = () => r.pick(U.by.hradmin), clerks = d => hr.staff.filter(p => p.user && !p.left && !seats.has(p.plans) && W.canAct(h, p.user, d) && W.canAct(h, p.user, addDays(d, 1)) && sys.allowed(p.user, 'SBWP'));
     O.odd = (e, p, own) => {
-      const k = turn.get(++n); if (k) wait.push(k); if (!wait.length) asked.add(p.pernr); if (!wait.length || own.days > 5 || own.begda < addDays(e.date, 3)) return false; const w = wait.findIndex(k => k !== 'none' || asked.has(p.pernr)), kind = w < 0 ? null : wait.splice(w, 1)[0], x = { ...own, pernr: p.pernr };
+      const k = turn.get(++n); if (k && !(long && k === 'other')) wait.push(k); while (due[0] <= e.date) { due.shift(); wait.unshift('other'); } if (!wait.length) asked.add(p.pernr); if (!wait.length || own.days > 5 || own.begda < addDays(e.date, 3)) return false; const w = wait.findIndex(k => k !== 'none' || asked.has(p.pernr)), kind = w < 0 ? null : wait.splice(w, 1)[0], x = { ...own, pernr: p.pernr };
       asked.add(p.pernr); if (!kind) return false;
       if (kind === 'none') { at(addDays(own.endda, r.int(1, 6)), clock(), f => h.run(f, 'PA61', admin(), { list: [x] })); return true; }
       if (kind === 'late') { O.send(e, p.user, own, { late: r.int(1, 3) }); return true; }

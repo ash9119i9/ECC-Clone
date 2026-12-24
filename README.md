@@ -25,7 +25,7 @@ Ravi Pumps makes and sells pumps. Company 1000 has a factory (plant 1010) and a 
 
 ## What is inside
 
-Ravi Pumps after two years: 2,973 tables, 1,933 of them filled, with 9.6 million rows. That includes 182,469 accounting documents with 623,360 ledger lines, 78,869 goods documents, 10,204 purchasing documents, 17,026 sales documents and 20,971 orders of production, maintenance and controlling. The company has 728 own ABAP sources with about 54,000 lines. The users have 331 transactions that post. The database takes 3.4 GB, and the small development and test systems next to it 0.2 GB.
+Ravi Pumps after two years: 2,973 tables, 1,933 of them filled, with 9.6 million rows. That includes 181,894 accounting documents with 621,358 ledger lines, 78,715 goods documents, 10,211 purchasing documents, 17,126 sales documents and 20,988 orders of production, maintenance and controlling. The company has 728 own ABAP sources with about 54,000 lines. The users have 331 transactions that post. The database takes 3.4 GB, and the small development and test systems next to it 0.2 GB.
 
 | Area | What people do in it |
 | --- | --- |
@@ -56,7 +56,7 @@ Ravi Pumps after two years: 2,973 tables, 1,933 of them filled, with 9.6 million
 
 ## The answer key
 
-Each build hides about 3,800 items of 234 kinds, such as double suppliers, orders split to avoid approval, bills entered twice, users with too many rights and programs nobody uses. `truth/KINDS.md` and `areas/*/KINDS.md` define them, and the layer may read those pages. The answers are in `truth/answers/`. About 760 of them are decoys that only look like problems.
+Each build hides about 3,900 items of 236 kinds, such as double suppliers, orders split to avoid approval, bills entered twice, users with too many rights and programs nobody uses. `truth/KINDS.md` and `areas/*/KINDS.md` define them, and the layer may read those pages. The answers are in `truth/answers/`. About 760 of them are decoys that only look like problems.
 
 Use companies the way `rsi/` uses its cases: learn on some, choose on others, and report the score only on companies nobody has looked at.
 
