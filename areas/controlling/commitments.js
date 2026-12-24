@@ -7,7 +7,7 @@ const objectOf = (k, kokrs) => k.NPLNR && +k.AUFPL ? 'NV' + k.AUFPL + k.APLZL : 
 
 /* Builds all commitments again from the open purchasing documents, as SAP's programs RKANBU01 (requisitions) and RKANBU02 (orders) do. Returns the number of lines. */
 export function rebuild(ctx) {
-  const { db } = ctx, area = new Map(db.select('TKA02', {}).map(x => [x.BUKRS, x.KOKRS])), active = (kokrs, year) => db.count('TKA00', { KOKRS: kokrs, GJAHR: year, OAUFT: 'X' }), sums = new Map(); let n = 0;
+  const { db } = ctx, area = new Map(db.select('TKA02', {}).map(x => [x.BUKRS, x.KOKRS])), active = (kokrs, year) => db.count('TKA00', { KOKRS: kokrs, GJAHR: year, OAUFT: '1' }), sums = new Map(); let n = 0;
   for (const o of db.query(`SELECT DISTINCT "OBJNR" o FROM "COOI"`)) db.delete('COOI', { OBJNR: o.o }); for (const o of db.query(`SELECT DISTINCT "OBJNR" o FROM "COSP" WHERE "WRTTP" IN ('21','22') AND ("OBJNR" LIKE 'KS%' OR "OBJNR" LIKE 'OR%')`)) db.delete('COSP', { OBJNR: o.o, WRTTP: ['21', '22'] });
   const add = (k, bukrs, x) => {
     const kokrs = area.get(bukrs), objnr = kokrs && objectOf(k, kokrs), { gjahr, monat } = ctx.fiscal(bukrs, x.date); if (!objnr || !k.SAKTO || x.value <= 0.5 || !active(kokrs, gjahr)) return; const waers = db.one('T001', { BUKRS: bukrs }).WAERS, all = v => ({ WHGBTR: v, WKGBTR: v, WOGBTR: v, WLGBTR: v });

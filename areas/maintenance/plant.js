@@ -47,7 +47,7 @@ const both = (db, qmnum, set) => { for (const t of ['QMEL', 'QMIH']) { const x =
 const notification = qmart => (ctx, p) => {
   const { db } = ctx, type = db.one('TQ80', { QMART: p.qmart || qmart }) || ctx.error('IM', '421', 'Notification type is not defined'), qmnum = ctx.number('QMEL_NR', '01', { len: 12 }), objnr = 'QM' + qmnum;
   const e = get(db, 'EQUI', { EQUNR: p.equnr }, 'EQUNR OBJNR') || ctx.error('IE', '063', `Equipment ${p.equnr} does not exist`), z = placeOf(db, p.equnr, ctx.date), l = db.one('ILOA', { ILOAN: z.ILOAN }), pr = db.one('T356', { ARTPR: type.ARTPR, PRIOK: p.priok || '3' }), from = p.ausvn || ctx.date;
-  if (isStatus(db, e.OBJNR, 'I0320')) ctx.error('IE', '147', `Equipment ${p.equnr} is inactive`);
+  if (isStatus(db, e.OBJNR, 'I0320')) ctx.error('BS', '013', `System status INAC is active (IEQ ${p.equnr})`);
   const row = { QMNUM: qmnum, QMART: type.QMART, QMTXT: p.qmtxt, ARTPR: type.ARTPR, PRIOK: p.priok || '3', ERNAM: ctx.user, ERDAT: ctx.date, ERZEIT: ctx.time, MZEIT: ctx.time, QMDAT: ctx.date, QMNAM: ctx.user, STRMN: ctx.date, LTRMN: addDays(ctx.date, Number(pr.TAGEN)), OBJNR: objnr, FEKNZ: p.fecod ? 'X' : '', MAKNZ: p.task ? 'X' : '', HERKZ: type.HERKZ, MAWERK: l.SWERK, KZMLA: 'E', MATNR: '' };
   db.insert('QMEL', row);
   db.insert('QMIH', { QMNUM: qmnum, IWERK: z.IWERK, ILOAN: z.ILOAN, EQUNR: p.equnr, INGRP: z.INGRP, MSAUS: p.breakdown ? 'X' : '', AUSVN: from, AUZTV: p.auztv || ctx.time, MAUEH: 'STD', SCREENTY: '' });
@@ -61,7 +61,7 @@ const notification = qmart => (ctx, p) => {
 const hoursBetween = (d1, t1, d2, t2) => { const ms = (d, t) => Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6), +t.slice(0, 2), +t.slice(2, 4)); return (ms(d2, t2) - ms(d1, t1)) / 36e5; };
 export function IW22(ctx, p) {
   const { db } = ctx, v = get(db, 'VIQMEL', { QMNUM: p.qmnum }, 'OBJNR MSAUS AUSVN AUZTV MAKNZ') || ctx.error('IM', '502', `Notification ${p.qmnum} does not exist`); if (isStatus(db, v.OBJNR, 'I0072')) ctx.error('IM', '408', `Notification ${p.qmnum} is already completed`);
-  const end = p.ausbs || ctx.date, at = p.ausbs ? p.auztb : ctx.time, h = v.MSAUS ? hoursBetween(v.AUSVN, v.AUZTV, end, at) : 0; if (h < 0) ctx.error('IM', '472', 'The end of the malfunction is before its start');
+  const end = p.ausbs || ctx.date, at = p.ausbs ? p.auztb : ctx.time, h = v.MSAUS ? hoursBetween(v.AUSVN, v.AUZTV, end, at) : 0; if (h < 0) ctx.error('IM', '472', 'Malfunction end is before malfunction start');
   both(db, p.qmnum, { QMDAB: ctx.date, QMZAB: ctx.time, BEZDT: ctx.date, BEZUR: ctx.time, AENAM: ctx.user, AEDAT: ctx.date, ...(v.MSAUS && { AUSBS: end, AUZTB: at, AUSZT: Math.round(h * 3600) }) }); // the length of the breakdown is kept in seconds
   if (v.MAKNZ) db.update('QMSM', { QMNUM: p.qmnum }, { ERLNAM: ctx.user, ERLDAT: ctx.date, ERLZEIT: ctx.time }); setStatus(ctx, v.OBJNR, 'QMI', ['I0072'], ['I0068', 'I0070']); return { qmnum: p.qmnum };
 }
@@ -70,15 +70,15 @@ export function IW22(ctx, p) {
 /* IW31 { auart, equnr, ktext, priok, gstrp, gltrp, qmnum?, ops: [{ text, hours, persons, steus }], parts: [{ matnr, menge }], plan?: { warpl, abnum, wapos }, release? } -> { aufnr }
    Operations with control key PM03 are done by a supplier. The rule sends the costs to the cost centre of the equipment, or to maintenance itself when it has none. */
 export function IW31(ctx, p) {
-  const { db } = ctx, type = db.one('T003O', { AUART: p.auart }); if (type?.AUTYP !== '30') ctx.error('CO', '001', `Order type ${p.auart} is not a maintenance order type`);
-  const e = get(db, 'EQUI', { EQUNR: p.equnr }, 'EQUNR OBJNR') || ctx.error('IE', '063', `Equipment ${p.equnr} does not exist`), z = placeOf(db, p.equnr, ctx.date), l = db.one('ILOA', { ILOAN: z.ILOAN }); if (isStatus(db, e.OBJNR, 'I0320')) ctx.error('IE', '147', `Equipment ${p.equnr} is inactive`);
+  const { db } = ctx, type = db.one('T003O', { AUART: p.auart }); if (type?.AUTYP !== '30') ctx.error('KO', '023', `Order type ${p.auart} has invalid order category`);
+  const e = get(db, 'EQUI', { EQUNR: p.equnr }, 'EQUNR OBJNR') || ctx.error('IE', '063', `Equipment ${p.equnr} does not exist`), z = placeOf(db, p.equnr, ctx.date), l = db.one('ILOA', { ILOAN: z.ILOAN }); if (isStatus(db, e.OBJNR, 'I0320')) ctx.error('BS', '013', `System status INAC is active (IEQ ${p.equnr})`);
   const aufnr = ctx.number('AUFTRAG', type.NUMKR, { len: 12 }), objnr = orderObject(aufnr), werks = l.SWERK, own = LABOUR.kostl[werks], cc = l.KOSTL || own, prctr = db.select('CSKS', { KOKRS: '1000', KOSTL: cc, DATBI: { op: '>=', v: ctx.date } }, { fields: ['PRCTR'], limit: 1 })[0]?.PRCTR || '';
   const start = p.gstrp || ctx.date, end = p.gltrp || start, aufpl = ctx.number('AUFPL', '01'), rsnum = p.parts?.length ? reservation(ctx) : '', stamp = { ERNAM: ctx.user, ERDAT: ctx.date };
   db.insert('AUFK', { AUFNR: aufnr, AUART: p.auart, AUTYP: '30', ...stamp, ERFZEIT: ctx.time, KTEXT: p.ktext, BUKRS: l.BUKRS, WERKS: werks, KOKRS: '1000', WAERS: 'INR', KOSTV: own, STDAT: ctx.date, ASTNR: '00', PHAS0: 'X', OBJNR: objnr, PRCTR: prctr, SCOPE: 'OC', VAPLZ: db.select('CRHD', { OBJTY: 'A', OBJID: z.GEWRK }, { fields: ['ARBPL'], limit: 1 })[0]?.ARBPL, WAWRK: werks });
   db.insert('AFKO', { AUFNR: aufnr, GSTRP: start, GLTRP: end, GSTRS: start, GLTRS: end, AUFPL: aufpl, RSNUM: rsnum, GAMNG: 1, GMEIN: 'EA', AUFLD: ctx.date });
   const kind = db.one('T350', { AUART: p.auart }); db.insert('AFIH', { AUFNR: aufnr, ARTPR: 'PM', PRIOK: p.priok || '3', EQUNR: p.equnr, ILOAN: z.ILOAN, IWERK: z.IWERK, INGPR: z.INGRP, PM_OBJTY: 'A', GEWRK: z.GEWRK, ILART: kind?.ILART, QMNUM: p.qmnum, PLKNZ: p.plan ? '1' : kind?.PLKNZ || '', ADDAT: p.plan ? ctx.date : '', ...(p.plan && { WARPL: p.plan.warpl, ABNUM: p.plan.abnum, WAPOS: p.plan.wapos }) });
   p.ops.forEach((o, i) => {
-    if (!db.count('T430', { PLNAW: 'I', STEUS: o.steus || 'PM01' })) ctx.error('CO', '755', `Control key ${o.steus} is not defined`);
+    if (!db.count('T430', { PLNAW: 'I', STEUS: o.steus || 'PM01' })) ctx.error('CO', '755', `Control key ${o.steus} is not defined (check entry)`);
     const aplzl = pad(i + 1, 8), work = r2(o.hours * (o.persons || 1)), k = { AUFPL: aufpl, APLZL: aplzl }, outside = o.steus === 'PM03', obj = 'OV' + aufpl + aplzl;
     db.insert('AFVC', { ...k, PLNFL: '000000', PLNTY: 'A', VORNR: pad((i + 1) * 10, 4), STEUS: o.steus || 'PM01', ARBID: outside ? '' : z.GEWRK, WERKS: werks, LTXA1: o.text, ANZMA: o.persons || 1, LARNT: outside ? '' : LABOUR.lstar, RUECK: ctx.number('RUECK', '01'), OBJNR: obj, ...(outside && { SAKTO: o.sakto, PREIS: o.preis, PEINH: 1, WAERS: 'INR', EKGRP: '002', EKORG: '1000', MATKL: o.matkl }) });
     db.insert('AFVV', { ...k, MEINH: 'EA', MGVRG: 1, DAUNO: o.hours, DAUNE: 'STD', ARBEI: work, ARBEH: 'STD', FSAVD: start, FSEDD: end, SSAVD: start, SSEDD: end, UMREN: 1, UMREZ: 1 }); setStatus(ctx, obj, 'OVG', ['I0001']);
@@ -93,7 +93,7 @@ function need(ctx, o, k) {
   const m = ctx.db.select('MARA', { MATNR: k.matnr }, { fields: ['MEINS', 'MATKL'] })[0] || ctx.error('M3', '305', `The material ${k.matnr} does not exist or is not activated`), price = ctx.db.select('MBEW', { MATNR: k.matnr, BWKEY: o.werks, BWTAR: '' }, { fields: ['VERPR', 'PEINH'] })[0];
   ctx.db.insert('RESB', { RSNUM: o.rsnum, RSPOS: pad(o.pos, 4), BDART: 'AR', XWAOK: 'X', MATNR: k.matnr, WERKS: o.werks, LGORT: '0003', BDTER: o.date, BDMNG: k.menge, MEINS: m.MEINS, ERFMG: k.menge, ERFME: m.MEINS, UMREZ: 1, UMREN: 1, SHKZG: 'H', BWART: '261', AUFNR: o.aufnr, POSTP: 'L', POSNR: pad(o.pos * 10, 4), AUFPL: o.aufpl, APLZL: '00000001', VORNR: '0010', OBJNR: 'OK' + pad(o.rsnum, 10) + pad(o.pos, 4), MATKL: m.MATKL, GPREIS: price?.VERPR || 0, PEINH: price?.PEINH || 1, WAERS: 'INR', KZVBR: 'V' });
 }
-const orderOf = (ctx, aufnr) => { const o = get(ctx.db, 'AUFK', { AUFNR: aufnr }, 'AUFNR AUTYP OBJNR WERKS BUKRS'); if (o?.AUTYP !== '30') ctx.error('CO', '017', `Order ${aufnr} not found`); if (isStatus(ctx.db, o.OBJNR, 'I0046')) ctx.error('RU', '494', `Order ${aufnr} is closed`); return o; };
+const orderOf = (ctx, aufnr) => { const o = get(ctx.db, 'AUFK', { AUFNR: aufnr }, 'AUFNR AUTYP OBJNR WERKS BUKRS'); if (o?.AUTYP !== '30') ctx.error('CO', '017', `Order ${aufnr} not found (check entry)`); if (isStatus(ctx.db, o.OBJNR, 'I0046')) ctx.error('RU', '494', `Order ${aufnr} is closed`); return o; };
 function release(ctx, o) {
   const { db } = ctx; setStatus(ctx, o.OBJNR, 'ORI', ['I0002'], ['I0001']); db.update('AUFK', { AUFNR: o.AUFNR }, { IDAT1: ctx.date, PHAS0: '', PHAS1: 'X', ASTNR: '20', AENAM: ctx.user, AEDAT: ctx.date }); db.update('AFKO', { AUFNR: o.AUFNR }, { FTRMI: ctx.date });
   const { AUFPL } = get(db, 'AFKO', { AUFNR: o.AUFNR }, 'AUFPL'); for (const v of db.select('AFVC', { AUFPL }, { fields: ['OBJNR'] })) status(ctx, v.OBJNR, ['I0002'], ['I0001']);
@@ -101,13 +101,13 @@ function release(ctx, o) {
 // IW32 { aufnr, do: 'release' | 'teco' | 'delete' | 'add' | 'order' }. add: more parts. order: the purchase order of an outside operation.
 export function IW32(ctx, p) {
   const { db } = ctx, o = orderOf(ctx, p.aufnr), on = s => isStatus(db, o.OBJNR, s), k = get(db, 'AFKO', { AUFNR: p.aufnr }, 'AUFPL RSNUM'), stamp = { AENAM: ctx.user, AEDAT: ctx.date };
-  if (p.do === 'release') { if (!on('I0001')) ctx.error('BS', '013', `System status does not allow "Release" (ORD ${p.aufnr})`); release(ctx, o); }
+  if (p.do === 'release') { if (!on('I0001')) ctx.error('BS', '007', `"Release" is not allowed (ORD ${p.aufnr})`); release(ctx, o); }
   else if (p.do === 'teco') {
-    if (!on('I0002')) ctx.error('BS', '013', `System status does not allow "Technically complete" (ORD ${p.aufnr})`);
+    if (!on('I0002')) ctx.error('BS', '007', `"Technically complete" is not allowed (ORD ${p.aufnr})`);
     setStatus(ctx, o.OBJNR, 'ORI', ['I0045'], ['I0002']); db.update('AUFK', { AUFNR: p.aufnr }, { IDAT2: ctx.date, PHAS1: '', PHAS2: 'X', ASTNR: '45', ...stamp }); db.update('AFKO', { AUFNR: p.aufnr }, { GLTRI: ctx.date, GETRI: ctx.date });
     if (k.RSNUM !== '0000000000') db.update('RESB', { RSNUM: k.RSNUM, KZEAR: '' }, { XLOEK: 'X' }); // what was not taken is no longer needed
     const h = get(db, 'AFIH', { AUFNR: p.aufnr }, 'WARPL ABNUM'); if (h.WARPL) db.update('MHIS', { WARPL: h.WARPL, ABNUM: h.ABNUM }, { LRMDT: ctx.date, TSENQ: 'X' });
-  } else if (p.do === 'delete') { if (balance(db, o.OBJNR)) ctx.error('CO', '686', `Order ${p.aufnr} still has costs`); setStatus(ctx, o.OBJNR, 'ORI', ['I0076']); db.update('AUFK', { AUFNR: p.aufnr }, { LOEKZ: 'X', ...stamp }); }
+  } else if (p.do === 'delete') { if (balance(db, o.OBJNR)) ctx.error('KO', '467', 'Balance for the order is not zero'); setStatus(ctx, o.OBJNR, 'ORI', ['I0076']); db.update('AUFK', { AUFNR: p.aufnr }, { LOEKZ: 'X', ...stamp }); }
   else if (p.do === 'add') { const rsnum = k.RSNUM === '0000000000' ? reservation(ctx) : k.RSNUM, n = db.count('RESB', { RSNUM: rsnum }); if (rsnum !== k.RSNUM) db.update('AFKO', { AUFNR: p.aufnr }, { RSNUM: rsnum }); p.parts.forEach((x, i) => need(ctx, { aufnr: p.aufnr, objnr: o.OBJNR, aufpl: k.AUFPL, rsnum, pos: n + i + 1, werks: o.WERKS, date: ctx.date }, x)); }
   else if (p.do === 'order') db.update('AFVC', { AUFPL: k.AUFPL, STEUS: 'PM03' }, { EBELN: p.ebeln, EBELP: '00010', LIFNR: p.lifnr });
   return { aufnr: p.aufnr };
@@ -120,8 +120,8 @@ export function IW38(ctx, { orders }) {
 /* IW41 { aufnr, vornr?, hours, pernr, isdd?, budat?, final?, text?, cats? }: actual hours of an operation. cats: number of the time sheet document they come from. The maintenance cost centre is relieved at the planned price of the activity type and the order is charged. */
 export function IW41(ctx, p) {
   const { db } = ctx, o = orderOf(ctx, p.aufnr), k = db.select('AFKO', { AUFNR: p.aufnr }, { fields: ['AUFPL', 'GSTRI'] })[0], budat = p.budat || ctx.date; if (!isStatus(db, o.OBJNR, 'I0002') && !isStatus(db, o.OBJNR, 'I0045')) ctx.error('RU', '125', `Order ${p.aufnr} is not released`);
-  if (!(p.hours > 0)) ctx.error('RU', '116', 'Enter the actual work'); const v = get(db, 'AFVC', { AUFPL: k.AUFPL, VORNR: p.vornr || '0010' }, 'AUFPL APLZL VORNR RUECK RMZHL LTXA1 ARBID OBJNR') || ctx.error('RU', '283', `Operation ${p.vornr} does not exist in order ${p.aufnr}`), own = LABOUR.kostl[o.WERKS], { gjahr, monat } = ctx.fiscal(o.BUKRS, budat);
-  const w = { AUFPL: v.AUFPL, APLZL: v.APLZL }, obj = activityObject(own, LABOUR.lstar), price = db.select('COST', { OBJNR: obj, GJAHR: gjahr, WRTTP: '01', VERSN: '000' }, { fields: ['TKG0' + monat], limit: 1 })[0]?.['TKG0' + monat]; if (!price) ctx.error('KI', '708', `No price for activity type ${own}/${LABOUR.lstar} in ${monat}.${gjahr}`);
+  if (!(p.hours > 0)) ctx.error('00', '055', 'Fill in all required entry fields'); const v = get(db, 'AFVC', { AUFPL: k.AUFPL, VORNR: p.vornr || '0010' }, 'AUFPL APLZL VORNR RUECK RMZHL LTXA1 ARBID OBJNR') || ctx.error('RU', '283', `Operation ${p.vornr} in order ${p.aufnr} does not exist`), own = LABOUR.kostl[o.WERKS], { gjahr, monat } = ctx.fiscal(o.BUKRS, budat);
+  const w = { AUFPL: v.AUFPL, APLZL: v.APLZL }, obj = activityObject(own, LABOUR.lstar), price = db.select('COST', { OBJNR: obj, GJAHR: gjahr, WRTTP: '01', VERSN: '000' }, { fields: ['TKG0' + monat], limit: 1 })[0]?.['TKG0' + monat]; if (!price) ctx.error('KI', '708', `No activity price found for ${own}/${LABOUR.lstar}.`);
   const rmzhl = pad(+v.RMZHL + 1, 8), day = p.isdd || budat, co = coPost(ctx, { bukrs: o.BUKRS, budat, vrgng: 'RKL', text: p.text || v.LTXA1, awtyp: 'AFRU', awkey: v.RUECK + rmzhl, lines: [{ from: obj, to: o.OBJNR, kstar: LABOUR.kstar, value: r2(p.hours * price), qty: p.hours, unit: 'STD' }] });
   db.insert('AFRU', { RUECK: v.RUECK, RMZHL: rmzhl, ERSDA: ctx.date, ERNAM: ctx.user, ERZET: ctx.time, BUDAT: budat, ARBID: v.ARBID, WERKS: o.WERKS, LTXA1: p.text, ISMNW: p.hours, ISMNE: 'STD', ISMNU: 'STD', LEARR: LABOUR.lstar, MEINH: 'EA', GMEIN: 'EA', PERNR: p.pernr, ISDD: day, IEDD: day, AUERU: p.final ? 'X' : '', AUFPL: v.AUFPL, APLZL: v.APLZL, AUFNR: p.aufnr, VORNR: v.VORNR, SKOKRS: '1000', SKOSTL: own, BELNR_IST: co.belnr, SATZA: p.final ? 'I40' : 'I20', MANUR: '1', ...(p.cats && { CATSBELNR: p.cats }) });
   db.update('AFVC', w, { RMZHL: rmzhl }); const a = db.select('AFVV', w, { fields: ['ISMNW', 'ISDD'] })[0]; db.update('AFVV', w, { ISMNW: r3(a.ISMNW + p.hours), IEDD: day, ...(a.ISDD === '00000000' && { ISDD: day }) }); if (k.GSTRI === '00000000') db.update('AFKO', { AUFNR: p.aufnr }, { GSTRI: day });
@@ -131,7 +131,7 @@ export function IW41(ctx, p) {
 }
 /* MIGO_GI { aufnr, budat, items: [{ matnr, menge, rspos? }] }: takes parts for an order out of the maintenance store and books them on the reservation. */
 export function MIGO_GI(ctx, p) {
-  const { db } = ctx, o = orderOf(ctx, p.aufnr); if (isStatus(db, o.OBJNR, 'I0001')) ctx.error('BS', '013', `System status does not allow "Goods issue" (ORD ${p.aufnr})`);
+  const { db } = ctx, o = orderOf(ctx, p.aufnr); if (isStatus(db, o.OBJNR, 'I0001')) ctx.error('BS', '007', `"Goods issue" is not allowed (ORD ${p.aufnr})`);
   const rsnum = db.select('AFKO', { AUFNR: p.aufnr }, { fields: ['RSNUM'] })[0].RSNUM, before = p.items.map(i => i.rspos ? db.one('RESB', { RSNUM: rsnum, RSPOS: i.rspos }) : null), price = i => db.select('MBEW', { MATNR: i.matnr, BWKEY: o.WERKS, BWTAR: '' }, { fields: ['VERPR', 'PEINH'] })[0];
   const r = goodsMovement(ctx, { bwart: '261', budat: p.budat, bldat: ctx.date, xblnr: p.xblnr, items: p.items.map((i, n) => ({ matnr: i.matnr, werks: o.WERKS, lgort: '0003', menge: i.menge, aufnr: p.aufnr, ...(before[n] && { RSNUM: rsnum, RSPOS: i.rspos }) })) });
   before.forEach((b, n) => { if (!b) return; const q = r3(b.ENMNG + p.items[n].menge); db.update('RESB', { RSNUM: rsnum, RSPOS: b.RSPOS, RSART: b.RSART }, { ENMNG: q, ENWRT: r2(b.ENWRT + p.items[n].menge * (price(p.items[n])?.VERPR || 0)), KZEAR: q >= b.BDMNG ? 'X' : '' }); }); return r;
@@ -167,7 +167,7 @@ export function IP30(ctx, p) {
 }
 // IK11 { point, value }: a new counter reading. The difference to the last one is the use since then. Hours are kept in seconds.
 export function IK11(ctx, p) {
-  const { db } = ctx, m = db.one('IMPTT', { POINT: p.point }) || ctx.error('IR', '001', `Measuring point ${p.point} does not exist`), last = db.select('IMRG', { POINT: p.point }, { order: 'IDATE DESC, ITIME DESC', limit: 1 })[0], v = p.value * 3600; if (last && v < last.READG) ctx.error('IR', '029', 'The counter reading is lower than the last one');
+  const { db } = ctx, m = db.one('IMPTT', { POINT: p.point }) || ctx.error('IR', '001', `Measuring point ${p.point} does not exist`), last = db.select('IMRG', { POINT: p.point }, { order: 'IDATE DESC, ITIME DESC', limit: 1 })[0], v = p.value * 3600; if (last && v < last.READG) ctx.error('IR', '032', `Counter reading smaller than in previous document ${last.MDOCM}`);
   const mdocm = nextKey(db, 'IMRG', 'MDOCM', 20); db.insert('IMRG', { MDOCM: mdocm, POINT: p.point, IDATE: ctx.date, ITIME: ctx.time, CNTRG: 'X', READR: ctx.user, ERDAT: ctx.date, ERUHR: ctx.time, ERNAM: ctx.user, READG: v, READGI: 'X', RECDV: v, RECDVI: 'X', RECDU: m.MRNGU, CNTRR: v, CNTRRI: 'X', CDIFF: last ? v - last.READG : 0, CDIFFI: last ? 'X' : '', PREST: '' }); return { mdocm };
 }
 export const handlers = { IK11, IL01, IE01, IE02, IW24: notification('M2'), IW25: notification('M3'), IW26: notification('M1'), IW22, IW31, IW32, IW38, IW41, MIGO_GI, IP41, IP10, IP30 };
@@ -208,7 +208,7 @@ export function master(sys, c) {
   }
   // Counters of the machines whose running hours matter
   const atinn = nextKey(db, 'CABN', 'ATINN', 10), points = []; db.insert('CABN', { ATINN: atinn, ADZHL: '0000', ATNAM: 'RUNNING_HOURS', ATFOR: 'NUM', ANZST: 8, ANZDZ: 1, MSEHI: 'STD', ATERF: '', ANAME: who(GO), ADATU: GO });
-  for (const e of list) if (!e.off && /COMPR|GENSET|FORKLIFT/.test(e.eqart)) { const point = nextKey(db, 'IMPTT', 'POINT', 12); db.insert('IMPTT', { POINT: point, MPOBJ: equipmentObject(e.equnr), PSORT: 'HOURS', PTTXT: 'Running hours', MLANG: 'E', MPTYP: 'M', IRFMP: '1', ERDAT: e.made, ERNAM: who(e.made), ATINN: atinn, EXPON: 0, DECIM: 0, MRNGU: 'STD', INDCT: 'X', CJUMP: 99999 * 3600, CJUMPI: 'X' }); points.push({ point, equnr: e.equnr, hours: r.int(900, 28000), daily: { COMPR: 16, GENSET: 1.2, FORKLIFT: 5 }[e.eqart] * (0.6 + r.next() * 0.6) }); }
+  for (const e of list) if (!e.off && /COMPR|GENSET|FORKLIFT/.test(e.eqart)) { const point = nextKey(db, 'IMPTT', 'POINT', 12); db.insert('IMPTT', { POINT: point, MPOBJ: equipmentObject(e.equnr), PSORT: 'HOURS', PTTXT: 'Running hours', MLANG: 'E', MPTYP: 'M', ERDAT: e.made, ERNAM: who(e.made), ATINN: atinn, EXPON: 0, DECIM: 0, MRNGU: 'STD', INDCT: 'X', CJUMP: 99999 * 3600, CJUMPI: 'X' }); points.push({ point, equnr: e.equnr, hours: r.int(900, 28000), daily: { COMPR: 16, GENSET: 1.2, FORKLIFT: 5 }[e.eqart] * (0.6 + r.next() * 0.6) }); }
   return { equipment: list, plans, places, teams, points };
 }
 // Machines and their fixed assets, when asset accounting is there: the equipment gets the number, inventory number and age of the asset. Not every asset has an equipment, and the other way round.

@@ -12,8 +12,8 @@ const EVERYWHERE = { // these field names mean the same in every table
 };
 const NAMES = t('NAME1 NAME2 NAME3 NAME4 SORTL MCOD1 MCOD2 MCOD3 SORT1 SORT2 MC_NAME1 STRAS');
 const BY_TABLE = { ADRP: t('NAME2 NAMEMIDDLE SORT1 SORT2 SORT_PHN MC_NAME2'), KNA1: NAMES, KNA1VV: NAMES, ADRC: [...NAMES, 'SORT_PHN', 'STREET', 'MC_STREET'], T012: ['NAME1'], KNVK: t('NAMEV NAME1 PARAU SORTL TITEL_AP SPNAM'), ADRCT: ['REMARK'], PAYR: t('ZNME1 ZNME2 ZNME3 ZNME4 ZSTRA ZPFOR'), REGUH: t('NAME1 NAME2 NAME3 NAME4 STRAS ZNME1 ZNME2 ZNME3 ZNME4 ZSTRA'), REGUP: ['SSTRAS'], ESLL: ['PERSEXT'],
-  PA0001: t('ENAME SNAME'), PA0002: t('NACHN NACH2 VORNA NCHMC VNAMC RUFNM'), PA0006: t('NAME2 STRAS LOCAT'), PA0105: t('USRID USRID_LONG'), PA0021: t('FANAM FAVOR FASEX'), PA0185: t('ICNUM ICOLD DOCN1'), PA0587: t('EEPFN EEPNN EEPFM EEPNM'), PA0588: t('ESINO TICNO ESINM TICNM'), ZMM_VENDOR_EXT: ['CONTACT'], CSKS: ['VERAK'], CEPC: ['VERAK'] };
-const PERSONAL = { KNA1: { KNURL: 'mail' }, LFA1: { LFURL: 'mail' }, PA0002: { GBJHR: 'date', GBMON: 'date', GBTAG: 'date', GESCH: 'date', FAMST: 'date', NATIO: 'date', ANZKD: 'date' }, PA0006: { TELNR: 'phone' }, PA0021: { FGBDT: 'date' }, ZMM_VENDOR_EXT: { MOBILE: 'phone', EMAIL: 'mail' }, ZRP_MAIL_LIST: { EMAIL: 'mail' }, ZFI_GST_2A: { GSTIN: 'tax' } };
+  PA0001: t('ENAME SNAME'), PA0002: t('NACHN NACH2 VORNA NCHMC VNAMC RUFNM MIDNM INITS'), VBAK: ['BNAME'], T001S: ['SNAME'], PA0006: t('NAME2 STRAS LOCAT ORT02'), PA0105: t('USRID USRID_LONG'), PA0021: t('FANAM FAVOR FASEX'), PA0185: t('ICNUM ICOLD DOCN1'), PA0587: t('EEPFN EEPNN EEPFM EEPNM'), PA0588: t('ESINO TICNO ESINM TICNM'), ZMM_VENDOR_EXT: ['CONTACT'], CSKS: ['VERAK'], CEPC: ['VERAK'] };
+const PERSONAL = { KNA1: { KNURL: 'mail' }, LFA1: { LFURL: 'mail' }, PA0002: { GBJHR: 'date', GBMON: 'date', GBTAG: 'date', GESCH: 'date', FAMST: 'date', FAMDT: 'date', NATIO: 'date', ANZKD: 'date' }, PA0006: { TELNR: 'phone' }, PA0021: { FGBDT: 'date' }, ZMM_VENDOR_EXT: { MOBILE: 'phone', EMAIL: 'mail' }, ZRP_MAIL_LIST: { EMAIL: 'mail' }, ZFI_GST_2A: { GSTIN: 'tax' } };
 const OWN = new Set(['T001']); // the company's own tax number is not personal
 const KIND = new Map(Object.entries(EVERYWHERE).flatMap(([k, fs]) => fs.map(f => [f, k])));
 // A vendor's name is kept, because duplicates are found by name, unless the vendor is a natural person (LFA1-STKZN).
@@ -31,6 +31,7 @@ export function masker({ key, extra = {} }) {
     return p.slice(0, len);
   };
   return {
+    kindOf, value: pseudo, // for what BAPIs and DataSources give, see extract.js
     fields: (table, info) => info.filter(f => kindOf(table, f.name, table === 'LFA1')).map(f => f.name).concat(table === 'CDPOS' ? ['TABKEY', 'VALUE_NEW', 'VALUE_OLD'] : []),
     // infoOf(table) gives the field list of another table, or null. Change documents hold values and keys of other tables.
     async row(table, info, r, infoOf) {

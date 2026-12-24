@@ -34,13 +34,13 @@ followers.push((ctx, doc) => {
 function place(ctx, lgnum, p) {
   const { db } = ctx, m = db.one('MLGN', { MATNR: p.MATNR, LGNUM: lgnum }) || {}, type = m.LTKZE || '001', fixed = db.one('MLGT', { MATNR: p.MATNR, LGNUM: lgnum, LGTYP: type })?.LGPLA; if (fixed) return { LGTYP: type, LGPLA: fixed };
   const same = db.select('LQUA', { LGNUM: lgnum, MATNR: p.MATNR, CHARG: p.CHARG, BESTQ: p.BESTQ, LGTYP: { op: '<', v: '900' } }, { limit: 1 })[0]; if (same) return { LGTYP: same.LGTYP, LGPLA: same.LGPLA };
-  const free = db.select('LAGP', { LGNUM: lgnum, LGTYP: '001', KZLER: 'X', SKZUE: '' }, { order: 'REIHF', limit: 1 })[0]; if (!free) ctx.error('L3', '009', `No empty storage bin found in storage type 001 of warehouse ${lgnum}`); return { LGTYP: '001', LGPLA: free.LGPLA };
+  const free = db.select('LAGP', { LGNUM: lgnum, LGTYP: '001', KZLER: 'X', SKZUE: '' }, { order: 'REIHF', limit: 1 })[0]; if (!free) ctx.error('L3', '009', 'No destination storage bin to be found in storage type 001'); return { LGTYP: '001', LGPLA: free.LGPLA };
 }
 // LT04 { lgnum, tbnum: one or a list }: transfer orders for transfer requirements. What cannot be picked yet stays open.
 function LT04(ctx, p) {
   const { db } = ctx, lgnum = p.lgnum, out = [];
   for (const tbnum of [p.tbnum].flat()) {
-    const key = { LGNUM: lgnum, TBNUM: tbnum }, h = db.one('LTBK', key); if (!h || h.STATU === 'E') ctx.error('L3', '509', `Transfer requirement ${tbnum} does not exist or is completed`);
+    const key = { LGNUM: lgnum, TBNUM: tbnum }, h = db.one('LTBK', key); if (!h || h.STATU === 'E') ctx.error('L3', '046', `Transfer requirement ${tbnum} does not exist (check your entry)`);
     const inward = !!h.VLTYP, all = db.select('LTBP', key, { order: 'TBPOS' }), moves = [];
     for (const b of all.filter(b => !b.ELIKZ)) {
       let left = r3(b.MENGE - b.TAMEN); const same = { MATNR: b.MATNR, WERKS: b.WERKS, LGORT: b.LGORT, CHARG: b.CHARG, BESTQ: b.BESTQ, MEINS: b.MEINS, VFDAT: b.VFDAT, WDATU: b.WDATU }, area = { LGTYP: h.VLTYP || h.NLTYP, LGPLA: h.VLPLA || h.NLPLA }, was = moves.length;
@@ -63,7 +63,7 @@ function reserve(ctx, lgnum, m) {
 // LT12 { lgnum, tanum: one or a list, found?: { 'TANUM/TAPOS': quantity } }: confirms. What is missing goes to the difference area 999. When goods are picked, the rest is asked for again.
 function LT12(ctx, p) {
   const { db } = ctx, lgnum = p.lgnum; for (const tanum of [p.tanum].flat()) {
-    const key = { LGNUM: lgnum, TANUM: tanum }, h = db.one('LTAK', key); if (!h) ctx.error('L3', '580', `Transfer order ${tanum} does not exist`); if (h.KQUIT) ctx.error('L3', '571', `Transfer order ${tanum} is already confirmed`);
+    const key = { LGNUM: lgnum, TANUM: tanum }, h = db.one('LTAK', key); if (!h) ctx.error('L3', '580', 'Transfer order does not exist'); if (h.KQUIT) ctx.error('L3', '571', 'Transfer order is already confirmed');
     for (const t of db.select('LTAP', key, { order: 'TAPOS' })) {
       const w = (typ, pla) => ({ LGNUM: lgnum, LGTYP: typ, LGPLA: pla, MATNR: t.MATNR, CHARG: t.CHARG, BESTQ: t.BESTQ, WERKS: t.WERKS, LGORT: t.LGORT, MEINS: t.MEINS, VFDAT: t.VFDAT, WDATU: t.WDATU }), n = t.VSOLM, is = Math.min(n, p.found?.[tanum + '/' + Number(t.TAPOS)] ?? n), miss = r3(n - is);
       for (const [k, f, dq] of [[w(t.VLTYP, t.VLPLA), 'AUSME', -n], [w(t.NLTYP, t.NLPLA), 'EINME', n]]) { const { WERKS, LGORT, MEINS, VFDAT, WDATU, ...id } = k, q = db.one('LQUA', id); if (q) db.update('LQUA', { LGNUM: lgnum, LQNUM: q.LQNUM }, { [f]: Math.max(0, r3(q[f] - n)) }); quant(ctx, k, f === 'EINME' ? is : dq); }
@@ -76,7 +76,7 @@ function LT12(ctx, p) {
 }
 // LT01 { lgnum, matnr, werks, lgort, menge, charg?, bestq?, from: { LGTYP, LGPLA }, to: { LGTYP, LGPLA } }: moves goods from bin to bin, without a requirement
 function LT01(ctx, p) {
-  const { db } = ctx, meins = db.one('MARA', { MATNR: p.matnr }).MEINS, same = { MATNR: p.matnr, WERKS: p.werks, LGORT: p.lgort, CHARG: p.charg || '', BESTQ: p.bestq || '', MEINS: meins }, q = db.one('LQUA', { LGNUM: p.lgnum, ...p.from, MATNR: p.matnr, CHARG: same.CHARG, BESTQ: same.BESTQ }); if (!q || q.VERME < p.menge) ctx.error('L3', '009', `Not enough stock of material ${p.matnr} in storage bin ${p.from.LGPLA}`); if (!db.count('LAGP', { LGNUM: p.lgnum, ...p.to })) ctx.error('L3', '500', `Storage bin ${p.to.LGPLA} does not exist`);
+  const { db } = ctx, meins = db.one('MARA', { MATNR: p.matnr }).MEINS, same = { MATNR: p.matnr, WERKS: p.werks, LGORT: p.lgort, CHARG: p.charg || '', BESTQ: p.bestq || '', MEINS: meins }, q = db.one('LQUA', { LGNUM: p.lgnum, ...p.from, MATNR: p.matnr, CHARG: same.CHARG, BESTQ: same.BESTQ }); if (!q || q.VERME < p.menge) ctx.error('L3', '057', `Scheduled quantity > available quantity = ${q?.VERME || 0}`); if (!db.count('LAGP', { LGNUM: p.lgnum, ...p.to })) ctx.error('L3', '500', `Storage bin ${p.to.LGPLA} does not exist`);
   const m = { q: p.menge, from: p.from, to: p.to, same: { ...same, VFDAT: q.VFDAT, WDATU: q.WDATU } }, ta = { LGNUM: p.lgnum, TANUM: next(ctx, 'LVS_TANUM', p.lgnum) }; reserve(ctx, p.lgnum, m);
   db.insert('LTAK', { ...ta, BWLVS: 999, TRART: 'U', BDATU: ctx.date, BZEIT: ctx.time, BNAME: ctx.user, NOITM: 1 }); db.insert('LTAP', { ...ta, TAPOS: 1, ...same, ALTME: meins, UMREZ: 1, UMREN: 1, WDATU: q.WDATU, VFDAT: q.VFDAT, VLTYP: p.from.LGTYP, VLBER: '001', VLPLA: p.from.LGPLA, VSOLM: p.menge, VSOLA: p.menge, VLQNR: q.LQNUM, NLTYP: p.to.LGTYP, NLBER: '001', NLPLA: p.to.LGPLA, NSOLM: p.menge, NSOLA: p.menge, MAKTX: db.one('MAKT', { MATNR: p.matnr, SPRAS: 'E' })?.MAKTX }); return { tanum: ta.TANUM };
 }

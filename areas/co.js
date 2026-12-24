@@ -13,7 +13,7 @@ export const orderObject = aufnr => 'OR' + pad(aufnr, 12), costCentreObject = (k
 export function coPost(ctx, { bukrs, budat, vrgng, text = '', awtyp = 'COBK', awkey = '', lines }) {
   const { db } = ctx, kokrs = db.one('TKA02', { BUKRS: bukrs }).KOKRS, waers = db.one('TKA01', { KOKRS: kokrs }).WAERS, { gjahr, monat } = ctx.fiscal(bukrs, budat), period = pad(monat, 3), belnr = ctx.number('RK_BELEG', '01', { sub: kokrs });
   const rows = []; for (const l of lines) { const v = r2(l.value); if (!v && !l.qty) continue; if (l.from) rows.push({ ...l, obj: l.from, other: l.to || '', sg: -1, v }); if (l.to && !l.to.startsWith('EO')) rows.push({ ...l, obj: l.to, other: l.from || '', sg: 1, v }); }
-  if (!rows.length) ctx.error('KI', '100', 'Nothing to post in controlling');
+  if (!rows.length) ctx.error('00', '398', 'Nothing to post in controlling');
   db.insert('COBK', { KOKRS: kokrs, BELNR: belnr, GJAHR: gjahr, VERSN: '000', VRGNG: vrgng, PERAB: period, PERBI: period, BLDAT: budat, BUDAT: budat, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, BLTXT: text.slice(0, 50), ORGVG: vrgng, SUMBZ: rows.length, WSDAT: budat, KURST: 'M', KWAER: waers, REFBT: 'K', REFBN: awkey.slice(0, 10) || belnr, AWTYP: awtyp, AWORG: awkey.slice(10) });
   const primary = vrgng.startsWith('RKU'); rows.forEach((l, i) => {
     const v = r2(l.sg * l.v), q = r3(l.sg * (l.qty || 0)), beknz = l.sg < 0 && vrgng === 'KOAO' ? 'A' : v < 0 || (!v && l.sg < 0) ? 'H' : 'S'; // A: the sender's side of a settlement

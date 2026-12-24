@@ -13,9 +13,17 @@ export const VIEWS = {
   VIAUFKST: { from: ['AUFK', 'AFIH', 'AFKO', 'ILOA'], on: { AFIH: { AUFNR: 'AUFK-AUFNR' }, AFKO: { AUFNR: 'AUFK-AUFNR' }, ILOA: { ILOAN: 'AFIH-ILOAN' } }, own: { ...ILOA, STORT: 'ILOA-STORT', KOSTL: 'ILOA-KOSTL' } },
   KNA1VV: { from: ['KNA1', 'KNVV'], on: { KNVV: { KUNNR: 'KNA1-KUNNR' } }, own: Object.fromEntries('ERNAM ERDAT BEGRU LOEVM AUFSD LIFSD FAKSD'.split(' ').map(f => [f + '_KNVV', 'KNVV-' + f])) },
   TLIBV: { from: ['TLIBG'] },
+  DD03M: { from: ['DD03L', 'DD04L', 'DD01L', 'DD04T'], on: { DD04L: { ROLLNAME: 'DD03L-ROLLNAME', AS4LOCAL: 'DD03L-AS4LOCAL' }, DD01L: { DOMNAME: 'DD04L-DOMNAME', AS4LOCAL: 'DD03L-AS4LOCAL' }, DD04T: { ROLLNAME: 'DD04L-ROLLNAME', AS4LOCAL: 'DD03L-AS4LOCAL' } },
+    own: { FLDSTAT: 'DD03L-AS4LOCAL', ROLLSTAT: 'DD04L-AS4LOCAL', DOMSTAT: 'DD01L-AS4LOCAL', TEXTSTAT: 'DD04T-AS4LOCAL' } },
+  DF14VD: { from: ['DF14L', 'DF14T'], on: { DF14T: { FCTR_ID: 'DF14L-FCTR_ID', AS4LOCAL: 'DF14L-AS4LOCAL' } } },
+  PROGDIR: { from: ['REPOSRC'], own: { NAME: 'REPOSRC-PROGNAME', STATE: 'REPOSRC-R3STATE' } },
+  D010SINF: { from: ['REPOSRC'], own: { PROG: 'REPOSRC-PROGNAME' } },
+  SNAP_BEG: { from: ['SNAP'] },
+  BDCPV: { from: ['BDCP', 'BDCPS'], on: { BDCPS: { CPIDENT: 'BDCP-CPIDENT' } } },
+  TMSBUFFER: { from: ['TMSBUFREQ', 'TMSBUFTXT'], on: { TMSBUFTXT: { TRKORR: 'TMSBUFREQ-TRKORR' } } },
 };
 // Structures and generated objects that hold no data in SAP either.
-for (const n of ['F150V', 'IMPT', 'VBKRED', 'FAGLFLEXR', 'ANBZ', 'KOMG', 'EKBEL']) if (tables[n]) tables[n].category = 'INTTAB';
+for (const n of ['F150V', 'IMPT', 'VBKRED', 'FAGLFLEXR', 'ANBZ', 'KOMG', 'EKBEL', ...'AFFHD AFFLD AFFWB AQDBOS ARCH_FILES BTCH0000 CORUF EVOPD MLSTD MPGD MPOP PRPS_R RESBD SEQTA TBTCV TPR01 TSTRFCOFIL VBPOK VEKPVB DB6PMSQ CEST1 AUTHA'.split(' ')]) if (tables[n]) tables[n].category = 'INTTAB';
 for (const n in VIEWS) if (tables[n]) tables[n].category = 'VIEW'; else delete VIEWS[n];
 export const isView = n => n in VIEWS;
 

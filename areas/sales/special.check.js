@@ -36,7 +36,7 @@ no('MIGO', batch, { bwart: '561', budat: day, bldat: day, items: [{ matnr: k.x.m
 
 // ---- labels, boxes, contacts, replaced material, serial numbers on orders
 eq(sscc(1).length, 20); const digits = sscc(77).slice(2), odd = [...digits].reverse().reduce((s, x, i) => s + x * (i % 2 ? 3 : 1), 0); eq(odd % 10, 0, 'check digit'); void boxes;
-eq(go('VC01', rep, { kunnr: buyer.kunnr, vkorg: '1000', vtweg: buyer.vtweg, date: day, from: '100000', to: '110000', text: 'Visit' }) !== undefined, true); no('VC01', rep, { kunnr: '0000999999', vkorg: '1000', vtweg: '10', text: 'x' }, /not defined/);
+eq(go('VC01', rep, { kunnr: buyer.kunnr, vkorg: '1000', vtweg: buyer.vtweg, date: day, from: '100000', to: '110000', text: 'Visit' }) !== undefined, true); no('VC01', rep, { kunnr: '0000999999', vkorg: '1000', vtweg: '10', text: 'x' }, /^F2156: /);
 const swap = db.select('KOTD001', {}).find(x => x.DATAB <= day); if (swap) { const s = go('VA01', rep, ask(null, { items: [{ matnr: swap.MATWA, menge: 1 }] })), i = one('VBAP', { VBELN: s.vbeln }); eq([i.MATWA, i.MATNR], [swap.MATWA, one('KONDD', { KNUMH: swap.KNUMH }).SMATN]); }
 const stands = born.find(x => one('EQUI', { EQUNR: x.e }).KUNDE); no('IQ01', by.engineer[0], { matnr: mine[0].MATNR, date: day }, /no serial number profile|./); ok(stands);
 

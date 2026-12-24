@@ -5,7 +5,7 @@ import { ACTIVITY, KOKRS, NETWORK, PS } from './settings.js';
 import { openCommitment, projectBalance, refresh } from './totals.js';
 
 const BLANK = '00000000', NONE = '00000000';
-const need = (ctx, p, ...f) => { for (const x of f) if (p[x] === undefined || p[x] === '') ctx.error('00', '055', 'Make an entry in all required fields'); };
+const need = (ctx, p, ...f) => { for (const x of f) if (p[x] === undefined || p[x] === '') ctx.error('00', '055', 'Fill in all required entry fields'); };
 const OBTYP = { PR: 'PRN', PD: 'PDN', NV: 'NPN', OR: 'NPH', IP: 'IPN', IQ: 'IQN' };
 // Status with the right object type. System status (I) and user status (E) are kept in the same tables.
 export function state(ctx, objnr, on = [], off = [], stsma = '') {
@@ -21,19 +21,19 @@ export const below = (db, pspnr) => { const out = []; for (let list = [pspnr]; l
 export const parentOf = (db, pspnr) => { const u = db.one('PRHI', { POSNR: pspnr })?.UP; return +u ? u : null; };
 export const networksOf = (db, list) => list.length ? db.select('AUFK', { PSPEL: list, AUTYP: '20' }, { order: 'AUFNR' }) : [];
 export const activitiesOf = (db, aufnr) => { const k = db.one('AFKO', { AUFNR: aufnr }); return db.select('AFVC', { AUFPL: k.AUFPL }, { order: 'APLZL' }); };
-const person = (ctx, nr, table, f) => +nr ? ctx.db.one(table, { [f]: pad(nr, 8) }) || ctx.error('CJ', '053', `Person responsible ${nr} does not exist`) : null;
+const person = (ctx, nr, table, f) => +nr ? ctx.db.one(table, { [f]: pad(nr, 8) }) || ctx.error('AP', '017', `There is no responsible person with the number ${nr}`) : null;
 
 /* CJ20N, CJ01: { pspid, text, profile, vernr, astnr, start, end, spsnr, wbs: [{ posid, text, up, acct, bill, plan, vernr, start, end, prart, cc, prctr }] } -> { pspnr, wbs: { posid: pspnr } }
    Elements come in the order of the hierarchy, a parent before its children. */
 export function create(ctx, p) {
-  need(ctx, p, 'pspid', 'text', 'profile', 'start', 'end', 'wbs'); const { db } = ctx, f = db.one('TCJ41', { PROFIDPROJ: p.profile }) || ctx.error('CJ', '351', `Project profile ${p.profile} does not exist`);
+  need(ctx, p, 'pspid', 'text', 'profile', 'start', 'end', 'wbs'); const { db } = ctx, f = db.one('TCJ41', { PROFIDPROJ: p.profile }) || ctx.error('CJ', '351', `Project profile ${p.profile} does not exist.`);
   if (db.count('PROJ', { PSPID: p.pspid })) ctx.error('CJ', '010', `Project ${p.pspid} already exists`); if (p.end < p.start) ctx.error('CJ', '563', 'Finish date is earlier than start date');
   const v = person(ctx, p.vernr, 'TCJ04', 'VERNR'), a = person(ctx, p.astnr, 'TCJ05', 'ASTNR'), nr = ctx.number('PROJ_NR', '01', { len: 8 }), by = { ERNAM: ctx.user, ERDAT: ctx.date }, bukrs = p.bukrs || f.BUKRS, prctr = p.prctr || f.PRCTR;
   db.insert('PROJ', { PSPNR: nr, PSPID: p.pspid, POST1: p.text.slice(0, 40).trim(), OBJNR: 'PD' + nr, ...by, KIMSK: p.mask || 'XX-000000-00-00', STSPD: f.STSPD, STSPR: f.STSPR, VERNR: v?.VERNR, VERNA: v?.VERNA, ASTNR: a?.ASTNR, ASTNA: a?.ASTNA, VBUKR: bukrs, VKOKR: KOKRS, PRCTR: prctr, PWHIE: 'INR', PLFAZ: p.start, PLSEZ: p.end, WERKS: f.WERKS, KALID: f.KALID, VGPLF: f.VGPLF, EWPLF: f.EWPLF, ZTEHT: f.ZTEHT, PLNAW: f.PLNAW, PROFL: p.profile, BPROF: f.BPROF, VPROF: f.VPROF, IMPRF: f.IMPRF, SPSNR: p.spsnr, BESTA: f.BESTA, KZBWS: f.KZBWS, POSTU: p.text.toUpperCase().slice(0, 40).trim(), TXTSP: 'E' });
   state(ctx, 'PD' + nr, ['I0001', ...(f.STSPD ? ['E0001'] : [])], [], f.STSPD);
   const ids = {}, links = new Map(), level = {}; for (const w of p.wbs) {
     const id = ids[w.posid] = ctx.number('PRPS_NR', '01', { len: 8 }), up = w.up ? ids[w.up] || ctx.error('CJ', '021', `WBS element ${w.up} does not exist`) : NONE; if (db.count('PRPS', { POSID: w.posid })) ctx.error('CJ', '020', `WBS element ${w.posid} already exists`);
-    level[id] = up === NONE ? 1 : level[up] + 1; if (f.LEVELS && level[id] > f.LEVELS) ctx.error('CJ', '057', `Not more than ${f.LEVELS} levels are allowed in project profile ${p.profile}`);
+    level[id] = up === NONE ? 1 : level[up] + 1; if (f.LEVELS && level[id] > f.LEVELS) ctx.error('00', '398', `Not more than ${f.LEVELS} levels are allowed in project profile ${p.profile}`);
     const x = 'vernr' in w ? person(ctx, w.vernr, 'TCJ04', 'VERNR') : v, start = w.start || p.start, end = w.end || p.end, days = daysBetween(start, end) + 1;
     db.insert('PRPS', { PSPNR: id, POSID: w.posid, POST1: w.text.slice(0, 40).trim(), OBJNR: 'PR' + id, PSPHI: nr, POSKI: w.posid.replace(/^[A-Z]+-[A-Z]?\d+-?/, '') || w.posid.slice(0, 16), ...by, VERNR: x?.VERNR, VERNA: x?.VERNA, ASTNR: a?.ASTNR, ASTNA: a?.ASTNA, PBUKR: bukrs, PKOKR: KOKRS, PRCTR: w.prctr || prctr, PRART: w.prart || f.PRART, STUFE: level[id], PLAKZ: w.plan ? 'X' : '', BELKZ: w.acct ? 'X' : '', FAKKZ: w.bill ? 'X' : '', AKOKR: w.cc ? KOKRS : '', AKSTL: w.cc, FKOKR: w.cc ? KOKRS : '', FKSTL: w.cc, ABGSL: w.bill ? f.ABGSL : '', IMPRF: w.acct && !w.cc ? f.IMPRF : '', EVGEW: w.weight || 0, WERKS: f.WERKS, FABKL: f.KALID, KZBWS: f.KZBWS, POSTU: w.text.toUpperCase().slice(0, 40).trim(), TXTSP: 'E', IZWEK: w.izwek, STORT: w.stort });
     db.insert('PRTE', { POSNR: id, PSPHI: nr, PSTRT: start, PENDE: end, PDAUR: days, PEINH: 'TAG', ESTRT: start, EENDE: end, EDAUR: days, EEINH: 'TAG' });
@@ -51,7 +51,7 @@ export function change(ctx, p) {
   if (p.do === 'release') { if (!on(first, 'I0001')) forbidden('Release'); for (const o of objects) if (on(o, 'I0001')) state(ctx, o, ['I0002'], ['I0001']); for (const n of nets) network(ctx, { aufnr: n.AUFNR, do: 'release' }); }
   if (p.do === 'teco') { if (!on(first, 'I0002')) forbidden('Technically complete'); for (const o of objects) state(ctx, o, ['I0045'], ['I0002', 'I0001']); for (const n of nets) if (!on(n.OBJNR, 'I0045')) network(ctx, { aufnr: n.AUFNR, do: 'teco' }); for (const x of list) if (db.one('PRTE', { POSNR: x }).IENDE === BLANK) db.update('PRTE', { POSNR: x }, { IENDE: ctx.date }); }
   if (p.do === 'close') {
-    if (!on(first, 'I0045')) forbidden('Close'); const left = projectBalance(db, list); if (left) ctx.error('KO', '505', `Balance of WBS element ${name} is not zero: ${left}`); const open = openCommitment(db, list); if (open) ctx.error('CJ', '166', `Purchase commitments of ${open} still exist for WBS element ${name}`);
+    if (!on(first, 'I0045')) forbidden('Close'); const left = projectBalance(db, list); if (left) ctx.error('KO', '505', `Balance of WBS element ${name} is not zero`); const open = openCommitment(db, list); if (open) ctx.error('KO', '447', `There is still a purchase order commitment for WBS element ${name}`);
     for (const o of objects) state(ctx, o, ['I0046'], ['I0045']); for (const n of nets) network(ctx, { aufnr: n.AUFNR, do: 'close' });
   }
   if (p.do === 'reopen') { const from = on(first, 'I0046') ? 'I0046' : 'I0045', to = from === 'I0046' ? 'I0045' : 'I0002'; for (const o of objects) state(ctx, o, [to], [from]); for (const n of nets) { state(ctx, n.OBJNR, [to], [from]); db.update('AUFK', { AUFNR: n.AUFNR }, from === 'I0046' ? { IDAT3: '', PHAS3: '', PHAS2: 'X' } : { IDAT2: '', PHAS2: '', PHAS1: 'X' }); } }
@@ -66,13 +66,13 @@ export function change(ctx, p) {
 // ---------- Networks
 /* CN21: { projk, text, start, ops: [{ text, days, hours, steus, lstar, arbid, cost, sakto, projk, after: [index], lifnr }], milestones: [{ op, text, usage, pct, bill }] } -> { aufnr, aufpl, ops: [aplzl], milestones: [number] } */
 export function CN21(ctx, p) {
-  need(ctx, p, 'projk', 'text', 'start', 'ops'); const { db } = ctx, w = element(ctx, p.projk), f = db.one('TCN41', { PLNAW: 'N', PROFIDNETZ: NETWORK }), t = db.one('T003O', { AUART: f.AUART }), by = { ERNAM: ctx.user, ERDAT: ctx.date }; if (isStatus(db, w.OBJNR, 'I0045')) ctx.error('CJ', '679', `"Assign network" is not allowed (WBS ${w.POSID})`);
+  need(ctx, p, 'projk', 'text', 'start', 'ops'); const { db } = ctx, w = element(ctx, p.projk), f = db.one('TCN41', { PLNAW: 'N', PROFIDNETZ: NETWORK }), t = db.one('T003O', { AUART: f.AUART }), by = { ERNAM: ctx.user, ERDAT: ctx.date }; if (isStatus(db, w.OBJNR, 'I0045')) ctx.error('CJ', '679', `You are not allowed to assign a network to WBS element ${w.POSID}`);
   const aufnr = ctx.number('AUFTRAG', t.NUMKR, { len: 12 }), objnr = orderObject(aufnr), aufpl = ctx.number('AUFPL', '01'), when = []; p.ops.forEach((o, i) => { const from = (o.after || (i ? [i - 1] : [])).map(j => addDays(when[j].end, 1)).sort().at(-1) || p.start; when.push({ start: from, end: addDays(from, Math.max(1, o.days) - 1) }); });
   const end = when.map(x => x.end).sort().at(-1);
-  db.insert('AUFK', { AUFNR: aufnr, AUART: f.AUART, AUTYP: '20', ...by, ERFZEIT: ctx.time, KTEXT: p.text.slice(0, 40).trim(), BUKRS: w.PBUKR, WERKS: f.WERKS, KOKRS, WAERS: 'INR', STDAT: ctx.date, ASTNR: '00', PHAS0: 'X', OBJNR: objnr, PRCTR: w.PRCTR, PSPEL: w.PSPNR });
+  db.insert('AUFK', { AUFNR: aufnr, AUART: f.AUART, AUTYP: '20', ...by, ERFZEIT: ctx.time, KTEXT: p.text.slice(0, 40).trim(), BUKRS: w.PBUKR, WERKS: f.WERKS, KOKRS, WAERS: 'INR', STDAT: ctx.date, ASTNR: '00', PHAS0: 'X', OBJNR: objnr, PRCTR: w.PRCTR, PSPEL: w.PSPNR, SCOPE: t.SCOPE });
   db.insert('AFKO', { AUFNR: aufnr, GSTRP: p.start, GLTRP: end, GSTRS: p.start, GLTRS: end, AUFPL: aufpl, PROFID: NETWORK, PRONR: w.PSPHI, PLNAW: 'N', NETZKONT: '2', DISPO: f.DISPO, AUFLD: ctx.date, GAMNG: 1, GMEIN: 'EA', TERKZ: '1' }); state(ctx, objnr, ['I0001']);
   p.ops.forEach((o, i) => {
-    const k = { AUFPL: aufpl, APLZL: pad(i + 1, 8) }, steus = o.steus || f.STEUS_WORK, key = db.one('T430', { PLNAW: 'N', STEUS: steus }) || ctx.error('CN', '052', `Control key ${steus} does not exist`), own = steus === f.STEUS_WORK, x = when[i], e = o.projk ? element(ctx, o.projk) : w; if (!e.BELKZ) ctx.error('CJ', '051', `WBS element ${e.POSID} is not an account assignment element`);
+    const k = { AUFPL: aufpl, APLZL: pad(i + 1, 8) }, steus = o.steus || f.STEUS_WORK, key = db.one('T430', { PLNAW: 'N', STEUS: steus }) || ctx.error('CN', '052', 'Control key does not exist'), own = steus === f.STEUS_WORK, x = when[i], e = o.projk ? element(ctx, o.projk) : w; if (!e.BELKZ) ctx.error('CJ', '051', `WBS element ${e.POSID} is not an account assignment element`);
     db.insert('AFVC', { ...k, PLNFL: '000000', PLNTY: '0', VORNR: pad((i + 1) * 10, 4), STEUS: steus, WERKS: f.WERKS, LTXA1: o.text.slice(0, 40), ARBID: own ? o.arbid : '', LARNT: own ? o.lstar || ACTIVITY : '', INDET: own ? '1' : '', ANZMA: own ? o.persons || 1 : 0, RUECK: ctx.number('RUECK', '01'), OBJNR: 'NV' + aufpl + k.APLZL, PROJN: e.PSPNR, PRCTR: e.PRCTR, BUKRS: e.PBUKR, KALID: 'IN', ...(!own && { SAKTO: o.sakto || (key.LIEF ? f.KSTAR_FRMD : f.KSTAR_COST), PREIS: o.cost || 0, PRKST: o.cost || 0, PEINH: 1, WAERS: 'INR', EKGRP: f.EKGRP, EKORG: f.EKORG, MATKL: o.matkl || f.MATKL, LIFNR: o.lifnr }) });
     db.insert('AFVV', { ...k, MEINH: 'EA', MGVRG: 1, UMREN: 1, UMREZ: 1, DAUNO: o.days, DAUNE: 'TAG', ARBEI: o.hours || 0, ARBEH: 'STD', FSAVD: x.start, FSEDD: x.end, SSAVD: x.start, SSEDD: x.end, NTANF: x.start, NTEND: x.end }); state(ctx, 'NV' + aufpl + k.APLZL, ['I0001']);
     for (const j of o.after || (i ? [i - 1] : [])) db.insert('AFAB', { AUFPL_VOR: aufpl, APLZL_VOR: pad(j + 1, 8), AUFPL_NCH: aufpl, APLZL_NCH: k.APLZL, AOBAR: 'NF', DAUER: 0, ZEINH: 'TAG', AUCRE: 'X' });
@@ -87,7 +87,7 @@ export function milestone(ctx, m) {
 // Release, complete, close or shift one network. Also CN22 { aufnr, do, shift: days, from: index of the first activity that moves }.
 export function network(ctx, p) {
   const { db } = ctx, a = db.one('AUFK', { AUFNR: p.aufnr }); if (a?.AUTYP !== '20') ctx.error('CN', '009', `Network ${p.aufnr} does not exist`); const list = activitiesOf(db, p.aufnr), stamp = { AENAM: ctx.user, AEDAT: ctx.date }, all = (on, off) => { for (const o of [a, ...list]) state(ctx, o.OBJNR, on, off); };
-  if (isStatus(db, a.OBJNR, 'I0046')) ctx.error('BS', '007', `Network ${p.aufnr} is closed`);
+  if (isStatus(db, a.OBJNR, 'I0046')) ctx.error('BS', '007', `"Change" is not allowed (NET ${p.aufnr})`);
   if (p.do === 'release') { all(['I0002'], ['I0001']); db.update('AUFK', { AUFNR: p.aufnr }, { ...stamp, IDAT1: ctx.date, PHAS0: '', PHAS1: 'X', ASTNR: '20' }); db.update('AFKO', { AUFNR: p.aufnr }, { FTRMI: ctx.date }); }
   if (p.do === 'teco') { all(['I0045'], ['I0002', 'I0001']); db.update('AUFK', { AUFNR: p.aufnr }, { ...stamp, IDAT2: ctx.date, PHAS0: '', PHAS1: '', PHAS2: 'X', ASTNR: '45' }); db.update('AFKO', { AUFNR: p.aufnr }, { GLTRI: ctx.date, GETRI: ctx.date }); }
   if (p.do === 'close') { all(['I0046'], ['I0045']); db.update('AUFK', { AUFNR: p.aufnr }, { ...stamp, IDAT3: ctx.date, PHAS2: '', PHAS3: 'X', ASTNR: '90' }); }
@@ -97,20 +97,20 @@ export function network(ctx, p) {
 }
 // CN22 { mlst, date, hold }, and the end of an activity: the milestone was reached. A billing milestone frees its line in the billing plan of the order and gives it the date.
 export function reach(ctx, p) {
-  const { db } = ctx, m = db.select('MLST', { MLST_ZAEHL: p.mlst })[0] || ctx.error('CN', '450', `Milestone ${p.mlst} does not exist`), day = p.date || ctx.date; if (m.LST_ACTDT !== BLANK) ctx.error('CN', '751', `Milestone ${p.mlst} was already reached on ${m.LST_ACTDT}`);
+  const { db } = ctx, m = db.select('MLST', { MLST_ZAEHL: p.mlst })[0] || ctx.error('CN', '450', `Milestone ${p.mlst} does not exist`), day = p.date || ctx.date; if (m.LST_ACTDT !== BLANK) ctx.error('00', '398', `Milestone ${p.mlst} was already reached on ${m.LST_ACTDT}`);
   db.update('MLST', { MLST_ZAEHL: p.mlst, ZAEHL: m.ZAEHL }, { LST_ACTDT: day, LST_ACTTM: ctx.time, LST_FERTG: 100, USERV: ctx.user, DATEV: ctx.date }); const out = { mlst: p.mlst, billing: 0 };
   if (m.KZ_FAKTP && !p.hold) for (const t of db.select('FPLT', { MLSTN: p.mlst, FKSAF: 'A' })) { db.update('FPLT', { FPLNR: t.FPLNR, FPLTR: t.FPLTR }, { FKDAT: ctx.date, FAKSP: '' }); out.billing++; } return out;
 }
 /* CN25: { aufnr, vornr, hours, pernr, budat, final, text, kostl, hold: don't free the billing line }. Hours are charged at the plan price of the activity type of the engineer's cost centre. */
 export function CN25(ctx, p) {
   need(ctx, p, 'aufnr', 'vornr'); const { db } = ctx, a = db.one('AUFK', { AUFNR: p.aufnr }), k = a?.AUTYP === '20' ? db.one('AFKO', { AUFNR: p.aufnr }) : ctx.error('CN', '009', `Network ${p.aufnr} does not exist`), v = db.select('AFVC', { AUFPL: k.AUFPL, VORNR: p.vornr })[0] || ctx.error('RU', '207', `Activity ${p.vornr} not found in network ${p.aufnr}`), key = { AUFPL: v.AUFPL, APLZL: v.APLZL };
-  if (isStatus(db, v.OBJNR, 'I0046')) ctx.error('BS', '007', `Network ${p.aufnr} is closed`); if (!isStatus(db, v.OBJNR, 'I0002') && !isStatus(db, v.OBJNR, 'I0045')) ctx.error('CN', '684', `Activity ${p.aufnr} ${p.vornr} was not released`); if (isStatus(db, v.OBJNR, 'I0009') && !p.hours) ctx.error('RU', '014', `Activity ${p.aufnr} ${p.vornr} is already finally confirmed`);
+  if (isStatus(db, v.OBJNR, 'I0046')) ctx.error('BS', '007', `"Change" is not allowed (NET ${p.aufnr})`); if (!isStatus(db, v.OBJNR, 'I0002') && !isStatus(db, v.OBJNR, 'I0045')) ctx.error('CN', '684', `Activity ${p.vornr} was not released -> see log`); if (isStatus(db, v.OBJNR, 'I0009') && !p.hours) ctx.error('RU', '014', `Operation ${p.vornr} of sequence 0 is already finally confirmed`);
   const budat = p.budat || ctx.date, rmzhl = pad(+v.RMZHL + 1, 8), t = db.one('AFVV', key), hours = r3(p.hours || 0), out = { rueck: v.RUECK, rmzhl }; let co = null, price = 0; const cc = p.kostl;
   if (hours) {
-    if (!v.LARNT) ctx.error('RU', '290', `Activity type missing for activity ${p.vornr}`); const { gjahr, monat } = ctx.fiscal(a.BUKRS, budat), own = activityObject(cc, v.LARNT); price = db.one('COST', { LEDNR: '00', OBJNR: own, GJAHR: gjahr, WRTTP: '01', VERSN: '000', TARKZ: '001', PERBL: '016' })?.['TKG' + pad(monat, 3)] || ctx.error('KI', '708', `No activity price found for ${cc}/${v.LARNT} in ${monat}.${gjahr}`);
+    if (!v.LARNT) ctx.error('LR', '140', 'Enter an activity type'); const { gjahr, monat } = ctx.fiscal(a.BUKRS, budat), own = activityObject(cc, v.LARNT); price = db.one('COST', { LEDNR: '00', OBJNR: own, GJAHR: gjahr, WRTTP: '01', VERSN: '000', TARKZ: '001', PERBL: '016' })?.['TKG' + pad(monat, 3)] || ctx.error('KI', '708', `No activity price found for ${cc}/${v.LARNT}.`);
     co = coPost(ctx, { bukrs: a.BUKRS, budat, vrgng: 'RKL', text: p.text || v.LTXA1, awtyp: 'AFRU', awkey: v.RUECK + rmzhl, lines: [{ from: own, to: v.OBJNR, kstar: PS.hours, value: r2(hours * price), qty: hours, unit: 'STD' }] }); out.value = r2(hours * price);
   }
-  db.insert('AFRU', { RUECK: v.RUECK, RMZHL: rmzhl, ERSDA: ctx.date, ERNAM: ctx.user, ERZET: ctx.time, BUDAT: budat, ARBID: v.ARBID, WERKS: v.WERKS, LTXA1: (p.text || '').slice(0, 40), ISMNW: hours, ISMNE: 'STD', ISMNU: 'STD', LEARR: v.LARNT, MEINH: 'EA', GMEIN: 'EA', PERNR: p.pernr, ISDD: p.start || budat, IEDD: budat, AUERU: p.final ? 'X' : '', AUFPL: v.AUFPL, APLZL: v.APLZL, AUFNR: p.aufnr, VORNR: v.VORNR, SKOKRS: hours ? KOKRS : '', SKOSTL: hours ? cc : '', BELNR_IST: co?.belnr, SATZA: p.final ? 'T40' : 'T20' });
+  db.insert('AFRU', { RUECK: v.RUECK, RMZHL: rmzhl, ERSDA: ctx.date, ERNAM: ctx.user, ERZET: ctx.time, BUDAT: budat, ARBID: v.ARBID, WERKS: v.WERKS, LTXA1: (p.text || '').slice(0, 40), ISMNW: hours, ISMNE: 'STD', ISMNU: 'STD', LEARR: v.LARNT, MEINH: 'EA', GMEIN: 'EA', PERNR: p.pernr, ISDD: p.start || budat, IEDD: budat, AUERU: p.final ? 'X' : '', AUFPL: v.AUFPL, APLZL: v.APLZL, AUFNR: p.aufnr, VORNR: v.VORNR, SKOKRS: hours ? KOKRS : '', SKOSTL: hours ? cc : '', BELNR_IST: co?.belnr, SATZA: p.final ? 'T40' : 'T20', MANUR: '1' });
   db.update('AFVC', key, { RMZHL: rmzhl }); db.update('AFVV', key, { ISMNW: r3(t.ISMNW + hours), IEDD: budat, ...(t.ISDD === BLANK && { ISDD: p.start || budat }), ...(p.final && { LMNGA: 1 }) }); if (k.GSTRI === BLANK) db.update('AFKO', { AUFNR: p.aufnr }, { GSTRI: p.start || budat });
   for (let w = v.PROJN; w; w = parentOf(db, w)) if (db.one('PRTE', { POSNR: w }).ISTRT === BLANK) db.update('PRTE', { POSNR: w }, { ISTRT: p.start || budat });
   state(ctx, v.OBJNR, p.final ? ['I0009'] : ['I0010'], p.final ? ['I0010'] : []); if (p.final) out.milestones = db.select('MLST', { ...key, LST_ACTDT: BLANK }).map(m => reach(ctx, { mlst: m.MLST_ZAEHL, date: budat, hold: p.hold })); if (hours) refresh(ctx, [v.OBJNR]); return out;

@@ -1,4 +1,4 @@
-// Tests of the connector on its own small database. Usage: node connector/check.js
+// Tests of the connector on its own small database. Usage: node connector/check.js [NAME]. With the name of a finished system the BAPIs are also compared with its tables.
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,7 @@ import { formatPacked, formatFloat, packedCandidates } from './format.js';
 import { extract } from './extract.js';
 import { serve } from './server.js';
 import { pack } from './clusters.js';
+import { extraction, against } from './extraction.check.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'connector-')), path = join(dir, 'ecc.sqlite'), r = new Rng('connector-check');
 let good = 0; const bad = [];
@@ -164,6 +165,10 @@ try {
   const liar = new EccClient({ call: async (n, i) => { const x = rfc.call(n, i); if (n === 'EM_GET_NUMBER_OF_ENTRIES') x.TABLES.IT_TABLES[0].TABROWS++; return x; } });
   await throws('a wrong count stops the extract', /counts 301/, () => extract(liar, join(dir, 'liar'), { tables: ['EKPO'], time, mask: { key } })); ok('and leaves no file', !existsSync(join(dir, 'liar', 'EKPO.ndjson')) && !existsSync(join(dir, 'liar', 'EKPO.ndjson.partial')));
   ok('the manifest names what is missing', (await extract(client, join(dir, 'idoc'), { tables: ['EDID4', 'USR02'], time, mask: { key } })).map(m => m.omitted[0].field).join() === 'SDATA,PWDSALTEDHASH');
+
+  // BAPIs, DataSources, IDocs
+  await extraction({ ok, same, throws, dir, fill });
+  if (process.argv[2]) { const at = new URL(`../systems/${process.argv[2]}/ecc.db`, import.meta.url).pathname, real = new Db(at, { readOnly: true }), x = createRfc(at); await against(real, x, { ok, same }, 40, ` in ${process.argv[2]}`); x.close(); real.close(); }
 
   // HTTP
   const server = await serve(rfc, 0), port = server.address().port, web = new EccClient(new HttpTransport(`http://127.0.0.1:${port}`));

@@ -6,6 +6,7 @@ import { customizing } from './setup/customizing.js';
 import { master } from './setup/master.js';
 import { users } from './setup/users.js';
 import { landscape, postHistory } from './landscape/landscape.js';
+import { extractors } from './landscape/extractors.js';
 import { history } from './simulation/history.js';
 import { usage } from './simulation/usage.js';
 import { derive, damage } from './truth/derive.js';
@@ -25,7 +26,7 @@ export function build(seed = 'ravi', { days, size = 1, years, memory = false, pl
   const h = sys.batch(() => {
     step('settings', () => { customizing(sys, c); each('customizing', sys, c); }); step('users', () => users(sys, c)); step('master data', () => { master(sys, c); each('master', sys, c); }); if (!plain) step('landscape', () => { landscape(sys, c); each('landscape', sys, c); });
     const x = step('history', () => history(sys, c, { days, log, thin }));
-    step('usage', () => usage(sys, c)); if (!plain) step('jobs and messages', () => { postHistory(sys, c); each('after', sys, c); }); step('answer key', () => { if (thin) return AREAS.find(a => a.name === 'edges')?.derive(sys, c); derive(sys, c, x.seen); each('derive', sys, c); });
+    step('usage', () => usage(sys, c)); if (!plain) step('jobs and messages', () => { postHistory(sys, c); each('after', sys, c); extractors(sys); }); step('answer key', () => { if (thin) return AREAS.find(a => a.name === 'edges')?.derive(sys, c); derive(sys, c, x.seen); each('derive', sys, c); });
     return x;
   });
   const summary = { seed, steps: h.steps, refused: h.refused, clock };

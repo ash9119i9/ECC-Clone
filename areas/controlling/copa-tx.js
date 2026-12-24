@@ -2,16 +2,16 @@
 import { r2, r3, sum, pad } from '../../core/util.js';
 import { coPost, costCentreObject } from '../co.js';
 import { need, periodEnd } from './assets.js';
-import { ALL, VALUES, KIND, DIVIDE, LEVEL } from './copa-data.js';
+import { ALL, ERKRS, VALUES, KIND, DIVIDE, LEVEL } from './copa-data.js';
 import { addTotals, assignment, concern, derive, record, segment, segmentObject, tools } from './copa.js';
 const K = '1000', { quarter, slot, stamp, HEAD, FIELDS } = tools, q = n => `"${n}"`;
-const active = (ctx, gjahr) => concern(ctx.db, K, String(gjahr)) || ctx.error('KE', '479', `Costing-based Profitability Analysis is not active in controlling area ${K} in ${gjahr}`), known = (ctx, v) => { for (const f of Object.keys(v)) if (!KIND[f]) ctx.error('KE', '891', `Value field ${f} is not in the operating concern`); return v; };
-const open = (ctx, bukrs, gjahr, monat) => tools.periodOpen(ctx.db, bukrs, '+', gjahr, monat) || ctx.error('KE', '403', `Period ${monat}/${gjahr} is blocked for actual postings`);
+const active = (ctx, gjahr) => concern(ctx.db, K, String(gjahr)) || ctx.error('KE', '479', 'Costing-based Profitability Analysis is not active!'), known = (ctx, v) => { for (const f of Object.keys(v)) if (!KIND[f]) ctx.error('KE', '891', `Operating concern ${ERKRS} does not contain value field ${f}`); return v; };
+const open = (ctx, bukrs, gjahr, monat) => tools.periodOpen(ctx.db, bukrs, '+', gjahr, monat) || ctx.error('F5', '201', `Posting period ${monat} ${gjahr} is not open`);
 
 /* KE21N { vrgar, budat, text, items: [{ x: { characteristics }, v: { value fields } }] }: line items entered by hand. They reach neither finance nor the cost centres. */
 function KE21N(ctx, p) {
-  need(ctx, p, 'budat', 'items'); const bukrs = p.items[0].x.BUKRS || '1000', { gjahr, monat } = ctx.fiscal(bukrs, p.budat), erkrs = active(ctx, gjahr); open(ctx, bukrs, gjahr, monat); if (!ctx.db.count('TVGA', { VRGAR: p.vrgar || 'B' })) ctx.error('KE', '395', `Record type ${p.vrgar} does not exist`);
-  const belnr = record(ctx, erkrs, { vrgar: p.vrgar || 'B', gjahr, monat, budat: p.budat }, p.items.map(i => ({ g: segment(ctx, i.x, { erkrs, date: p.budat }), v: known(ctx, i.v) }))); return belnr ? { belnr, gjahr, monat } : ctx.error('KE', '100', 'Enter at least one value');
+  need(ctx, p, 'budat', 'items'); const bukrs = p.items[0].x.BUKRS || '1000', { gjahr, monat } = ctx.fiscal(bukrs, p.budat), erkrs = active(ctx, gjahr); open(ctx, bukrs, gjahr, monat); if (!ctx.db.count('TVGA', { VRGAR: p.vrgar || 'B' })) ctx.error('KG', '325', `Record type ${p.vrgar} does not exist`);
+  const belnr = record(ctx, erkrs, { vrgar: p.vrgar || 'B', gjahr, monat, budat: p.budat }, p.items.map(i => ({ g: segment(ctx, i.x, { erkrs, date: p.budat }), v: known(ctx, i.v) }))); return belnr ? { belnr, gjahr, monat } : ctx.error('KE', '099', 'Enter a value');
 }
 /* KE4S { vbeln: [...], budat (posting date, else the date of the invoice) }: takes over invoices that finance has but profitability analysis has not. */
 function KE4S(ctx, p) {
@@ -32,13 +32,13 @@ function level(db, erkrs, { fields, value, bukrs, gjahr, from, to, vrgar = 'F', 
 }
 /* KEU5 { cycle, gjahr, period }: what is left on the cost centres goes to profitability analysis. The senders, the value field and the base for the shares are in T811S and T811K. A cumulative cycle looks at the year so far, so a late bill is caught up. */
 function KEU5(ctx, p) {
-  need(ctx, p, 'cycle', 'gjahr', 'period'); const { db } = ctx, erkrs = active(ctx, p.gjahr), y = db.select('T811C', { TAB: DIVIDE, CYCLE: p.cycle })[0] || ctx.error('GA', '011', `Cycle ${p.cycle} does not exist for this type of allocation`), id = { TAB: DIVIDE, CYCLE: p.cycle, SDATE: y.SDATE }, per = pad(p.period, 3), note = `Cycle ${p.cycle}`;
-  if (db.count('COBK', { VRGNG: 'RKIU', GJAHR: p.gjahr, PERAB: per, BLTXT: note, STOKZ: '' })) ctx.error('GA', '710', `Cycle ${p.cycle} was already posted in period ${per}/${p.gjahr}`);
+  need(ctx, p, 'cycle', 'gjahr', 'period'); const { db } = ctx, erkrs = active(ctx, p.gjahr), y = db.select('T811C', { TAB: DIVIDE, CYCLE: p.cycle })[0] || ctx.error('GA', '504', `Cycle ${p.cycle} has not been created`), id = { TAB: DIVIDE, CYCLE: p.cycle, SDATE: y.SDATE }, per = pad(p.period, 3), note = `Cycle ${p.cycle}`;
+  if (db.count('COBK', { VRGNG: 'RKIU', GJAHR: p.gjahr, PERAB: per, BLTXT: note, STOKZ: '' })) ctx.error('GA', '007', `Postings exist for cycle ${p.cycle}, starting date ${y.SDATE}`);
   const set = (s, kind) => db.select('T811K', { ...id, SEQNR: s.SEQNR, SETKIND: kind }, { order: 'POS' }), segments = db.select('T811S', { ...id, ACTIVE: '' }, { order: 'SEQNR' }), first = set(segments[0], '2')[0].VALMIN, bukrs = db.select('CSKS', { KOKRS: K, KOSTL: first })[0].BUKRS, budat = periodEnd(ctx, bukrs, p.gjahr, p.period); open(ctx, bukrs, p.gjahr, pad(+p.period, 2));
   const start = Math.max(1, ctx.sys?.master?.controlling?.copaFrom ? monthOf(ctx, bukrs, p.gjahr, ctx.sys.master.controlling.copaFrom) : 1), months = Array.from({ length: +p.period - (y.KUMUFLAG ? start : +p.period) + 1 }, (_, i) => 'WKG' + pad((y.KUMUFLAG ? start : +p.period) + i, 3)), lines = [], bases = new Map();
   for (const s of segments) {
     const by = set(s, '4')[0].VALMIN; if (!bases.has(by)) { let b = level(db, erkrs, { fields: LEVEL, value: by, bukrs, gjahr: p.gjahr, from: +p.period, to: +p.period }).filter(r => r.v > 0); if (!b.length) b = level(db, erkrs, { fields: LEVEL, value: by, bukrs, gjahr: p.gjahr, from: start, to: +p.period }).filter(r => r.v > 0); bases.set(by, b); }
-    const to = bases.get(by), all = sum(to, r => r.v), range = set(s, '1').map(k => [k.VALMIN, k.VALMAX || k.VALMIN]); if (!all) ctx.error('GA', '020', `No receivers with a tracing factor in segment ${s.NAME} of cycle ${p.cycle}`);
+    const to = bases.get(by), all = sum(to, r => r.v), range = set(s, '1').map(k => [k.VALMIN, k.VALMAX || k.VALMIN]); if (!all) ctx.error('GA', '717', 'No receiver tracing factors defined');
     for (const { VALMIN: kostl } of set(s, '2')) {
       const c = db.select('CSKS', { KOKRS: K, KOSTL: kostl, DATBI: { op: '>=', v: budat }, DATAB: { op: '<=', v: budat } }, { fields: ['BKZKS'] })[0]; if (!c || c.BKZKS) continue; let v = 0;
       for (const t of ['COSP', 'COSS']) for (const x of db.query(`SELECT ${months.map(m => `SUM(${q(m)})`).join('+')} v FROM ${q(t)} WHERE "MANDT"=? AND "LEDNR"='00' AND "GJAHR"=? AND "WRTTP"='04' AND ("OBJNR"=? OR "OBJNR" LIKE ?) AND (${range.map(() => '"KSTAR" BETWEEN ? AND ?').join(' OR ')})`, db.mandt, p.gjahr, costCentreObject(kostl), `KL${K}${kostl}%`, ...range.flat())) v += x.v || 0;
@@ -51,7 +51,7 @@ const monthOf = (ctx, bukrs, gjahr, day) => { const f = ctx.fiscal(bukrs, day); 
 
 /* KE11 { gjahr, versi, rows: [{ x: { characteristics }, v: { value field: [12 months] } }] }: sales and profit plan. One line item in CE2xxxx for each segment and block of four periods. A new plan is added as a change to the old one. */
 function KE11(ctx, p) {
-  need(ctx, p, 'gjahr', 'rows'); const { db } = ctx, versi = p.versi || '000', erkrs = active(ctx, p.gjahr); if (!db.count('TKEVS', { VERSI: versi, ERKRS: erkrs, BEPLBA: 'X' })) ctx.error('KP', '202', `Version ${versi} is not allowed for planning`); let n = 0; const vrgar = p.vrgar || 'F', nr = db.one('TVGAP', { ERKRS: erkrs, VRGAR: vrgar })?.NUMKI || ctx.error('KE', '304', `No number range is assigned to record type ${vrgar}`);
+  need(ctx, p, 'gjahr', 'rows'); const { db } = ctx, versi = p.versi || '000', erkrs = active(ctx, p.gjahr); if (!db.count('TKEVS', { VERSI: versi, ERKRS: erkrs, BEPLBA: 'X' })) ctx.error('KP', '202', `Version ${versi} is not allowed for planning`); let n = 0; const vrgar = p.vrgar || 'F', nr = db.one('TVGAP', { ERKRS: erkrs, VRGAR: vrgar })?.NUMKI || ctx.error('KE', '304', `No number range has been defined for record type ${vrgar}`);
   for (const w of p.rows) {
     known(ctx, w.v); const g = segment(ctx, { BUKRS: w.x.VKORG || '1000', ...w.x }, { erkrs, date: ctx.date }), key = { ...tools.PL, VRGAR: vrgar, VERSI: versi, PAOBJNR: g.p, PASUBNR: g.s }, { AUFNR, ...x } = g.x;
     for (let b = 1; b <= 3; b++) {
@@ -64,8 +64,8 @@ function KE11(ctx, p) {
 }
 /* KE28 { profile, vrgar (what is distributed), bukrs, gjahr, period }: moves a value that is known only for wide segments to finer ones, in proportion to a reference. The source gets the opposite sign, so the total stays. */
 function KE28(ctx, p) {
-  need(ctx, p, 'profile', 'gjahr', 'period', 'bukrs'); const { db } = ctx, erkrs = active(ctx, p.gjahr), t = db.select('TKETD1', { APPLCLASS: 'KE', VTPRFL: p.profile })[0] || ctx.error('CN', '811', `Distribution profile ${p.profile} does not exist`), to = db.select('TKETD11', { APPLCLASS: 'KE', VTPRFL: p.profile }).map(x => x.VFNAM), per = p.gjahr + pad(p.period, 3), vrgar = p.vrgar || 'C', budat = periodEnd(ctx, p.bukrs, p.gjahr, p.period), items = []; open(ctx, p.bukrs, p.gjahr, pad(+p.period, 2));
-  if (db.query(`SELECT 1 FROM "TKETD_RUN" r JOIN "TKETD_RUN_DOCNR" d ON d."MANDT"=r."MANDT" AND d."ERKRS"=r."ERKRS" AND d."RUNID"=r."RUNID" WHERE r."ERKRS"=? AND r."PERIO"=? AND r."VARIANT"=? AND r."REV_DATE"='00000000' AND d."VRGAR"=? LIMIT 1`, erkrs, per, p.profile + p.bukrs, vrgar).length) ctx.error('KE', '718', `Period ${per} was already distributed`);
+  need(ctx, p, 'profile', 'gjahr', 'period', 'bukrs'); const { db } = ctx, erkrs = active(ctx, p.gjahr), t = db.select('TKETD1', { APPLCLASS: 'KE', VTPRFL: p.profile })[0] || ctx.error('KG', '848', `The distribution profile ${p.profile} does not exist`), to = db.select('TKETD11', { APPLCLASS: 'KE', VTPRFL: p.profile }).map(x => x.VFNAM), per = p.gjahr + pad(p.period, 3), vrgar = p.vrgar || 'C', budat = periodEnd(ctx, p.bukrs, p.gjahr, p.period), items = []; open(ctx, p.bukrs, p.gjahr, pad(+p.period, 2));
+  if (db.query(`SELECT 1 FROM "TKETD_RUN" r JOIN "TKETD_RUN_DOCNR" d ON d."MANDT"=r."MANDT" AND d."ERKRS"=r."ERKRS" AND d."RUNID"=r."RUNID" WHERE r."ERKRS"=? AND r."PERIO"=? AND r."VARIANT"=? AND r."REV_DATE"='00000000' AND d."VRGAR"=? LIMIT 1`, erkrs, per, p.profile + p.bukrs, vrgar).length) ctx.error('00', '398', `Period ${per} was already distributed`);
   for (const w of db.select('TKETD21', { APPLCLASS: 'KE', WFZUO: t.WFZUO })) {
     const base = level(db, erkrs, { fields: ['VKORG', 'VTWEG', 'KDGRP', ...to], value: w.RFNAM, bukrs: p.bukrs, gjahr: p.gjahr, from: +p.period, to: +p.period, vrgar: t.REVRGAR }).filter(r => r.v > 0);
     for (const s of db.query(`SELECT "PAOBJNR" p,"PASUBNR" s,SUM(${q(w.WFNAM)}) v,MAX("PSPNR") x FROM ${q('CE1' + erkrs)} WHERE "MANDT"=? AND "VRGAR"=? AND "PERIO"=? AND "BUKRS"=? AND "PALEDGER"='01' GROUP BY 1,2 HAVING ABS(v)>0.005 ORDER BY 1`, db.mandt, vrgar, per, p.bukrs)) {
@@ -81,17 +81,17 @@ function KEND(ctx, p) {
   need(ctx, p, 'requests'); const { db } = ctx, erkrs = active(ctx, ctx.fiscal('1000', ctx.date).gjahr), t = 'CE4' + erkrs, run = +(db.query('SELECT MAX("CHGRUN") n FROM "TKENC1"')[0].n || 0) + 1, order = +(db.query('SELECT MAX("CHGORD") n FROM "TKENC2"')[0].n || 0); let read = 0, changed = 0; const out = new Set(db.select('TKEOE', { ERKRS: erkrs, OEKZ: '' }).map(r => r.MERKM));
   db.insert('TKENC1', { ERKRS: erkrs, CHGRUN: run, KTEXT: p.text, NRCHGORD: p.requests.length, STATUS: '3', CHGDATE: ctx.date, CHGTIME: ctx.time });
   p.requests.forEach((o, i) => {
-    const CHGORD = order + i + 1; db.insert('TKENC2', { CHGORD, CHGRUN: run, SUBNR: i + 1, KTEXT: o.text }); for (const f of Object.keys({ ...o.select, ...o.to })) if (!ALL.includes(f) || out.has(f)) ctx.error('KE', '741', `Characteristic ${f} cannot be realigned`);
+    const CHGORD = order + i + 1; db.insert('TKENC2', { CHGORD, CHGRUN: run, SUBNR: i + 1, KTEXT: o.text }); for (const f of Object.keys({ ...o.select, ...o.to })) if (!ALL.includes(f) || out.has(f)) ctx.error('KG', '573', `Characteristic ${f} is not allowed`);
     for (const [f, v] of Object.entries(o.select)) db.insert('TKENC3', { CHGORD, FNAM: f, SUBNR: 1, SIGN: 'I', OPTI: 'EQ', LOW: v }); for (const f of ALL) if (!out.has(f)) db.insert('TKENC4', { CHGORD, FNAM: f, UNCHGD: f in o.to ? '' : 'X', LOW: o.to[f] ?? '' });
     for (const g of db.select(t, { AKTBO: 'X', ...o.select }, { order: 'PAOBJNR' })) {
       read++; if (Object.entries(o.to).every(([f, v]) => g[f] === v)) continue; const { MANDT, ...row } = g, next = pad(+g.PASUBNR + 1, 4), key = { AKTBO: 'X', PAOBJNR: g.PAOBJNR, PASUBNR: g.PASUBNR }; db.delete(t, key); db.insert(t, { ...row, AKTBO: '', BISDAT: ctx.date }); db.insert(t, { ...row, ...o.to, PASUBNR: next }); changed++;
     }
   });
-  db.insert('TKENC5', { ERKRS: erkrs, CHGRUN: run, LFDNR: 1, ACTIVITY: 'EXEC', USNAM: ctx.user, STARTDATE: ctx.date, STARTTIME: ctx.time, ENDDATE: ctx.date, ENDTIME: pad(Math.min(+ctx.time + 340, 235959), 6), STATUS: '3', RECREAD: read, RECHIT: changed, RECDERIV: changed, RECCHANG: changed }); return { run, read, changed };
+  db.insert('TKENC5', { ERKRS: erkrs, CHGRUN: run, LFDNR: 1, ACTIVITY: 'RUN', USNAM: ctx.user, STARTDATE: ctx.date, STARTTIME: ctx.time, ENDDATE: ctx.date, ENDTIME: pad(Math.min(+ctx.time + 340, 235959), 6), STATUS: '3', RECREAD: read, RECHIT: changed, RECDERIV: changed, RECCHANG: changed }); return { run, read, changed };
 }
 /* KEDE { rule table, from: [values], to, date }: a new line in a derivation rule. An older line for the same values counts until the day before. */
 function KEDE(ctx, p) {
-  need(ctx, p, 'table', 'from', 'to'); const key = Object.fromEntries(p.from.map((v, i) => [`SOUR${i + 1}_FROM`, v])), VALID_FROM = p.date || ctx.date; if (ctx.db.count(p.table, { ...key, VALID_FROM })) ctx.error('KEDR', '111', 'An entry with this key exists already'); ctx.db.insert(p.table, { ...key, ...Object.fromEntries(p.from.map((v, i) => [`SOUR${i + 1}_TO`, v])), VALID_FROM, TARGET1: p.to, ADDED_BY: ctx.user, ADDED_ON: ctx.date }); return { ...key, VALID_FROM };
+  need(ctx, p, 'table', 'from', 'to'); const key = Object.fromEntries(p.from.map((v, i) => [`SOUR${i + 1}_FROM`, v])), VALID_FROM = p.date || ctx.date; if (ctx.db.count(p.table, { ...key, VALID_FROM })) ctx.error('FC', '076', 'An entry with this key already exists'); ctx.db.insert(p.table, { ...key, ...Object.fromEntries(p.from.map((v, i) => [`SOUR${i + 1}_TO`, v])), VALID_FROM, TARGET1: p.to, ADDED_BY: ctx.user, ADDED_ON: ctx.date }); return { ...key, VALID_FROM };
 }
 export { level };
 export default { KE21N, KE4S, KEU5, KE11, KE28, KEND, KEDE };

@@ -4,7 +4,7 @@ import { r2, sum, pad, addDays, fiscal } from '../../core/util.js';
 import { post, clear, periodOpen } from '../../modules/fi-post.js';
 import { taxLines, terms } from '../../modules/fi.js';
 
-export const need = (ctx, p, ...names) => { for (const n of names) if (p[n] === undefined || p[n] === '' || (Array.isArray(p[n]) && !p[n].length)) ctx.error('00', '055', `Fill in all required entry fields: ${n}`); };
+export const need = (ctx, p, ...names) => { for (const n of names) if (p[n] === undefined || p[n] === '' || (Array.isArray(p[n]) && !p[n].length)) ctx.error('00', '055', 'Fill in all required entry fields'); };
 const idOf = (p, s = '') => ({ BUKRS: p.bukrs, ANLN1: pad(p.anln1, 12), ANLN2: p.anln2 || '0000' }), name = a => `${a.ANLN1.replace(/^0+/, '')}-${a.ANLN2}`, objectId = a => a.BUKRS + a.ANLN1 + a.ANLN2;
 export const company = (ctx, bukrs) => ctx.db.one('T093C', { BUKRS: bukrs }) || ctx.error('AA', '821', `Company code ${bukrs} is not defined in Asset Accounting`);
 const area = '01', BLANK = '00000000', VALUES = ['KANSW', 'KNAFA', 'ANSWL', 'NAFAP', 'NAFAG', 'NAFAV', 'NAFAL'];
@@ -49,18 +49,18 @@ export function recalc(ctx, id, gjahr, only) {
 const carry = v => ({ KANSW: r2(v.KANSW + v.ANSWL), KNAFA: r2(v.KNAFA + v.NAFAP + v.NAFAV + v.NAFAL) });
 // A value record for every year from gjahr to the last open one.
 function years(ctx, id, gjahr) {
-  const { db } = ctx, last = +company(ctx, id.BUKRS).LGJAHR; if (+gjahr > last) ctx.error('AA', '347', `Fiscal year ${gjahr} is not open in Asset Accounting for company code ${id.BUKRS}: carry out the fiscal year change`);
-  if (+gjahr <= +db.one('T093B', { BUKRS: id.BUKRS, AFABE: area }).ABGJA) ctx.error('AA', '362', `Fiscal year ${gjahr} is already closed in Asset Accounting`);
+  const { db } = ctx, last = +company(ctx, id.BUKRS).LGJAHR; if (+gjahr > last) ctx.error('AA', '347', `You cannot post to asset in company code ${id.BUKRS} fiscal year ${gjahr}`);
+  if (+gjahr <= +db.one('T093B', { BUKRS: id.BUKRS, AFABE: area }).ABGJA) ctx.error('AA', '362', `Fiscal year ${gjahr} already closed in area ${area}`);
   for (const b of areasOf(db, id)) { let from = null; for (let y = +gjahr; y <= last; y++) { const key = { ...id, GJAHR: y, AFABE: b.AFABE, ZUJHR: 0, ZUCOD: 0 }, v = db.one('ANLC', key); if (!v) db.insert('ANLC', { ...key, ...from }); from = carry(v || { KANSW: 0, KNAFA: 0, ANSWL: 0, NAFAP: 0, NAFAV: 0, NAFAL: 0, ...from }); } }
 }
 
 // ---------- Master data
 export function asset(ctx, id, { posting } = {}) {
-  const a = ctx.db.one('ANLA', id) || ctx.error('AA', '001', `Asset ${name(id)} is not defined in company code ${id.BUKRS}`);
-  if (posting && a.XLOEV) ctx.error('AA', '907', `Asset ${name(id)} is marked for deletion`); if (posting && a.XSPEB) ctx.error('AA', '334', `Asset ${name(id)} is blocked for acquisitions`);
-  if (posting && a.DEAKT !== BLANK) ctx.error('AA', '517', `Asset ${name(id)} was deactivated on ${a.DEAKT}`); return a;
+  const a = ctx.db.one('ANLA', id) || ctx.error('AA', '001', `Asset ${id.ANLN1} ${id.ANLN2} not in company code ${id.BUKRS}`);
+  if (posting && a.XLOEV) ctx.error('AA', '907', `Asset ${name(id)} is marked for deletion`); if (posting && a.XSPEB) ctx.error('AA', '334', `You cannot post to this asset (Asset ${id.ANLN1} ${id.ANLN2} blocked for acquisitions)`);
+  if (posting && a.DEAKT !== BLANK) ctx.error('AA', '303', `You cannot post to this asset (Asset ${id.ANLN1} ${id.ANLN2} deactivated)`); return a;
 }
-const accounts = (ctx, a) => { const { KTOPL } = ctx.db.one('T001', { BUKRS: a.BUKRS }), k = { KTOPL, KTOGR: a.KTOGR, AFABE: area }; return { ...(ctx.db.one('T095', k) || ctx.error('AA', '655', `Account determination ${a.KTOGR} is not maintained in chart of accounts ${KTOPL}`)), ...ctx.db.one('T095B', k) }; };
+const accounts = (ctx, a) => { const { KTOPL } = ctx.db.one('T001', { BUKRS: a.BUKRS }), k = { KTOPL, KTOGR: a.KTOGR, AFABE: area }; return { ...(ctx.db.one('T095', k) || ctx.error('KM', '863', `No account found for account determination key ${a.KTOGR} in chart of accounts ${KTOPL}`)), ...ctx.db.one('T095B', k) }; };
 export const placeOf = (db, id, date) => db.select('ANLZ', { ...id, BDATU: { op: '>=', v: date } }, { order: 'BDATU', limit: 1 })[0];
 const areaOf = (db, bukrs) => db.one('TKA02', { BUKRS: bukrs, GSBER: '' })?.KOKRS || '1000', costCentreOn = (db, kostl, date, bukrs) => db.select('CSKS', { KOKRS: areaOf(db, bukrs), KOSTL: kostl, DATBI: { op: '>=', v: date }, DATAB: { op: '<=', v: date } })[0];
 const FIELDS = { txt50: 'TXT50', txa50: 'TXA50', sernr: 'SERNR', invnr: 'INVNR', herst: 'HERST', typbz: 'TYPBZ', ivdat: 'IVDAT', lifnr: 'LIFNR', liefe: 'LIEFE', menge: 'MENGE', meins: 'MEINS', ord41: 'ORD41', bstdt: 'BSTDT', eaufn: 'EAUFN', gplab: 'GPLAB' }, PLACE = { kostl: 'KOSTL', werks: 'WERKS', stort: 'STORT', raumn: 'RAUMN', caufn: 'CAUFN', pernr: 'PERNR', kfzkz: 'KFZKZ' };
@@ -68,9 +68,9 @@ const pickFields = (p, map) => Object.fromEntries(Object.entries(map).filter(([k
 
 /* AS01 { bukrs, anlkl, txt50, kostl, werks, stort, invnr, sernr, herst, typbz, lifnr, menge, meins, anln1 (then a sub-number is made, AS11), terms: { '01': { ndjar, ndper, afasl } } } -> { anln1, anln2 } */
 function create(ctx, p, more = {}) {
-  need(ctx, p, 'bukrs', 'anlkl', 'txt50'); const { db } = ctx, c = company(ctx, p.bukrs), k = db.one('ANKA', { ANLKL: p.anlkl }) || ctx.error('AA', '476', `Asset class ${p.anlkl} is not defined`);
-  if (k.XSPEA) ctx.error('AA', '217', `Asset class ${p.anlkl} is blocked`); if (!more.old && p.kostl && costCentreOn(db, p.kostl, ctx.date, p.bukrs)?.BUKRS !== p.bukrs) ctx.error('KS', '210', `Cost center ${p.kostl} does not exist in company code ${p.bukrs} on ${ctx.date}`);
-  const main = p.anln1 ? db.one('ANLH', { BUKRS: p.bukrs, ANLN1: pad(p.anln1, 12) }) || ctx.error('AA', '001', `Asset ${p.anln1} is not defined in company code ${p.bukrs}`) : null, who = { ERNAM: more.by || ctx.user, ERDAT: more.on || ctx.date };
+  need(ctx, p, 'bukrs', 'anlkl', 'txt50'); const { db } = ctx, c = company(ctx, p.bukrs), k = db.one('ANKA', { ANLKL: p.anlkl }) || ctx.error('F4', '134', `Asset class ${p.anlkl} is not defined`);
+  if (k.XSPEA) ctx.error('AA', '217', `Asset class ${p.anlkl} blocked (Enter another class)`); if (!more.old && p.kostl && costCentreOn(db, p.kostl, ctx.date, p.bukrs)?.BUKRS !== p.bukrs) ctx.error('KS', '210', `Cost center ${p.kostl} does not exist`);
+  const main = p.anln1 ? db.one('ANLH', { BUKRS: p.bukrs, ANLN1: pad(p.anln1, 12) }) || ctx.error('AA', '001', `Asset ${p.anln1} 0000 not in company code ${p.bukrs}`) : null, who = { ERNAM: more.by || ctx.user, ERDAT: more.on || ctx.date };
   const id = { BUKRS: p.bukrs, ANLN1: main?.ANLN1 || ctx.number('ANLAGENNUM', k.NUMKR, { sub: p.bukrs, len: 12 }), ANLN2: main ? pad(+main.LUNTN + 1, 4) : '0000' };
   if (main) db.update('ANLH', { BUKRS: id.BUKRS, ANLN1: id.ANLN1 }, { LUNTN: id.ANLN2 }); else db.insert('ANLH', { BUKRS: id.BUKRS, ANLN1: id.ANLN1, LUNTN: '0000', FUNTN: '0000', ANLHTXT: p.txt50 });
   db.insert('ANLA', { ...id, ANLKL: p.anlkl, KTOGR: k.KTOGR, FELEI: k.FELEI, XOPVW: k.XOPVW, XAKTIV: k.XAKTIV, INKEN: k.INKEN, ...who, SPRAS: 'E', XLTXID: '', OBJNR: 'AN' + objectId(id), MCOA1: p.txt50.toUpperCase().slice(0, 30).trim(), MEINS: p.menge ? p.meins || k.MEINS : k.MEINS, ...pickFields(p, FIELDS) });
@@ -89,7 +89,7 @@ function AS02(ctx, p) {
   need(ctx, p, 'bukrs', 'anln1', 'set'); const { db } = ctx, id = idOf(p), a = asset(ctx, id), oid = objectId(id), head = pickFields(p.set, FIELDS), place = pickFields(p.set, PLACE); if (p.set.txt50) head.MCOA1 = p.set.txt50.toUpperCase().slice(0, 30).trim();
   if (Object.keys(head).length) { ctx.updateLogged('ANLA', oid, 'ANLA', id, head); if (head.TXT50) db.update('ANLT', { SPRAS: 'E', ...id }, { TXT50: head.TXT50 }); }
   if (Object.keys(place).length) {
-    const from = p.from || ctx.date, now = placeOf(db, id, '99991231'); if (place.KOSTL && costCentreOn(db, place.KOSTL, from, p.bukrs)?.BUKRS !== p.bukrs) ctx.error('KS', '210', `Cost center ${place.KOSTL} does not exist in company code ${p.bukrs} on ${from}`);
+    const from = p.from || ctx.date, now = placeOf(db, id, '99991231'); if (place.KOSTL && costCentreOn(db, place.KOSTL, from, p.bukrs)?.BUKRS !== p.bukrs) ctx.error('KS', '210', `Cost center ${place.KOSTL} does not exist`);
     const change = Object.entries(place).filter(([f, v]) => now[f] !== v); if (!change.length) return id;
     if (now.ADATU >= from) ctx.updateLogged('ANLA', oid, 'ANLZ', { ...id, BDATU: '99991231' }, place);
     else { db.update('ANLZ', { ...id, BDATU: '99991231' }, { BDATU: addDays(from, -1) }); db.insert('ANLZ', { ...now, ...place, ADATU: from }); ctx.changeDoc('ANLA', oid, change.map(([f, v]) => ({ tab: 'ANLZ', key: db.mandt + oid + '99991231', field: f, old: now[f], new: v, ind: 'U' }))); }
@@ -100,7 +100,7 @@ function AS02(ctx, p) {
 /* AS91 take-over of an asset: like AS01, with values at the end of a closed year. { ..., aktiv, year, cost, by, on, acc: { '01': n, '15': n, '20': n } }. The ledger gets its side with OASV. */
 function AS91(ctx, p) {
   const { db } = ctx, { id } = create(ctx, p, { old: true, by: p.by, on: p.on }), c = company(ctx, p.bukrs), f = p.aktiv && fiscal(p.aktiv, c.PERIV), auc = db.one('ANKA', { ANLKL: p.anlkl }).XOPVW;
-  if (+p.year !== +c.LGJAHR) ctx.error('AA', '482', `Take-over is only possible at the end of fiscal year ${c.LGJAHR}`);
+  if (+p.year !== +c.LGJAHR) ctx.error('AA', '935', `Legacy data transfer date ${p.year}1231 inconsistent w/ last closed fiscal year ${c.LGJAHR}`);
   db.update('ANLA', id, { ZUGDT: p.aktiv, AKTIV: auc ? '' : p.aktiv, ZUJHR: f.gjahr, ZUPER: f.monat, ...(p.ivdat && { IVDAT: p.ivdat }) });
   for (const b of areasOf(db, id)) { db.update('ANLB', { ...id, AFABE: b.AFABE }, { AFABG: auc ? '' : p.aktiv }); db.insert('ANLC', { ...id, GJAHR: p.year, AFABE: b.AFABE, KANSW: p.cost, KNAFA: -(p.acc?.[b.AFABE] || 0), AFBLPE: 12 }); }
   return { anln1: id.ANLN1, anln2: id.ANLN2 };
@@ -118,7 +118,7 @@ function OASV(ctx, p) {
 // ---------- Postings
 // One line item: ANEK once, ANEP per area, ANEA when depreciation goes with it. acc(b) gives { v, l }: depreciation of earlier years and of this year that is taken back (plus) or comes along (minus).
 function item(ctx, id, x) {
-  const { db } = ctx, f = ctx.fiscal(id.BUKRS, x.bzdat), key = { ...id, GJAHR: f.gjahr }; if (f.gjahr !== ctx.fiscal(id.BUKRS, x.budat).gjahr) ctx.error('AW', '380', 'Asset value date and posting date must be in the same fiscal year');
+  const { db } = ctx, f = ctx.fiscal(id.BUKRS, x.bzdat), key = { ...id, GJAHR: f.gjahr }; if (f.gjahr !== ctx.fiscal(id.BUKRS, x.budat).gjahr) ctx.error('AW', '380', 'Asset value date must be in fiscal year of posting date');
   years(ctx, id, f.gjahr); const h = db.one('ANLH', { BUKRS: id.BUKRS, ANLN1: id.ANLN1 }), nr = pad((db.query('SELECT MAX("LNRAN") n FROM "ANEK" WHERE "MANDT"=? AND "BUKRS"=? AND "ANLN1"=? AND "ANLN2"=? AND "GJAHR"=?', db.mandt, ...Object.values(id), f.gjahr)[0].n || 0) * 1 + 1, 5); if (+h.LANEP < +nr) db.update('ANLH', { BUKRS: id.BUKRS, ANLN1: id.ANLN1 }, { LANEP: nr });
   const d = x.doc, key2 = { ...key, LNRAN: nr };
   db.insert('ANEK', { ...key2, BLDAT: x.bldat || x.budat, BUDAT: x.budat, MONAT: ctx.fiscal(id.BUKRS, x.budat).monat, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, TCODE: ctx.tcode, XBLNR: (x.xblnr || '').slice(0, 16), SGTXT: (x.text || '').slice(0, 50), MENGE: x.menge || 0, MEINS: x.menge ? x.meins || 'EA' : '', ANLU1: x.other?.ANLN1, ANLU2: x.other?.ANLN2, GLVOR: 'RFBU', BELNR: x.awkey?.slice(0, 10) || d.belnr, BUZEI: x.buzei, BZDAT: x.bzdat, XANTEI: x.acc ? 1 : 0, AWTYP: x.awtyp || 'AMBU', AWORG: (x.awkey || d.belnr + d.bukrs + d.gjahr).slice(10), ZUONR: x.zuonr, OBART: x.from?.slice(0, 2), OBJID: x.from?.slice(2), STBLG: x.stblg, STJAH: x.stjah });
@@ -134,14 +134,14 @@ function capitalize(ctx, a, id, bzdat, { lifnr, start = {}, first = bzdat, value
   const { db } = ctx, f = ctx.fiscal(id.BUKRS, bzdat); if (a.ZUGDT !== BLANK) return;
   db.update('ANLA', id, { ZUGDT: bzdat, ZUJHR: f.gjahr, ZUPER: f.monat, ...(a.XAKTIV && { AKTIV: first }), ...(lifnr && !a.LIFNR && { LIFNR: lifnr }) }); if (a.XAKTIV) for (const b of areasOf(db, id)) db.update('ANLB', { ...id, AFABE: b.AFABE }, { AFABG: start[b.AFABE] || first });
 }
-const checkLow = (ctx, a, amt, menge) => { const b = ctx.db.one('ANLB', { BUKRS: a.BUKRS, ANLN1: a.ANLN1, ANLN2: a.ANLN2, AFABE: area }), max = ctx.db.one('T093B', { BUKRS: a.BUKRS, AFABE: area }).GWGWRT; if (+b.XGWGK && amt / (menge || 1) > max) ctx.error('AA', '416', `Amount ${amt} is above the maximum for low-value assets (${max})`); };
+const checkLow = (ctx, a, amt, menge) => { const b = ctx.db.one('ANLB', { BUKRS: a.BUKRS, ANLN1: a.ANLN1, ANLN2: a.ANLN2, AFABE: area }), max = ctx.db.one('T093B', { BUKRS: a.BUKRS, AFABE: area }).GWGWRT; if (+b.XGWGK && amt / (menge || 1) > max) ctx.error('AA', '614', 'Low value asset max.amount exceeded. No posting allowed'); };
 
 /* F-90 purchase of assets from a vendor. { bukrs, lifnr, bldat, budat, bzdat, xblnr, zterm, mwskz, text, items: [{ anln1, anln2, wrbtr, menge }], more: [{ hkont, kostl, aufnr, wrbtr }] } */
 function F90(ctx, p) {
   need(ctx, p, 'bukrs', 'lifnr', 'bldat', 'budat', 'items'); const { db } = ctx, b = db.one('LFB1', { LIFNR: p.lifnr, BUKRS: p.bukrs }) || ctx.error('F5', '104', `Vendor ${p.lifnr} is not defined in company code ${p.bukrs}`), bzdat = p.bzdat || p.budat, xblnr = (p.xblnr || '').slice(0, 16);
   const items = p.items.map(i => { const id = idOf({ ...i, bukrs: p.bukrs }), a = asset(ctx, id, { posting: true }); checkLow(ctx, a, i.wrbtr, i.menge); return { ...i, id, a, hkont: accounts(ctx, a).KTANSW }; });
   const net = r2(sum([...items, ...(p.more || [])], i => i.wrbtr)), tax = p.mwskz ? taxLines(ctx, p.bukrs, p.mwskz, net, p.budat) : [], gross = r2(net + sum(tax, t => t.hwste));
-  if (b.REPRF && xblnr) for (const t of ['BSIK', 'BSAK']) if (db.count(t, { BUKRS: p.bukrs, LIFNR: p.lifnr, XBLNR: xblnr, BLDAT: p.bldat, WRBTR: gross, SHKZG: 'H' })) ctx.error('F5', '117', `Check whether document has already been entered under reference ${xblnr}`);
+  if (b.REPRF && xblnr) for (const t of ['BSIK', 'BSAK']) { const d = db.select(t, { BUKRS: p.bukrs, LIFNR: p.lifnr, XBLNR: xblnr, BLDAT: p.bldat, WRBTR: gross, SHKZG: 'H' }, { limit: 1 })[0]; if (d) ctx.error('F5', '117', `Check whether document has already been entered under number ${d.BUKRS} ${d.BELNR} ${d.GJAHR}`); }
   const doc = post(ctx, { bukrs: p.bukrs, blart: p.blart || 'ZA', bldat: p.bldat, budat: p.budat, xblnr, bktxt: p.text, taxes: tax.map(t => ({ ...t, shkzg: 'S' })), lines: [{ bschl: '31', shkzg: 'H', koart: 'K', lifnr: p.lifnr, wrbtr: gross, mwskz: p.mwskz, ...terms(ctx, p.zterm ?? b.ZTERM, p), sgtxt: p.text },
     ...items.map(i => ({ bschl: '70', shkzg: 'S', koart: 'A', anln1: i.id.ANLN1, anln2: i.id.ANLN2, hkont: i.hkont, wrbtr: i.wrbtr, mwskz: p.mwskz, sgtxt: i.a.TXT50, ANBWA: '100', BZDAT: bzdat, kostl: undefined })), ...(p.more || []).map(i => ({ bschl: '40', shkzg: 'S', hkont: i.hkont, kostl: i.kostl, aufnr: i.aufnr, wrbtr: i.wrbtr, mwskz: p.mwskz, sgtxt: i.text || p.text })), ...tax.map(t => ({ bschl: '40', shkzg: 'S', hkont: t.hkont, ktosl: t.ktosl, wrbtr: t.hwste, mwskz: t.mwskz, XAUTO: 'X' }))] });
   items.forEach((i, n) => { capitalize(ctx, i.a, i.id, bzdat, { lifnr: p.lifnr }); item(ctx, i.id, { ...p, doc, awtyp: 'BKPF', buzei: pad(n + 2, 3), bwasl: '100', amt: i.wrbtr, bzdat, menge: i.menge }); });
@@ -161,7 +161,7 @@ function standing(ctx, id, bzdat) {
 }
 // The whole asset leaves. receipt: lines for the money, revenue: net sales price.
 function retire(ctx, p, { type, revenue = 0, before = [], taxes = [], blart = 'AA', awtyp = 'AMBU', kind }) {
-  const { db } = ctx, id = idOf(p), a = asset(ctx, id, { posting: true }), bzdat = p.bzdat || p.budat, s = standing(ctx, id, bzdat), k = accounts(ctx, a), { cost, v, l } = s[area]; if (!cost) ctx.error('AA', '390', `Asset ${name(id)} has no value to retire`); if (bzdat < a.ZUGDT) ctx.error('AA', '246', 'Asset value date is before the first acquisition');
+  const { db } = ctx, id = idOf(p), a = asset(ctx, id, { posting: true }), bzdat = p.bzdat || p.budat, s = standing(ctx, id, bzdat), k = accounts(ctx, a), { cost, v, l } = s[area]; if (!cost) ctx.error('AA', '396', `Retirement/transfer on asset ${id.ANLN1} ${id.ANLN2} takes place with no values`); if (bzdat < a.ZUGDT) ctx.error('AA', '246', `Asset value date ${bzdat} cannot be before ${a.ZUGDT}`);
   if (ctx.fiscal(id.BUKRS, a.ZUGDT).gjahr === ctx.fiscal(id.BUKRS, bzdat).gjahr && !s[area].old) type = db.one('TABW', { BWASL: type }).BWASLN || type;
   const acc = r2(v + l), result = r2(revenue - (cost - acc)), text = p.text || a.TXT50, own = { koart: 'A', anln1: id.ANLN1, anln2: id.ANLN2, sgtxt: text }, n = before.length + 1;
   const lines = [...before, { ...own, bschl: '75', shkzg: 'H', hkont: k.KTANSW, wrbtr: cost, ANBWA: type, BZDAT: bzdat }, ...(acc ? [{ ...own, bschl: '70', shkzg: 'S', hkont: k.KTNAFB, wrbtr: acc, ANBWA: type, BZDAT: bzdat }] : []), ...(revenue ? [{ bschl: '40', shkzg: 'S', hkont: k.KTERLW, wrbtr: revenue, sgtxt: text }] : []), ...(result ? [{ bschl: result > 0 ? '50' : '40', shkzg: result > 0 ? 'H' : 'S', hkont: result > 0 ? k.KTMEHR : revenue ? k.KTMIND : k.KTREST, wrbtr: Math.abs(result), sgtxt: text }] : [])];
@@ -179,7 +179,7 @@ function F92(ctx, p) {
 }
 /* ABUMN transfer to another asset in the same company code: other class, or a part that was booked wrongly. { bukrs, anln1, anln2, to: { anln1, anln2 }, budat, bzdat, text }. Cost and depreciation move together. */
 function ABUMN(ctx, p) {
-  need(ctx, p, 'bukrs', 'anln1', 'to', 'budat'); const { db } = ctx, id = idOf(p), to = idOf({ ...p.to, bukrs: p.bukrs }), a = asset(ctx, id, { posting: true }), z = asset(ctx, to, { posting: true }), bzdat = p.bzdat || p.budat, s = standing(ctx, id, bzdat), { cost, v, l, old } = s[area]; if (!cost) ctx.error('AA', '390', `Asset ${name(id)} has no value to transfer`);
+  need(ctx, p, 'bukrs', 'anln1', 'to', 'budat'); const { db } = ctx, id = idOf(p), to = idOf({ ...p.to, bukrs: p.bukrs }), a = asset(ctx, id, { posting: true }), z = asset(ctx, to, { posting: true }), bzdat = p.bzdat || p.budat, s = standing(ctx, id, bzdat), { cost, v, l, old } = s[area]; if (!cost) ctx.error('AA', '396', `Retirement/transfer on asset ${id.ANLN1} ${id.ANLN2} takes place with no values`);
   const type = old ? '300' : '320', off = db.one('TABW', { BWASL: type }).BWASLG, acc = r2(v + l), k = accounts(ctx, a), q = accounts(ctx, z), text = p.text || a.TXT50, one = (i, bschl, hkont, wrbtr, ANBWA) => ({ bschl, shkzg: bschl === '70' ? 'S' : 'H', koart: 'A', anln1: i.ANLN1, anln2: i.ANLN2, hkont, wrbtr, ANBWA, BZDAT: bzdat, sgtxt: text });
   const doc = post(ctx, { bukrs: p.bukrs, blart: 'AA', bldat: p.budat, budat: p.budat, bktxt: p.text, awtyp: 'AMBU', lines: [one(id, '75', k.KTANSW, cost, type), one(to, '70', q.KTANSW, cost, off), ...(acc ? [one(id, '70', k.KTNAFB, acc, type), one(to, '75', q.KTNAFB, acc, off)] : [])] }), x = { ...p, doc, bzdat, text };
   item(ctx, id, { ...x, buzei: '001', bwasl: type, amt: -cost, other: to, acc: b => ({ v: s[b.AFABE].v, l: s[b.AFABE].l }) });
@@ -190,13 +190,13 @@ function ABUMN(ctx, p) {
 // ---------- Assets under construction
 /* AIAB: rules for the settlement of an asset under construction. { bukrs, anln1, anln2, rules: [{ konty: 'AN' asset | 'KS' cost centre, anln1, anln2, kostl, prozs }] } */
 function AIAB(ctx, p) {
-  need(ctx, p, 'bukrs', 'anln1', 'rules'); const { db } = ctx, id = idOf(p), a = asset(ctx, id, { posting: true }); if (!a.XOPVW) ctx.error('AW', '050', `Asset ${name(id)} is not managed with line item settlement`); if (r2(sum(p.rules, x => x.prozs)) !== 100) ctx.error('KD', '562', 'Total percentage is not 100%');
+  need(ctx, p, 'bukrs', 'anln1', 'rules'); const { db } = ctx, id = idOf(p), a = asset(ctx, id, { posting: true }); if (!a.XOPVW) ctx.error('AW', '050', `Line item settlement is not possible for asset ${id.ANLN1} ${id.ANLN2} ${id.BUKRS}`); if (r2(sum(p.rules, x => x.prozs)) !== 100) ctx.error('KD', '562', 'Settlement type PER: Total percentage in distribution rules <> 100%');
   db.delete('COBRB', { OBJNR: a.OBJNR }); db.delete('COBRA', { OBJNR: a.OBJNR }); db.insert('COBRA', { OBJNR: a.OBJNR, ERNAM: ctx.user, ERDAT: ctx.date, APROF: 'RPAUC', KTEXT: a.TXT50.slice(0, 40).trim() });
   p.rules.forEach((x, i) => { const to = x.konty === 'KS' ? null : idOf({ ...x, bukrs: p.bukrs }); if (to) asset(ctx, to, { posting: true }); db.insert('COBRB', { OBJNR: a.OBJNR, BUREG: 1, LFDNR: i + 1, PERBZ: 'GES', PROZS: x.prozs, KONTY: to ? 'AN' : 'KS', BUKRS: p.bukrs, KOKRS: '1000', ANLN1: to?.ANLN1, ANLN2: to?.ANLN2, KOSTL: x.kostl, REC_OBJNR1: to ? 'AN' + objectId(to) : 'KS1000' + x.kostl, AVORG: 'KOAO' }); }); return { rules: p.rules.length };
 }
 // AIBU { bukrs, anln1, anln2, budat, bzdat }: settles the whole balance to the receivers. Costs of earlier years and of this year stay apart.
 function AIBU(ctx, p) {
-  need(ctx, p, 'bukrs', 'anln1', 'budat'); const { db } = ctx, id = idOf(p), a = asset(ctx, id, { posting: true }), rules = db.select('COBRB', { OBJNR: a.OBJNR }, { order: 'BUREG, LFDNR' }), bzdat = p.bzdat || p.budat, s = standing(ctx, id, bzdat)[area], k = accounts(ctx, a); if (!rules.length) ctx.error('AW', '605', `Asset ${name(id)} has no distribution rule`); if (!s.cost) ctx.error('AW', '002', 'No line items to settle');
+  need(ctx, p, 'bukrs', 'anln1', 'budat'); const { db } = ctx, id = idOf(p), a = asset(ctx, id, { posting: true }), rules = db.select('COBRB', { OBJNR: a.OBJNR }, { order: 'BUREG, LFDNR' }), bzdat = p.bzdat || p.budat, s = standing(ctx, id, bzdat)[area], k = accounts(ctx, a); if (!rules.length) ctx.error('KD', '086', 'No settlement rule is defined'); if (!s.cost) ctx.error('AW', '002', 'Asset has no line items to settle');
   const parts = []; for (const [amt, out, into] of [[s.old, '340', '341'], [s.now, '345', '346']]) { let left = amt; if (amt) rules.forEach((x, i) => { const v = i === rules.length - 1 ? left : r2(amt * x.PROZS / 100); left = r2(left - v); if (v) parts.push({ x, v, out, into }); }); }
   const sender = v => ({ koart: 'A', anln1: id.ANLN1, anln2: id.ANLN2, hkont: k.KTANSW, BZDAT: bzdat, bschl: v > 0 ? '75' : '70', shkzg: v > 0 ? 'H' : 'S' }), text = p.text || a.TXT50, lines = [], items = [];
   for (const [amt, type] of [[s.old, '340'], [s.now, '345']]) if (amt) { lines.push({ ...sender(amt), wrbtr: Math.abs(amt), ANBWA: type, sgtxt: text }); items.push([id, { bwasl: type, amt: -amt, buzei: pad(lines.length, 3), acc: () => ({ v: 0, l: 0 }) }]); }
@@ -219,7 +219,7 @@ export const assetAccount = (ctx, p) => { const id = idOf(p); return accounts(ct
 function AB08(ctx, p) {
   need(ctx, p, 'bukrs', 'belnr', 'gjahr', 'stgrd'); const { db } = ctx, key = { BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, h = db.one('BKPF', key) || ctx.error('F5A', '397', `Document ${p.belnr} ${p.bukrs} does not exist in fiscal year ${p.gjahr}`), lines = db.select('BSEG', key, { order: 'BUZEI' }), budat = p.budat || h.BUDAT;
   if (h.STBLG) ctx.error('F5', '361', 'Document was already reversed'); if (lines.some(l => l.AUGBL)) ctx.error('F5', '308', 'Document includes already cleared items - reversal not possible');
-  const moves = lines.filter(l => l.ANLN1).map(l => ({ l, id: { BUKRS: p.bukrs, ANLN1: l.ANLN1, ANLN2: l.ANLN2 } })); if (!moves.length) ctx.error('AA', '028', 'The document has no asset line items'); for (const m of moves) { asset(ctx, m.id, { posting: true }); m.n = db.one('ANEP', { ...m.id, GJAHR: p.gjahr, AFABE: area, BELNR: p.belnr, BUZEI: m.l.BUZEI }); if (!m.n || m.n.ANBTR <= 0) ctx.error('AA', '466', 'Only acquisitions can be reversed here'); }
+  const moves = lines.filter(l => l.ANLN1).map(l => ({ l, id: { BUKRS: p.bukrs, ANLN1: l.ANLN1, ANLN2: l.ANLN2 } })); if (!moves.length) ctx.error('AA', '028', 'Asset has no corresponding line items'); for (const m of moves) { asset(ctx, m.id, { posting: true }); m.n = db.one('ANEP', { ...m.id, GJAHR: p.gjahr, AFABE: area, BELNR: p.belnr, BUZEI: m.l.BUZEI }); if (!m.n || m.n.ANBTR <= 0) ctx.error('AA', '462', 'You cannot reverse this transaction ...'); }
   const flip = { 31: '21', 40: '50', 50: '40', 70: '75', 75: '70' }, back = { S: 'H', H: 'S' };
   const doc = post(ctx, { bukrs: p.bukrs, blart: h.BLART === 'ZA' ? 'KA' : h.BLART, bldat: h.BLDAT, budat, xblnr: h.XBLNR, bktxt: h.BKTXT, awtyp: h.AWTYP, stblg: p.belnr, stjah: p.gjahr, stgrd: p.stgrd, taxes: db.select('BSET', key).map(t => ({ mwskz: t.MWSKZ, hkont: t.HKONT, shkzg: back[t.SHKZG], hwbas: t.HWBAS, hwste: t.HWSTE, ktosl: t.KTOSL, kschl: t.KSCHL, kbetr: t.KBETR })),
     lines: lines.map(l => ({ bschl: flip[l.BSCHL] || ctx.error('F5', '522', `Reverse posting key specification is missing for posting key ${l.BSCHL}`), shkzg: back[l.SHKZG], koart: l.KOART, hkont: l.HKONT, lifnr: l.LIFNR, wrbtr: l.WRBTR, dmbtr: l.DMBTR, mwskz: l.MWSKZ, ktosl: l.KTOSL, kostl: l.KOSTL, aufnr: l.AUFNR, anln1: l.ANLN1, anln2: l.ANLN2, zuonr: l.ZUONR, sgtxt: l.SGTXT, zfbdt: l.ZFBDT, zterm: l.ZTERM, ANBWA: l.ANBWA, BZDAT: l.BZDAT, XAUTO: l.XAUTO })) });
@@ -233,7 +233,7 @@ export function periodEnd(ctx, bukrs, gjahr, period) { for (let y = +gjahr, m = 
 /* AFAB { bukrs, gjahr, peraf, repeat }: posts for every asset what is planned up to the period and not posted yet. An asset with an unusable cost centre is listed and left out; the next run catches up. */
 function AFAB(ctx, p) {
   need(ctx, p, 'bukrs', 'gjahr', 'peraf'); const { db } = ctx, c = company(ctx, p.bukrs), d = db.one('T093D', { BUKRS: p.bukrs, AFABER: area }), last = monthNo(d.AFBLGJ, d.AFBLPE), want = monthNo(p.gjahr, p.peraf), per = pad(p.peraf, 3);
-  if (want !== last + (p.repeat ? 0 : 1)) ctx.error('AA', '683', p.repeat ? `Period ${per}/${p.gjahr} was not the last one posted` : `Depreciation has to be posted next for period ${pad((last + 1) % 12 + 1, 3)}`);
+  if (want !== last + (p.repeat ? 0 : 1)) ctx.error('AA', p.repeat ? '686' : '683', p.repeat ? `Repeat run only possible in ${pad(last % 12 + 1, 3)} ${Math.floor(last / 12)}` : `According to posting cycle, you should post period ${pad((last + 1) % 12 + 1, 3)} next`);
   const budat = periodEnd(ctx, p.bukrs, p.gjahr, p.peraf), run = p.repeat ? +d.AFBANZ + 1 : 1, w = { BUKRS: p.bukrs }, k = r => r.ANLN1 + r.ANLN2, by = (t, where, fields) => Map.groupBy(db.select(t, where, { fields }), k); if (!periodOpen(db, p.bukrs, 'A', p.gjahr, pad(p.peraf, 2))) ctx.error('F5', '201', `Posting period ${p.peraf} ${p.gjahr} is not open`);
   const year = { ...w, GJAHR: p.gjahr, AFABE: area }, prop = new Map(db.select('ANEA', year).map(a => [k(a) + a.LNRAN, a])), items = Map.groupBy(db.select('ANEP', year, { order: 'PERAF, LNRAN' }), k), terms1 = new Map(db.select('ANLB', { ...w, AFABE: area, BDATU: '99991231' }).map(b => [k(b), b])), masters = new Map(db.select('ANLA', w, { fields: ['ANLN1', 'ANLN2', 'KTOGR', 'BUKRS', 'ANLKL'] }).map(a => [k(a), a]));
   const places = new Map(db.select('ANLZ', { ...w, BDATU: { op: '>=', v: budat }, ADATU: { op: '<=', v: budat } }, { fields: ['ANLN1', 'ANLN2', 'KOSTL', 'CAUFN'] }).map(z => [k(z), z])), centres = new Map(), acc = new Map(), credit = new Map(), debit = new Map(), rows = [], errors = [], plus = (m, i, v) => m.set(i, r2((m.get(i) || 0) + v));
@@ -256,7 +256,7 @@ function AFAB(ctx, p) {
 }
 // AJRW { bukrs, gjahr }: opens the new year. Every asset that is still there gets its value record.
 function AJRW(ctx, p) {
-  need(ctx, p, 'bukrs', 'gjahr'); const { db } = ctx, c = company(ctx, p.bukrs), old = +p.gjahr - 1; if (+p.gjahr !== +c.LGJAHR + 1) ctx.error('AA', '687', `Fiscal year change is only possible to year ${+c.LGJAHR + 1}`); const start = addDays(periodEnd(ctx, p.bukrs, old, 12), 1); if (ctx.date < addDays(start, -31)) ctx.error('AA', '761', `Fiscal year change to ${p.gjahr} is only possible from the last month of the old year`); let n = 0;
+  need(ctx, p, 'bukrs', 'gjahr'); const { db } = ctx, c = company(ctx, p.bukrs), old = +p.gjahr - 1; if (+p.gjahr !== +c.LGJAHR + 1) ctx.error('AA', '704', 'The target fiscal year is not the next fiscal year'); const start = addDays(periodEnd(ctx, p.bukrs, old, 12), 1); if (ctx.date < addDays(start, -31)) ctx.error('AA', '701', `Parameter 'New fiscal year' entered incorrectly`); let n = 0;
   const a = new Map(db.select('ANLA', { BUKRS: p.bukrs }, { fields: ['ANLN1', 'ANLN2', 'DEAKT'] }).map(x => [x.ANLN1 + x.ANLN2, x.DEAKT])), terms1 = new Map(db.select('ANLB', { BUKRS: p.bukrs, BDATU: '99991231' }).map(b => [b.ANLN1 + b.ANLN2 + b.AFABE, b]));
   for (const v of db.select('ANLC', { BUKRS: p.bukrs, GJAHR: old }, { order: 'ANLN1, ANLN2, AFABE' })) {
     const gone = a.get(v.ANLN1 + v.ANLN2); if (gone !== BLANK && gone < start) continue; const from = carry(v), t = termsOf(terms1.get(v.ANLN1 + v.ANLN2 + v.AFABE), c.PERIV), x = t.s === Infinity ? 0 : Math.max(0, monthNo(p.gjahr, 1) - t.s);
@@ -266,8 +266,8 @@ function AJRW(ctx, p) {
 }
 // AJAB { bukrs, gjahr }: closes a year. Only when everything planned has been posted.
 function AJAB(ctx, p) {
-  need(ctx, p, 'bukrs', 'gjahr'); const { db } = ctx, c = company(ctx, p.bukrs), d = db.one('T093D', { BUKRS: p.bukrs, AFABER: area }), closed = +db.one('T093B', { BUKRS: p.bukrs, AFABE: area }).ABGJA; if (+p.gjahr !== closed + 1) ctx.error('AA', '761', `Year-end closing is only possible for fiscal year ${closed + 1}`); if (+c.LGJAHR <= +p.gjahr) ctx.error('AA', '691', 'Carry out the fiscal year change first'); if (monthNo(d.AFBLGJ, d.AFBLPE) < monthNo(p.gjahr, 12)) ctx.error('AA', '692', `Depreciation has not been posted completely for ${p.gjahr}`);
-  const open = db.select('ANLC', { BUKRS: p.bukrs, GJAHR: p.gjahr, AFABE: area }, { fields: ['ANLN1', 'ANLN2', 'NAFAP', 'NAFAG'] }).filter(v => r2(v.NAFAP - v.NAFAG)); if (open.length) ctx.error('AA', '693', `Depreciation not posted in full for ${open.length} assets, first ${name(open[0])}`);
+  need(ctx, p, 'bukrs', 'gjahr'); const { db } = ctx, c = company(ctx, p.bukrs), d = db.one('T093D', { BUKRS: p.bukrs, AFABER: area }), closed = +db.one('T093B', { BUKRS: p.bukrs, AFABE: area }).ABGJA; if (+p.gjahr !== closed + 1) ctx.error('AU', +p.gjahr <= closed ? '067' : '119', +p.gjahr <= closed ? `No year-end close is necessary for company code ${p.bukrs}` : `Fiscal year ${closed + 1} is still open in company code ${p.bukrs}`); if (+c.LGJAHR <= +p.gjahr) ctx.error('00', '398', 'Carry out the fiscal year change first'); if (monthNo(d.AFBLGJ, d.AFBLPE) < monthNo(p.gjahr, 12)) ctx.error('AU', '075', 'Asset balance sheet values not completely posted');
+  const open = db.select('ANLC', { BUKRS: p.bukrs, GJAHR: p.gjahr, AFABE: area }, { fields: ['ANLN1', 'ANLN2', 'NAFAP', 'NAFAG'] }).filter(v => r2(v.NAFAP - v.NAFAG)); if (open.length) ctx.error('AU', '070', `Asset ${open[0].ANLN1}-${open[0].ANLN2} in company code ${open[0].ANLN2} (depreciation incomplete)`);
   db.update('T093B', { BUKRS: p.bukrs }, { ABGJA: p.gjahr }); return { closed: p.gjahr };
 }
 export const values = VALUES;

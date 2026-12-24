@@ -6,9 +6,13 @@ import { ALLOWED_TABLES, HIDDEN_ROWS, isSecret } from './auth.js';
 import { INTTYPE, formatPacked, formatFloat } from './format.js';
 import { parseWhere, WhereError } from './where.js';
 import { unpack } from './clusters.js';
+import { RfcError, raise, FUNCTIONS, struct, isStructure, importing as normalise, exporting } from './interfaces.js';
+import { bapis } from './bapi.js';
+import { readers, NOT_REMOTE } from './readers.js';
+import { odp as replication } from './odp.js';
+import { grants } from './auth.js';
 
-export class RfcError extends Error { constructor(key, message) { super(message); this.key = key; } }
-const raise = (key, message) => { throw new RfcError(key, message); };
+export { RfcError };
 const pad = (n, l) => String(n).padStart(l, '0'), q = n => `"${n}"`;
 const LINE = 512;
 
@@ -35,6 +39,9 @@ const F = {
   SWNC_COLLECTOR_GET_AGGREGATES: { area: 'SCSM_COLLECTOR', p: { I: [['COMPONENT', 'SWNCHOSTNAME'], ['ASSIGNDSYS', 'SWNCSYSID', 'SY-SYSID'], ['PERIODTYPE', 'SWNCPERITYPE'], ['PERIODSTRT', 'SWNCDATUM'], ['SUMMARY_ONLY', 'SWNC_CFLAG', 'SPACE'], ['FACTOR', 'SWNCDIVFACTOR', '1000']], E: [], T: [['USERTCODE', 'SWNCAGGUSERTCODE'], ['RFCSRVR', 'SWNCAGGRFCSRVR']] } },
 };
 
+const parameters = name => F[name]?.p ?? Object.fromEntries(['I', 'E', 'T'].map(c => [c, FUNCTIONS[name].p.filter(x => x[0] === c).map(([, n, type, def, optional]) => [n, type, def || (optional ? '' : undefined)])]));
+// R: the messages of a BAPI, for a RETURN that is a table or one structure.
+const withReturn = (name, { E = {}, T = {}, R }) => !R ? { E, T } : FUNCTIONS[name].p.some(x => x[0] === 'T' && x[1] === 'RETURN') ? { E, T: { ...T, RETURN: R } } : { E: { ...E, RETURN: R[0] }, T };
 // BAPI field = table field
 const map = (s, r) => Object.fromEntries(s.trim().split(/\s+/).map(p => p.split('=')).map(([a, b]) => [a, r[b]]));
 const PO_HEAD = `PO_NUMBER=EBELN CO_CODE=BUKRS DOC_CAT=BSTYP DOC_TYPE=BSART CNTRL_IND=BSAKZ DELETE_IND=LOEKZ STATUS=STATU CREATED_ON=AEDAT CREATED_BY=ERNAM ITEM_INTVL=PINCR LAST_ITEM=LPONR VENDOR=LIFNR LANGUAGE=SPRAS PMNTTRMS=ZTERM
@@ -66,8 +73,10 @@ function loadUsage(u) {
 
 // Options: sources (Map, object, JSON file or folder), usage (Map, { rows } or file), user, mandt, tables (names the user may read),
 // today (system date), workloadMonths (how long ST03N keeps months), callMonitorFrom (YYYYMM, when the call monitor was switched on), rowOrder 'reversed',
+// rights: what the user's role lacks, by authorization object (auth.js): { M_BEST_EKO: { EKORG: ['1000'] }, S_USER_GRP: false }. functions: names or patterns with a star that S_RFC allows, all of them by default.
+// odp: true answers the ODP calls that SAP no longer permits to other programs, odpInit: the day up to which a first delta request reads (odp.js).
 // slowReads: a read that must go through more rows than this ends like on a busy real system, with the dump TIME_OUT. Off by default.
-export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '800', tables: allowed = ALLOWED_TABLES, today, workloadMonths = 3, callMonitorFrom = '', rowOrder, slowReads = 0 } = {}) {
+export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '800', tables: allowed = ALLOWED_TABLES, today, workloadMonths = 3, callMonitorFrom = '', rowOrder, slowReads = 0, rights, functions, odp = false, odpInit = '' } = {}) {
   const db = new Db(dbPath, { readOnly: true, mandt }), may = new Set(allowed);
   db.sql.exec('PRAGMA case_sensitive_like=ON'); if (rowOrder === 'reversed') db.sql.exec('PRAGMA reverse_unordered_selects=ON');
   const exists = new Set(db.sql.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all().map(r => r.name));
@@ -82,7 +91,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
   const getTable = name => {
     const t = tables[name]; if (!may.has(name)) { if (t) raise('NOT_AUTHORIZED', `User ${user} has no display authorization for table ${name}`); }
     if (!t || !exists.has(name)) {
-      const k = !t && name.length <= 30 ? one('DD02L', { TABNAME: name })?.TABCLASS : ''; if (k === 'INTTAB') raise('TABLE_WITHOUT_DATA', `${name} is a structure`); if (k) raise('NOT_AUTHORIZED', `User ${user} has no display authorization for table ${name}`);
+      if (isStructure(name)) raise('TABLE_WITHOUT_DATA', `${name} is a structure`); const k = !t && name.length <= 30 ? one('DD02L', { TABNAME: name })?.TABCLASS : ''; if (k === 'INTTAB') raise('TABLE_WITHOUT_DATA', `${name} is a structure`); if (k) raise('NOT_AUTHORIZED', `User ${user} has no display authorization for table ${name}`);
       raise('TABLE_NOT_AVAILABLE', `Table ${name} is not active in the Dictionary`);
     }
     return t;
@@ -96,7 +105,8 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     const rows = where || !count ? rowsOf(t.name) : Math.min(rowsOf(t.name), skip + count); if (rows > slowReads) raise('SYSTEM_FAILURE', `Time limit exceeded. (TIME_OUT, SAPLSDTX, ${t.name})`);
   }
 
-  function readTable({ QUERY_TABLE, DELIMITER = '', NO_DATA = '', ROWSKIPS = 0, ROWCOUNT = 0, OPTIONS = [], FIELDS = [] }) {
+  // BBP_RFC_READ_TABLE is a copy of the module that knows no exception for a wrong condition: there it ends in a dump.
+  function readTable({ QUERY_TABLE, DELIMITER = '', NO_DATA = '', ROWSKIPS = 0, ROWCOUNT = 0, OPTIONS = [], FIELDS = [] }, copy = false) {
     const t = getTable(String(QUERY_TABLE).trim()), sep = String(DELIMITER).trimEnd(), noData = String(NO_DATA).trim();
     if (sep.length > 1) raise('RFC_CONVERSION_FAILURE', 'DELIMITER has one character');
     const names = FIELDS.length ? FIELDS.map(f => String(f.FIELDNAME).trim()) : t.fields.map(f => f.name);
@@ -113,7 +123,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     if (![skip, count].every(n => Number.isInteger(n) && n >= 0)) raise('RFC_CONVERSION_FAILURE', 'ROWSKIPS and ROWCOUNT must be whole numbers from 0');
     const lines = OPTIONS.map(o => String(o.TEXT ?? ''));
     if (lines.some(l => l.length > 72)) raise('RFC_CONVERSION_FAILURE', 'A line in OPTIONS has at most 72 characters');
-    let w; try { w = parseWhere(lines, t, { refuse: secret }); } catch (e) { if (e instanceof WhereError) raise('OPTION_NOT_VALID', e.message); throw e; }
+    let w; try { w = parseWhere(lines, t, { refuse: secret }); } catch (e) { if (e instanceof WhereError) raise(copy ? 'SYSTEM_FAILURE' : 'OPTION_NOT_VALID', e.message); throw e; }
     if (noData) return { EXPORTING: {}, TABLES: { FIELDS: out, OPTIONS, DATA: [] } };
     const c = clientField(t), args = [...(c ? [mandt] : []), ...w.args], cond = [c && `${q(c)}=?`, w.sql && `(${w.sql})`, HIDDEN_ROWS[t.name]].filter(Boolean).join(' AND ');
     if (slowReads) timeLimit(t, w.sql, skip, count);
@@ -128,7 +138,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
   }
 
   function fieldInfo({ TABNAME, FIELDNAME = '', LFIELDNAME = '' }) {
-    const t = tables[String(TABNAME).trim()]; if (!t || !exists.has(t.name) && t.name !== 'SEQG3') raise('NOT_FOUND', `${TABNAME} was not found`);
+    const t = struct(String(TABNAME).trim()); if (!t || !exists.has(t.name) && t.name !== 'SEQG3' && !isStructure(t.name)) raise('NOT_FOUND', `${TABNAME} was not found`);
     let off = 0; const want = String(LFIELDNAME || FIELDNAME).trim();
     const rows = t.fields.map((f, i) => {
       const packed = ['CURR', 'QUAN', 'DEC'].includes(f.type), size = packed ? (f.len >> 1) + 1 : { INT1: 1, INT2: 2, INT4: 4, FLTP: 8, LRAW: f.len, RAW: f.len }[f.type] ?? 2 * f.len;
@@ -139,7 +149,7 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
       off += size; return r;
     }).filter(r => !want || r.FIELDNAME === want);
     if (!rows.length) raise('NOT_FOUND', `${TABNAME}-${want} was not found`);
-    return { EXPORTING: { DDOBJTYPE: { TRANSP: 'TRANSP', CLUSTER: 'CLUSTER', POOL: 'POOL' }[t.category] ?? (t.name === 'SEQG3' ? 'INTTAB' : 'VIEW') }, TABLES: { DFIES_TAB: rows } };
+    return { EXPORTING: { DDOBJTYPE: { TRANSP: 'TRANSP', CLUSTER: 'CLUSTER', POOL: 'POOL' }[t.category] ?? (t.name === 'SEQG3' || isStructure(t.name) ? 'INTTAB' : 'VIEW') }, TABLES: { DFIES_TAB: rows } };
   }
 
   const countRows = ({ IT_TABLES = [] }) => ({ EXPORTING: {}, TABLES: { IT_TABLES: IT_TABLES.map(({ TABNAME }) => {
@@ -240,11 +250,18 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     const k = { REPORT: String(REPORT).trim(), VARIANT: String(VARIANT).trim() }; if (k.REPORT.length > 40 || k.VARIANT.length > 14 || !one('VARID', k)) raise('VARIANT_NON_EXISTENT', `Variant ${k.VARIANT} of ${k.REPORT} does not exist`);
     const l = db.select('VARI', { RELID: 'VA', ...k }, { order: 'SRTF2' }).filter(x => x.CLUSTD); return { EXPORTING: {}, TABLES: { VALUTAB: l.length ? unpack(l.map(x => x.CLUSTD)).filter(x => x[1]).map(([, t]) => { const [SELNAME, KIND, SIGN, OPTION, LOW, HIGH, VTYPE, VNAME] = t.split('\t'); return { SELNAME, KIND, SIGN, OPTION, LOW, HIGH, VTYPE, VNAME }; }) : [] } };
   }
+  // The functions whose interface comes from interfaces.json: what the caller sends is checked by type, what goes back is complete.
+  const granted = grants(rights), more = {
+    ...bapis({ db, exists, rights: rights ?? {}, user, today, mandt }), ...replication({ db, exists, one, rights: granted, mandt, today, allowed: odp, init: odpInit }),
+    ...readers({ db, exists, readTable, fieldInfo, access: getTable, secret: isSecret, hidden: HIDDEN_ROWS, where: (lines, t) => { try { return parseWhere(lines, t, { refuse: n => isSecret(t.name, n) && raise('NOT_AUTHORIZED', `User ${user} may not read ${t.name}-${n}: password data`) }); } catch (e) { if (e instanceof WhereError) raise('INTERNAL_ERROR', e.message); throw e; } } }),
+  };
   const release = () => one('CVERS', { COMPONENT: 'SAP_BASIS' })?.RELEASE ?? '';
   const handlers = {
     RFC_PING: () => ({ EXPORTING: {}, TABLES: {} }),
     RFC_SYSTEM_INFO: () => ({ EXPORTING: { RFCSI_EXPORT: { RFCPROTO: '011', RFCCHARTYP: '4103', RFCINTTYP: 'LIT', RFCFLOTYP: 'IE3', RFCDEST: `${sysid.toLowerCase()}_${sysid}_00`, RFCSYSID: sysid, RFCDATABS: sysid, RFCSAPRL: release().slice(0, 4) } }, TABLES: {} }),
     RFC_GET_FUNCTION_INTERFACE: ({ FUNCNAME }) => {
+      const g = Object.hasOwn(FUNCTIONS, FUNCNAME) ? FUNCTIONS[FUNCNAME] : null;
+      if (g) return { EXPORTING: { REMOTE_CALL: g.remote ? 'R' : '', UPDATE_TASK: '' }, TABLES: { PARAMS: [...['I', 'E', 'T'].flatMap(c => g.p.filter(x => x[0] === c).map(([, name, type, def, optional, text], i) => ({ PARAMCLASS: c, PARAMETER: name, TABNAME: type.split('-')[0], FIELDNAME: type.split('-')[1] ?? '', POSITION: i + 1, DEFAULT: def, PARAMTEXT: text ?? '', OPTIONAL: optional || c !== 'I' ? 'X' : '' }))), ...g.x.map(([name, text], i) => ({ PARAMCLASS: 'X', PARAMETER: name, TABNAME: '', FIELDNAME: '', POSITION: i + 1, DEFAULT: '', PARAMTEXT: text ?? '', OPTIONAL: '' }))] } };
       const f = Object.hasOwn(F, FUNCNAME) ? F[FUNCNAME] : raise('FU_NOT_FOUND', `Function module ${FUNCNAME} was not found`);
       return { EXPORTING: { REMOTE_CALL: 'R', UPDATE_TASK: '' }, TABLES: { PARAMS: Object.entries(f.p).flatMap(([cls, ps]) => ps.map(([name, type, def], i) => ({ PARAMCLASS: cls, PARAMETER: name, TABNAME: type.split('-')[0], FIELDNAME: type.split('-')[1] ?? '', POSITION: i + 1, DEFAULT: def ?? '', OPTIONAL: def || cls !== 'I' ? 'X' : '' }))) } };
     },
@@ -252,19 +269,22 @@ export function createRfc(dbPath, { sources, usage, user = 'RFC_READ', mandt = '
     BAPI_COMPANYCODE_GETLIST: () => ({ EXPORTING: { RETURN: { TYPE: '', CODE: '', MESSAGE: '' } }, TABLES: { COMPANYCODE_LIST: db.select('T001', {}, { fields: ['BUKRS', 'BUTXT'] }).map(r => ({ COMP_CODE: r.BUKRS, COMP_NAME: r.BUTXT })) } }),
     SWNC_COLLECTOR_GET_DIRECTORY: workloadDirectory, SWNC_COLLECTOR_GET_AGGREGATES: workload, ENQUEUE_READ: locks, RS_VARIANT_CONTENTS: variant,
   };
+  for (const [n, f] of Object.entries(more)) handlers[n] = p => exporting(n, withReturn(n, f(normalise(n, p)) ?? {}));
+  const allowedCall = functions && new RegExp(`^(?:${functions.map(f => f.replaceAll('*', '.*')).join('|')})$`);
   // SAP's own function modules that a real ECC certainly has. We don't have their list, so the name decides.
   const SAPS = /^(BAPI|RFC|TH|RS|RSAQ|RPY|SUSR|PRGN|DD|DDIF|TMS|BP|JOB|SWNC|SAPWL|IDOC|EDI|INBOUND|MASTER|HR|CONVERSION|READ|STRF|SEO|REUSE|ENQUEUE|DEQUEUE|FAGL|SD|ME|MB|G|K|CO|POPUP|SYSTEM|TABLE|SPBT|ABAP4|AUTHORITY|SXPG|EPS|SO|SCMA|OCS|SLIC|SMON|GET|DATE|NUMBER)_/;
 
   return {
     call(name, importing = {}) {
+      if (allowedCall && !allowedCall.test(name)) raise('RFC_NO_AUTHORITY', `No RFC authorization for function module ${name}`); if (NOT_REMOTE.includes(name)) raise('SYSTEM_FAILURE', `${name} cannot be called remotely (CALL_FUNCTION_NOT_REMOTE)`);
       if (!Object.hasOwn(handlers, name)) {
         if (SAPS.test(name) || String(name).length <= 30 && one('TFDIR', { FUNCNAME: String(name) })) raise('RFC_NO_AUTHORITY', `No RFC authorization for function module ${name}`);
         raise('FU_NOT_FOUND', `Function module ${name} was not found`);
       }
-      const known = Object.entries(F[name].p).flatMap(([c, ps]) => c === 'E' ? [] : ps.map(x => x[0]));
+      const p = parameters(name), known = Object.entries(p).flatMap(([c, ps]) => c === 'E' ? [] : ps.map(x => x[0]));
       for (const k of Object.keys(importing ?? {})) if (!known.includes(k)) raise('RFC_INVALID_PARAMETER', `${name} has no parameter ${k}`);
-      for (const [k, , def] of F[name].p.I) if (def === undefined && importing?.[k] === undefined) raise('RFC_INVALID_PARAMETER', `${name} needs ${k}`);
-      for (const [k] of F[name].p.T) if (importing?.[k] !== undefined && !(Array.isArray(importing[k]) && importing[k].every(r => r && typeof r === 'object'))) raise('RFC_INVALID_PARAMETER', `${k} must be a table of rows`);
+      for (const [k, , def] of p.I) if (def === undefined && importing?.[k] === undefined) raise('RFC_INVALID_PARAMETER', `${name} needs ${k}`);
+      for (const [k] of p.T) if (importing?.[k] !== undefined && !(Array.isArray(importing[k]) && importing[k].every(r => r && typeof r === 'object'))) raise('RFC_INVALID_PARAMETER', `${k} must be a table of rows`);
       try { return handlers[name](importing ?? {}); }
       catch (e) { if (e instanceof RfcError) throw e; throw Object.assign(new RfcError('SYSTEM_FAILURE', `${name} ended with a runtime error`), { cause: e }); }
     },

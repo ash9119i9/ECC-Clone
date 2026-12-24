@@ -9,7 +9,7 @@ export const LARGE = 20; // kilograms from which a piece gets its own crate
 
 export function settings(sys) {
   const E = { SPRAS: 'E' }; put(sys, 'TVSHP', { EXIDV_UNIQUE: 'X' });
-  for (const [t, text, velt] of [[CRATE, 'Crate or skid', '1'], [CARTON, 'Carton', '1'], [PALLET, 'Pallet', '1'], ['0005', 'Truck', 'T']]) { put(sys, 'TVTY', { TRATY: t, KAPPL: 'V6', VELTP: velt, WERFD: 'C', SSCC18: velt === '1' ? 'X' : '', INT_NKR: '01' }); put(sys, 'TVTYT', { ...E, TRATY: t, VTEXT: text }); }
+  for (const [t, text, velt] of [[CRATE, 'Crate or skid', 'C'], [CARTON, 'Carton', 'C'], [PALLET, 'Pallet', 'C'], ['0005', 'Truck', 'A']]) { put(sys, 'TVTY', { TRATY: t, KAPPL: 'V6', VELTP: velt, WERFD: 'B', SSCC18: { [CRATE]: '0', [CARTON]: '0', [PALLET]: '1' }[t] || '', INT_NKR: '01' }); put(sys, 'TVTYT', { ...E, TRATY: t, VTEXT: text }); }
   for (const [g, text, types] of [['MASC', 'Machines', [CRATE, PALLET]], ['PART', 'Spare parts', [CARTON, PALLET]]]) { put(sys, 'TVEGR', { MAGRV: g }); put(sys, 'TVEGRT', { ...E, MAGRV: g, BEZEI: text }); for (const TRATY of types) put(sys, 'TERVH', { MAGRV: g, TRATY }); }
   range(sys, 'HU_VEKP', '01', '0000000001', '0999999999', { level: sys.rng.fork('area/sales/packing').int(20000, 90000) }); range(sys, 'LE_SSCC', '01', '000000001', '999999999', { level: sys.rng.fork('area/sales/sscc').int(100000, 900000) }); range(sys, 'PACKING', '01', '0000000001', '9999999999'); range(sys, 'RV_SAMMG', '01', '0000000001', '0999999999', { level: 41000 });
 }
@@ -22,7 +22,7 @@ export function materials(sys, goods, who) {
   order.forEach((g, i) => {
     const k = kilo.get(g.matnr), c = crates[Math.min(crates.length - 1, Math.floor(i / order.length * crates.length))], n = number(sys, 'PACKING'), nr = pad(n, 22), [l, w] = size(c.t), head = { PACKNR: nr, HDCOUNT: '00000001', POBJID: `CRATE-${g.matnr.replace(/^0+/, '')}`, PACKTYP: 'P', LENGTH: l, WIDTH: w, HEIGHT: r3(w * 0.9), UNITDIM: 'M', TOTLWEI: k.BRGEW, LOADWEI: k.NTGEW, ALLOWEI: r3(k.BRGEW * 1.5), TAREWEI: r3(k.BRGEW - k.NTGEW), UNITWEI: 'KG', UNITWEI_MAX: 'KG', CRDAT: '20190617', CRNAM: who, POBJST: '01' };
     db.insert('PACKKP', head); db.insert('PACKKPS', { SPRAS: 'E', PACKNR: nr, HDCOUNT: '00000001', CONTENT: `${g.text || 'Machine'} in ${c.t}`.slice(0, 40), CONTENT_UP: `${g.text || 'Machine'} in ${c.t}`.slice(0, 40).toUpperCase() });
-    [[c.m, 'P'], [g.matnr, 'M']].forEach(([m, t], j) => db.insert('PACKPO', { PACKITEMID: pad(n * 10 + j, 22), ITCOUNT: '00000001', PACKNR: nr, PACKITEM: pad((j + 1) * 10, 6), PAITEMTYPE: t, MATNR: m, TRGQTY: 1, BASEUNIT: 'EA', UNITQTY: 'EA', MINQTY: 1 }));
+    [[c.m, 'P'], [g.matnr, 'I']].forEach(([m, t], j) => db.insert('PACKPO', { PACKITEMID: pad(n * 10 + j, 22), ITCOUNT: '00000001', PACKNR: nr, PACKITEM: pad((j + 1) * 10, 6), PAITEMTYPE: t, MATNR: m, TRGQTY: 1, BASEUNIT: 'EA', UNITQTY: 'EA', MINQTY: 1 }));
   });
 }
 const number = (sys, object) => { const k = { OBJECT: object, SUBOBJECT: '', NRRANGENR: '01', TOYEAR: '0000' }, n = Number(sys.db.one('NRIV', k).NRLEVEL) + 1; sys.db.update('NRIV', k, { NRLEVEL: pad(n, 20) }); return n; };
@@ -40,7 +40,7 @@ export function boxes(list) {
 }
 /* Packs a delivery. h: LIKP, items: LIPS rows as picked. The weights come from the items, so all units together weigh what the delivery weighs. */
 export function pack(ctx, h, items) {
-  const { db } = ctx; if (db.count('VEKP', { VPOBJKEY: h.VBELN, STATUS: HU.packed })) return; const wood = db.query(`SELECT i."MATNR" m, c."MATNR" c, k."PACKNR" nr, k."LENGTH" l, k."WIDTH" w, k."HEIGHT" h FROM "PACKPO" i JOIN "PACKPO" c ON c."MANDT"=i."MANDT" AND c."PACKNR"=i."PACKNR" AND c."PAITEMTYPE"='P' JOIN "PACKKP" k ON k."MANDT"=i."MANDT" AND k."PACKNR"=i."PACKNR" WHERE i."MANDT"='800' AND i."PAITEMTYPE"='M' AND i."MATNR" IN (${items.map(() => '?').join()})`, ...items.map(l => l.MATNR)), carton = cartonOf(db);
+  const { db } = ctx; if (db.count('VEKP', { VPOBJKEY: h.VBELN, STATUS: HU.packed })) return; const wood = db.query(`SELECT i."MATNR" m, c."MATNR" c, k."PACKNR" nr, k."LENGTH" l, k."WIDTH" w, k."HEIGHT" h FROM "PACKPO" i JOIN "PACKPO" c ON c."MANDT"=i."MANDT" AND c."PACKNR"=i."PACKNR" AND c."PAITEMTYPE"='P' JOIN "PACKKP" k ON k."MANDT"=i."MANDT" AND k."PACKNR"=i."PACKNR" WHERE i."MANDT"='800' AND i."PAITEMTYPE"='I' AND i."MATNR" IN (${items.map(() => '?').join()})`, ...items.map(l => l.MATNR)), carton = cartonOf(db);
   const list = boxes(items.map(l => ({ l, q: l.LFIMG, kg: l.BRGEW / l.LFIMG }))), left = new Map(items.map(l => [l.POSNR, { q: l.LFIMG, net: l.NTGEW, gross: l.BRGEW }]));
   list.forEach((b, i) => {
     const first = b.items[0].l, w = b.large && wood.find(x => x.m === first.MATNR), venum = ctx.number('HU_VEKP', '01'), label = sscc(ctx.number('LE_SSCC', '01', { len: 9 })); let net = 0, gross = 0;

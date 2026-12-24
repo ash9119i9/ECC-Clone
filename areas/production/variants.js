@@ -35,7 +35,7 @@ export function variants({ sys, c, r, P, N, bom, routing, version, material, pur
     const name = n ? base + i : base, nr = ++knnum, text = sources[n ? base + '#' : base](sizes, i); rule.set(name, nr); add('CUKB', { KNNUM: nr, KNNAM: name, KNART: art, KNSTA: '1', KNEDT: day, KNEUS: engineer, KNADT: day, KNAUS: engineer, KNGRP: 'PUMPS', DATUV: day }); add('CUKBT', { KNNUM: nr, ...T, KNKTX: (n ? `${title} ${i}` : title).slice(0, 30), DATUV: day });
     text.split('\n').forEach((l, k) => add('CUKN', { KNNUM: nr, KNCNT: k + 1, DATUV: day, KNBKL: l.length, KNBLK: l }));
   }
-  const hang = (table, names, key = '', kind = table) => { const o = ++knobj; names.forEach((n, i) => { add('CUOB', { KNTAB: table, KNOBJ: o, KNNUM: rule.get(n), KNSRT: (i + 1) * 10, DATUV: day }); if (!db.count('CUEX', { KNNUM: rule.get(n), KNOBJ: o })) add('CUEX', { KNNUM: rule.get(n), KNOBJ: o, KNCNT: 1, KNCOM: '1', DATUV: day, KNBKL: 0 }); void key; void kind; }); return o; };
+  const hang = (table, names, key = '', kind = table) => { const o = ++knobj; names.forEach((n, i) => { add('CUOB', { KNTAB: table, KNOBJ: o, KNNUM: rule.get(n), KNSRT: (i + 1) * 10, DATUV: day }); if (!db.count('CUEX', { KNNUM: rule.get(n), KNOBJ: o })) add('CUEX', { KNNUM: rule.get(n), KNOBJ: o, KNCNT: 1, KNCOM: 'X', DATUV: day, KNBKL: 0 }); void key; void kind; }); return o; };
 
   // ---- class 300 with its characteristics
   put(db, 'TCLA', { KLART: '300', OBTAB: 'MARA', MULTOBJ: 'X', VARKLART: 'X', STAND: '', MFKLS: 'X' }); put(db, 'TCLAT', { ...T, KLART: '300', ARTXT: 'Variants' }); put(db, 'TCLT', { OBTAB: 'MARA', AKTIV: 'X' });

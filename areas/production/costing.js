@@ -55,7 +55,7 @@ export const transferred = (db, werks) => db.query(`SELECT m."MATNR" n FROM "MAR
 export const receivers = db => db.query(`SELECT DISTINCT "WERKS" w FROM "MARC" WHERE "MANDT"='800' AND "SOBSL"='40' ORDER BY 1`).map(x => x.w).filter(w => transferred(db, w).length);
 export const setPrice = (db, matnr, werks, price, date) => db.update('MBEW', { MATNR: matnr, BWKEY: werks, BWTAR: '' }, { STPRS: price, VERPR: price, LAEPR: date });
 
-function CK11N(ctx, p) { const e = estimate(ctx, { werks: '1010', date: ctx.date, ...p }); if (!e) ctx.error('CK', '239', `No BOM could be determined for material ${p.matnr}`); return { ...saveEstimate(ctx, e, { date: p.date || ctx.date }), total: e.total, lot: e.lot }; }
+function CK11N(ctx, p) { const e = estimate(ctx, { werks: '1010', date: ctx.date, ...p }); if (!e) ctx.error('CK', '344', `Material ${p.matnr} plant ${p.werks || '1010'}: BOM not found`); return { ...saveEstimate(ctx, e, { date: p.date || ctx.date }), total: e.total, lot: e.lot }; }
 /* A plant that gets a product from another plant of the company (special procurement 40, table T460A) takes over what it costs there: one item, the same split, everything from the level below. */
 export function takeOver(ctx, { matnr, werks, date }) {
   const { db } = ctx, sobsl = db.select('MARC', { MATNR: matnr, WERKS: werks }, { fields: ['SOBSL'] })[0]?.SOBSL, from = sobsl && db.one('T460A', { WERKS: werks, SOBSL: sobsl })?.WRK02, k = from && db.select('KEKO', { MATNR: matnr, WERKS: from, KADKY: date }, { limit: 1 })[0]; if (!k) return null;
@@ -73,7 +73,7 @@ function CK40N(ctx, { werks = '1010', date }) {
 /* action mark: the estimate becomes the future standard price. action release: it becomes the current one from the first day of the period, and stock on hand is revalued:
    document type PR, stock account against revaluation (UMB). Only once in a period, and only in the current one. */
 function CK24(ctx, { werks = '1010', date, action }) {
-  const { db } = ctx, { gjahr, monat } = ctx.fiscal('1000', date), from = action === 'mark' ? 'KA' : 'VO', set = db.select('KEKO', { WERKS: werks, KALKA: COSTED.kalka, KADKY: date, FEH_STA: action === 'mark' ? ['KA', 'KF'] : 'VO' }, { order: 'MATNR' }); if (!set.length) ctx.error('CK', '460', `No cost estimates with status ${from} exist for ${date}`);
+  const { db } = ctx, { gjahr, monat } = ctx.fiscal('1000', date), from = action === 'mark' ? 'KA' : 'VO', set = db.select('KEKO', { WERKS: werks, KALKA: COSTED.kalka, KADKY: date, FEH_STA: action === 'mark' ? ['KA', 'KF'] : 'VO' }, { order: 'MATNR' }); if (!set.length) ctx.error('CK', '845', 'Cost estimate does not exist');
   const lines = []; let changed = 0; if (action === 'release') checkPeriod(ctx, '1000', date);
   for (const k of set) {
     const w = { MATNR: k.MATNR, BWKEY: werks, BWTAR: '' }, key = { BZOBJ: '0', KALNR: k.KALNR, KALKA: k.KALKA, KADKY: date, TVERS: k.TVERS, BWVAR: k.BWVAR, KKZMA: '' }, p = db.one('KEPH', { ...key, KKZST: '' }), price = r2(sum(Array.from({ length: COLUMNS }, (_, i) => p[col(i + 1)])) / k.LOSGR);

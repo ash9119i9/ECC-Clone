@@ -113,7 +113,7 @@ export function customizing(sys, c) {
 
 
     // --- Controlling
-    for (let y = 2023; y <= 2027; y++) put(sys, 'TKA00', { KOKRS: '1000', GJAHR: y, KOSTS: '1', AUFTR: '1', OAUFT: 'X', RKBUK: 'X', ANLAA: 'X', PCRCH: '1' });
+    for (let y = 2023; y <= 2027; y++) put(sys, 'TKA00', { KOKRS: '1000', GJAHR: y, KOSTS: '1', AUFTR: '1', OAUFT: '1', RKBUK: 'X', ANLAA: 'X', PCRCH: '1' });
     profitCentres(sys);
     put(sys, 'TKA09', { KOKRS: '1000', VERSN: '000', ACTUAL: 'X', PLANNING: 'X' }, { KOKRS: '1000', VERSN: '001', PLANNING: 'X', REFVS: '000' });
     for (const k of 'FHWVLES') put(sys, 'TKA05', { KOSAR: k, BKZER: k === 'V' ? '' : 'X', PKZER: k === 'V' ? '' : 'X' });

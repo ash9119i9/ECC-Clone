@@ -4,11 +4,11 @@ import { pad, r3 } from '../../core/util.js';
 import { goodsMovement } from '../../modules/mm-inventory.js';
 import { quant } from './warehouse.js';
 const DIFF = { LGTYP: '999', LGPLA: 'DIFF' };
-const head = (ctx, p) => ctx.db.one('LINK', { LGNUM: p.lgnum, IVNUM: p.ivnum }) || ctx.error('L4', '021', `Inventory document ${p.ivnum} does not exist`);
+const head = (ctx, p) => ctx.db.one('LINK', { LGNUM: p.lgnum, IVNUM: p.ivnum }) || ctx.error('L4', '021', `Inventory item ${p.ivnum} does not exist`);
 
 // LI01N { lgnum, lgtyp, bins, counter }
 function LI01N(ctx, p) {
-  const { db } = ctx, quants = p.bins.flatMap(b => db.select('LQUA', { LGNUM: p.lgnum, LGTYP: p.lgtyp, LGPLA: b }, { order: 'LQNUM' })); if (!quants.length) ctx.error('L4', '002', 'Nothing to count in these bins');
+  const { db } = ctx, quants = p.bins.flatMap(b => db.select('LQUA', { LGNUM: p.lgnum, LGTYP: p.lgtyp, LGPLA: b }, { order: 'LQNUM' })); if (!quants.length) ctx.error('L4', '134', 'Select storage bins');
   const key = { LGNUM: p.lgnum, IVNUM: ctx.number('LVS_IVNUM', '01', { sub: p.lgnum }) }, KZINV = db.one('T331', { LGNUM: p.lgnum, LGTYP: p.lgtyp })?.KZINV;
   db.insert('LINK', { ...key, ISTAT: 'N', NVERS: '00', LGTYP: p.lgtyp, PDATU: ctx.date, IVAKT: 'X', UNAME: p.counter });
   quants.forEach((q, i) => { const pos = pad(i + 1, 4); db.insert('LINV', { ...key, IVPOS: pos, LQNUM: q.LQNUM, NANUM: '00', ISTAT: 'N', NVERS: '00', ISEIT: pad(Math.floor(i / 20) + 1, 4), LGTYP: q.LGTYP, LGPLA: q.LGPLA, MATNR: q.MATNR, WERKS: q.WERKS, LGORT: q.LGORT, CHARG: q.CHARG, MEINS: q.MEINS, ALTME: q.MEINS, UMREZ: 1, UMREN: 1, BESTQ: q.BESTQ, WDATU: q.WDATU, VFDAT: q.VFDAT, KZINV });
@@ -17,7 +17,7 @@ function LI01N(ctx, p) {
 }
 // LI11N { lgnum, ivnum, counts: found => quantity }. A quant that moved in the meantime is not counted.
 function LI11N(ctx, p) {
-  const { db } = ctx, h = head(ctx, p), key = { LGNUM: p.lgnum, IVNUM: p.ivnum }; if (h.ISTAT !== 'N') ctx.error('L4', '051', `Inventory document ${p.ivnum} is already counted`); let n = 0;
+  const { db } = ctx, h = head(ctx, p), key = { LGNUM: p.lgnum, IVNUM: p.ivnum }; if (h.ISTAT !== 'N') ctx.error('L4', '051', 'Count already entered'); let n = 0;
   for (const x of db.select('LINV', key, { order: 'IVPOS' })) {
     const w = { ...key, IVPOS: x.IVPOS, LQNUM: x.LQNUM, NANUM: x.NANUM }, q = db.one('LQUA', { LGNUM: p.lgnum, LQNUM: x.LQNUM }), menge = q && !q.EINME && !q.AUSME ? p.counts[x.IVPOS] ?? q.GESME : null;
     if (menge === null) { db.update('LINV', w, { ISTAT: 'S' }); continue; } db.update('LINV', w, { ISTAT: 'Z', MENGE: menge, MENGA: menge, GESME: q.GESME, IDATU: ctx.date, UNAME: ctx.user }); n++;
@@ -26,7 +26,7 @@ function LI11N(ctx, p) {
 }
 // LI20 { lgnum, ivnum }
 function LI20(ctx, p) {
-  const { db } = ctx, h = head(ctx, p), key = { LGNUM: p.lgnum, IVNUM: p.ivnum }; if (h.ISTAT !== 'Z') ctx.error('L4', '064', `Inventory document ${p.ivnum} is not counted yet`); let n = 0;
+  const { db } = ctx, h = head(ctx, p), key = { LGNUM: p.lgnum, IVNUM: p.ivnum }; if (h.ISTAT !== 'Z') ctx.error('L4', '064', 'Inventory count not yet entered for all quants'); let n = 0;
   for (const x of db.select('LINV', { ...key, ISTAT: 'Z' }, { order: 'IVPOS' })) {
     const d = r3(x.MENGE - x.GESME), k = { LGNUM: p.lgnum, MATNR: x.MATNR, WERKS: x.WERKS, LGORT: x.LGORT, CHARG: x.CHARG, BESTQ: x.BESTQ, MEINS: x.MEINS, VFDAT: x.VFDAT, WDATU: x.WDATU };
     if (d) { quant(ctx, { ...k, LGTYP: x.LGTYP, LGPLA: x.LGPLA }, d); quant(ctx, { ...k, ...DIFF }, -d); n++; }

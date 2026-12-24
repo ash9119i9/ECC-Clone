@@ -51,7 +51,9 @@ const NEW = lines(`20250120|3200|Laptop 14 inch|Nordrechner|X|302100|||1250|1750
 function asset([k, txt50, herst, ser, kostl, y1, y2, lo, hi, menge]) { return { k: +k, anlkl: CLASS[k].anlkl, txt50, herst, ser, kostl: acc(kostl), y1: +y1, y2: +y2, lo: +lo, hi: +hi, menge: +menge }; }
 // Price and number of one asset. Low value assets of one kind stand on one number with their quantity.
 const make = (r, x) => { const price = Math.round((x.lo + r.next() * (x.hi - x.lo)) * 100 / 5) * 5 / 100; return { ...x, value: r2(price * x.menge), sernr: x.ser ? `${r.pick(['SN', 'H', ''])}${r.int(100000, 9999999)}` : '' }; };
-const master1 = x => ({ bukrs: DE, anlkl: x.anlkl, txt50: x.txt50, herst: x.herst, sernr: x.sernr, kostl: x.kostl, menge: x.k === 5000 ? x.menge : 0 });
+// The tables give a high pressure cleaner 8 years and a crane that does not run on rails 14
+const lifeOf = x => /pressure cleaner/.test(x.txt50) ? 8 : /gantry crane/.test(x.txt50) ? 14 : LIFE[x.k][0];
+const master1 = x => ({ bukrs: DE, ...(lifeOf(x) !== LIFE[x.k][0] && { terms: { '01': { ndjar: lifeOf(x) }, 15: { ndjar: lifeOf(x) } } }), anlkl: x.anlkl, txt50: x.txt50, herst: x.herst, sernr: x.sernr, kostl: x.kostl, menge: x.k === 5000 ? x.menge : 0 });
 
 // ---------- Settings
 export function customizing(sys, { by, day }) {
@@ -93,7 +95,7 @@ export function opening(sys, must) {
   const { db } = sys; if (!here(db)) return []; const r = sys.rng.fork('controlling/germany/opening'), { head } = sys.master.germany, run = (t, date, p, user = sys.users.batch, time = '183000') => must(sys.run(t, { user, date, time }, p)), out = [], entered = '20231127';
   OLD.forEach((o, i) => {
     let day = addDays(`${r.int(o.y1, o.y2)}0101`, r.int(10, 340)); while (weekday(day) % 6 === 0) day = addDays(day, 1); const x = make(r, o), f = fiscal(day, PERIV);
-    const upTo = area => { const L = LIFE[x.k][area === '20' ? 1 : 0] * 12 || 1, t = { L, rate: 0, f: 1, s: monthNo(f.gjahr, f.monat) }; let a = 0; for (let y = +f.gjahr; y <= 2023; y++) a = r2(a + schedule(t, y, { cost: y === +f.gjahr ? 0 : x.value, acc: a }, y === +f.gjahr ? [{ p: +f.monat, amt: x.value }] : [])[12]); return a; };
+    const upTo = area => { const L = (area === '20' ? LIFE[x.k][1] : lifeOf(x)) * 12 || 1, t = { L, rate: 0, f: 1, s: monthNo(f.gjahr, f.monat) }; let a = 0; for (let y = +f.gjahr; y <= 2023; y++) a = r2(a + schedule(t, y, { cost: y === +f.gjahr ? 0 : x.value, acc: a }, y === +f.gjahr ? [{ p: +f.monat, amt: x.value }] : [])[12]); return a; };
     run('AS91', '20231231', { ...master1(x), invnr: x.k < 5000 ? `HH-${pad(i + 1, 3)}` : '', aktiv: day, year: '2023', cost: x.value, ivdat: x.k < 5000 ? '20231114' : '', on: addDays(entered, i % 4), by: head, acc: { '01': upTo('01'), 15: upTo('15'), 20: upTo('20') } }, sys.users.batch, '181500');
   });
   run('OASV', '20231231', { bukrs: DE, budat: '20231231', offset: [{ hkont: ACC.retained, share: 1 }] }); run('AJRW', '20240101', { bukrs: DE, gjahr: '2024' }, sys.users.batch, '001000');

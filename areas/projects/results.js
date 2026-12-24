@@ -19,7 +19,7 @@ const RESULT = { wip: '51', reserve: '54', loss: '60' }; // categories of result
 export const analysed = (db, objnr, stop = '9999999') => { const out = { wip: 0, reserve: 0, loss: 0 }; for (const x of db.select('RPSCO', { OBJNR: objnr, WRTTP: '32' })) { const k = Object.keys(RESULT).find(k => RESULT[k] === x.ABKAT); if (k) WLP.forEach((f, i) => { if (x.GJAHR + p3(i + 1) <= stop) out[k] = r2(out[k] + x[f]); }); } return out; };
 /* KKA2 { pspid, budat }: results analysis by the revenue. Costs that belong to the invoiced share of the contract are cost of sales. What was spent above that is work in process, what is missing is a reserve. A contract that will not cover its costs needs a provision. */
 export function KKA2(ctx, p) {
-  const { db } = ctx, w = top(db, p.pspid) || ctx.error('CJ', '011', `Project ${p.pspid} does not exist`); if (!w.ABGSL) ctx.error('KI', '236', `No results analysis key for WBS element ${w.POSID}`); const { gjahr, monat, stop } = until(ctx, p.budat), o = order(db, w.PSPNR); if (!o) return { value: 0 };
+  const { db } = ctx, w = top(db, p.pspid) || ctx.error('CJ', '011', `Project ${p.pspid} does not exist`); if (!w.ABGSL) ctx.error('KJ', '629', 'The object has no results analysis key'); const { gjahr, monat, stop } = until(ctx, p.budat), o = order(db, w.PSPNR); if (!o) return { value: 0 };
   const all = objectsOf(db, wholeOf(db, w.PSPNR)), cost = actual(db, all, 'cost', stop), rev = revenue(ctx, w.PSPNR, stop), plan = Math.max(planned(db, w.PSPNR), 1), ready = ['I0045', 'I0046'].some(s => isStatus(db, w.OBJNR, s)), share = Math.min(1, rev / o.NETWR), calc = ready ? cost : r2(Math.max(plan, cost) * share);
   const now = { wip: r2(Math.max(0, cost - calc)), reserve: r2(Math.max(0, calc - cost)), loss: ready ? 0 : r2(Math.max(0, Math.max(plan, cost) - o.NETWR) * (1 - share)) }, old = analysed(db, w.OBJNR); 
   for (const [k, abkat] of Object.entries(RESULT)) { const d = r2(now[k] - old[k]); if (!d) continue; const key = { OBJNR: w.OBJNR, LEDNR: '0001', WRTTP: '32', TRGKZ: 'N', GJAHR: gjahr, VERSN: '000', ABKAT: abkat, VORGA: 'KABG', TWAER: 'INR', PERBL: '016' }, f = pad(monat, 2), r = db.select('RPSCO', key)[0]; if (r) db.update('RPSCO', key, { ['WLP' + f]: r2(r['WLP' + f] + d), ['WTP' + f]: r2(r['WTP' + f] + d) }); else db.insert('RPSCO', { ...key, BELTP: '1', ['WLP' + f]: d, ['WTP' + f]: d }); }
@@ -48,12 +48,13 @@ function toResult(ctx, w, budat, f) {
   refresh(ctx, all); return { ...out, cost, revenue: rev, balance: actual(db, all, 'all', f.stop) };
 }
 // What was settled before, from the line items: a minus relieved the project
-function settledSo(db, objnr, what, stop) { return r2(db.query(`SELECT COALESCE(SUM("WKGBTR"),0) v FROM "COEP" WHERE "OBJNR"=? AND "VRGNG"='KOAO' AND "SGTXT"=? AND "GJAHR"||"PERIO"<=?`, objnr, what === 'cost' ? 'Cost of sales' : 'Revenue', stop)[0].v + taken(db, objnr, what === 'cost' ? 'OLD' : 'OLDREV')); }
-// Settlements before the first line items of this system: only the totals are left, under a partner of their own
-const taken = (db, objnr, PAROB) => { let v = 0; for (const x of db.select('COSS', { LEDNR: '00', OBJNR: objnr, WRTTP: '04', VRGNG: 'KOAO', PAROB })) for (let i = 1; i <= 16; i++) v += x['WKG' + p3(i)]; return r2(v); };
+function settledSo(db, objnr, what, stop) { return r2(db.query(`SELECT COALESCE(SUM("WKGBTR"),0) v FROM "COEP" WHERE "OBJNR"=? AND "VRGNG"='KOAO' AND "SGTXT"=? AND "GJAHR"||"PERIO"<=?`, objnr, what === 'cost' ? 'Cost of sales' : 'Revenue', stop)[0].v + taken(db, objnr, what)); }
+// Settlements before the first line items of this system: what the totals have more than the line items. Billed revenue was always settled in full, the rest was cost.
+const rest = (db, objnr, coss, more, where, ...a) => { let v = 0; for (const x of db.select(coss, { LEDNR: '00', OBJNR: objnr, WRTTP: '04', ...more })) for (let i = 1; i <= 16; i++) v += x['WKG' + p3(i)]; return r2(v - db.query(`SELECT COALESCE(SUM("WKGBTR"),0) v FROM "COEP" WHERE "OBJNR"=? AND "WRTTP"='04' AND ${where}`, objnr, ...a)[0].v); };
+const taken = (db, objnr, what) => { const revenue = -rest(db, objnr, 'COSP', { KSTAR: PS.revenue }, '"KSTAR"=?', PS.revenue) || 0; return what === 'revenue' ? revenue : r2(rest(db, objnr, 'COSS', { VRGNG: 'KOAO' }, `"VRGNG"='KOAO'`) - revenue); };
 let copa; import('../controlling/copa.js').then(m => { copa = m; }).catch(() => {});
 // The profitability segment of the project, when profitability analysis is active. It is written into the settlement rule.
-function segment(ctx, w) {
+export function segment(ctx, w) {
   const { db } = ctx, { gjahr } = ctx.fiscal(BUKRS, ctx.date); rule(ctx, w.OBJNR); if (!copa?.concern(db, KOKRS, gjahr)) return ''; const r = db.select('COBRB', { OBJNR: w.OBJNR })[0]; if (r?.PAOBJNR && +r.PAOBJNR) return copa.segmentObject(r.PAOBJNR);
   const o = order(db, w.PSPNR), k = db.one('VBAK', { VBELN: o.VBELN }), i = db.select('VBAP', { VBELN: o.VBELN }, { fields: ['MATNR', 'WERKS'] })[0], a = copa.assignment(ctx, { KNDNR: k.KUNNR, ARTNR: i.MATNR, VKORG: k.VKORG, VTWEG: k.VTWEG, WERKS: i.WERKS, BUKRS, PRCTR: w.PRCTR, PSPNR: w.PSPNR }, { vrgng: 'KOAO' });
   db.update('COBRB', { OBJNR: w.OBJNR }, { PAOBJNR: a.acct, REC_OBJNR1: copa.segmentObject(a.acct) }); return copa.segmentObject(a.acct);

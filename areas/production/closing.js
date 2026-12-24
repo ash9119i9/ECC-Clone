@@ -21,7 +21,7 @@ function CO43(ctx, { budat }) {
   const { db } = ctx, lines = [], all = allCosts(db); for (const o of openOrders(db)) { const m = all.get(o.o); if (!m) continue; const mat = r2(r2(at(m, 'rawUse', 'packUse') * OVERHEAD.material / 100) - at(m, 'materialOverhead')), act = r2(r2(at(m, ...ACTIVITIES) * OVERHEAD.production / 100) - at(m, 'productionOverhead'));
     if (mat) lines.push({ from: 'KS10000000101600', to: o.o, kstar: KSTAR.materialOverhead, value: mat, text: 'Material overhead' }); let rest = act; for (const [k, share] of SUPPORT.toReversed()) { const v = k === SUPPORT[0][0] ? rest : r2(act * share / 100); rest = r2(rest - v); if (v) lines.push({ from: 'KS1000' + k, to: o.o, kstar: KSTAR.productionOverhead, value: v, text: 'Production overhead' }); } }
   { const f = ctx.fiscal('1000', budat); activityTotals(db, f.gjahr, f.monat); }
-  for (const part of chunks(lines, 450)) coPost(ctx, { bukrs: '1000', budat, vrgng: 'KZRI', text: 'Actual overhead', lines: part }); return { lines: lines.length };
+  for (const part of chunks(lines, 450)) coPost(ctx, { bukrs: '1000', budat, vrgng: 'KZPI', text: 'Actual overhead', lines: part }); return { lines: lines.length };
 }
 /* Quantities per activity type (COSL) of one period: what the cost centres gave to orders (value type 04), added up from the line items. */
 export function activityTotals(db, gjahr, monat) {

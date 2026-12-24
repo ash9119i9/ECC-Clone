@@ -132710,5 +132710,12232 @@
 "check": ""
 }
 ]
+},
+"QMMA": {
+"text": "Quality notification - activities",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "QMNUM",
+"key": true,
+"elem": "QMNUM",
+"domain": "QMNUM",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Message Number",
+"check": "QMEL"
+},
+{
+"name": "MANUM",
+"key": true,
+"elem": "AKNUM",
+"domain": "NUM4",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Consecutive Number of Activity",
+"check": ""
+},
+{
+"name": "FENUM",
+"key": false,
+"elem": "FELFD",
+"domain": "FELFD",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Item Number in Item Record",
+"check": "QMFE"
+},
+{
+"name": "URNUM",
+"key": false,
+"elem": "URNUM",
+"domain": "NUM4",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Sequential Number for Cause",
+"check": ""
+},
+{
+"name": "MNKAT",
+"key": false,
+"elem": "MFKAT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Actions",
+"check": "TQ15"
+},
+{
+"name": "MNGRP",
+"key": false,
+"elem": "MFGRP",
+"domain": "QCODEGRP",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Code group - Activities",
+"check": "QPGR"
+},
+{
+"name": "MNCOD",
+"key": false,
+"elem": "MFCOD",
+"domain": "QCODE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Action Code",
+"check": "*"
+},
+{
+"name": "MNVER",
+"key": false,
+"elem": "QVERSNR",
+"domain": "QVERSNR",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Version Number",
+"check": ""
+},
+{
+"name": "MATXT",
+"key": false,
+"elem": "MFTEXT",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Action Text",
+"check": ""
+},
+{
+"name": "ERNAM",
+"key": false,
+"elem": "ERNAM",
+"domain": "USNAM",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Name of Person who Created the Object",
+"check": ""
+},
+{
+"name": "ERDAT",
+"key": false,
+"elem": "ERDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date on which the record was created",
+"check": ""
+},
+{
+"name": "AENAM",
+"key": false,
+"elem": "AENAM",
+"domain": "USNAM",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Name of Person Who Changed Object",
+"check": ""
+},
+{
+"name": "AEDAT",
+"key": false,
+"elem": "AEDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Last Changed On",
+"check": ""
+},
+{
+"name": "MAKLS",
+"key": false,
+"elem": "MAKLS",
+"domain": "KLASSE",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Task Class",
+"check": ""
+},
+{
+"name": "KLAKZ",
+"key": false,
+"elem": "KLAKZ",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Classification exists",
+"check": ""
+},
+{
+"name": "PSTER",
+"key": false,
+"elem": "PSTERMA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "PETER",
+"key": false,
+"elem": "PETERMA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "INDTX",
+"key": false,
+"elem": "INDLTX",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Object Long Text Available",
+"check": ""
+},
+{
+"name": "KZMLA",
+"key": false,
+"elem": "KZMLA",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Primary language indicator for text segment",
+"check": ""
+},
+{
+"name": "MNGFA",
+"key": false,
+"elem": "MNGFA",
+"domain": "NUMC3",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Quantity factor for actions",
+"check": ""
+},
+{
+"name": "PSTUR",
+"key": false,
+"elem": "PSTURMA",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Start Time of Activity",
+"check": ""
+},
+{
+"name": "PETUR",
+"key": false,
+"elem": "PETURMA",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "End Time of Activity",
+"check": ""
+},
+{
+"name": "ERZEIT",
+"key": false,
+"elem": "ERZEIT",
+"domain": "UHRZT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Time, at Which Record Was Added",
+"check": ""
+},
+{
+"name": "AEZEIT",
+"key": false,
+"elem": "AEZEIT",
+"domain": "UHRZT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Time of Change",
+"check": ""
+},
+{
+"name": "KZLOESCH",
+"key": false,
+"elem": "KZLOESCH",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Delete Data Record",
+"check": ""
+},
+{
+"name": "QMANUM",
+"key": false,
+"elem": "QMANUM",
+"domain": "NUMC04",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Sort Number for Activity",
+"check": ""
+},
+{
+"name": "AUTKZ",
+"key": false,
+"elem": "QAUTKZ",
+"domain": "QKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Data Record Created with Function 'Create with Copy Model'",
+"check": ""
+},
+{
+"name": "KZACTIONBOX",
+"key": false,
+"elem": "QNKZACTIONBOX",
+"domain": "QKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Created Using Action Box",
+"check": ""
+},
+{
+"name": "FUNKTION",
+"key": false,
+"elem": "QNFUNKTION",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Keys for Function in Action Box",
+"check": ""
+}
+]
+},
+"PAHI": {
+"text": "History of system, DB and SAP parameter",
+"category": "TRANSP",
+"delivery": "L",
+"fields": [
+{
+"name": "PARTYPE",
+"key": true,
+"elem": "PARTYPE",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Parameter type (OP system, DB, SAP)",
+"check": ""
+},
+{
+"name": "HOSTNAME",
+"key": true,
+"elem": "STUNHOST",
+"domain": "TEXT32",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Host Name",
+"check": ""
+},
+{
+"name": "SYSTEMID",
+"key": true,
+"elem": "SYSTEMID",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "SAP System ID",
+"check": ""
+},
+{
+"name": "PARDATE",
+"key": true,
+"elem": "SYDATUM",
+"domain": "SYDATS",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "System Date",
+"check": ""
+},
+{
+"name": "PARNAME",
+"key": true,
+"elem": "PARNAME",
+"domain": "CHR64",
+"type": "CHAR",
+"len": 64,
+"dec": 0,
+"text": "Parameter name",
+"check": ""
+},
+{
+"name": "PARSTATE",
+"key": false,
+"elem": "PARSTATE",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "State of parameter (original, changed, active)",
+"check": ""
+},
+{
+"name": "PARVALUE",
+"key": false,
+"elem": "PARVALUE",
+"domain": "CHAR64",
+"type": "CHAR",
+"len": 64,
+"dec": 0,
+"text": "Parameter value",
+"check": ""
+}
+]
+},
+"T132": {
+"text": "Status definition",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "STATM",
+"key": true,
+"elem": "STATM",
+"domain": "STATM",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Maintenance status of material master record",
+"check": ""
+},
+{
+"name": "KZDUM",
+"key": false,
+"elem": "KZDUM",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: dummy",
+"check": ""
+}
+]
+},
+"T077S": {
+"text": "G/L account groups",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "KTOPL",
+"key": true,
+"elem": "KTOPL",
+"domain": "KTOPL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Chart of Accounts",
+"check": "T004"
+},
+{
+"name": "KTOKS",
+"key": true,
+"elem": "KTOKS",
+"domain": "KTOKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "G/L Account Group",
+"check": ""
+},
+{
+"name": "VONNR",
+"key": false,
+"elem": "VONNR_077S",
+"domain": "SAKNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Number of G/L account (lower area limit)",
+"check": "SKA1"
+},
+{
+"name": "BISNR",
+"key": false,
+"elem": "BISNR_077S",
+"domain": "SAKNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Number of G/L Account (Upper Area Limit)",
+"check": "SKA1"
+},
+{
+"name": "FAUSS",
+"key": false,
+"elem": "FAUSS",
+"domain": "FA040",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Field status definition for G/L accounts",
+"check": ""
+},
+{
+"name": "LAYOUT_0",
+"key": false,
+"elem": "TAB_LAYOUT_GL_0",
+"domain": "TAB_LAYOUT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "G/L account master record: Layout for \"Central Processing\"",
+"check": "TAMLAY0"
+},
+{
+"name": "LAYOUT_P",
+"key": false,
+"elem": "TAB_LAYOUT_GL_P",
+"domain": "TAB_LAYOUT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "G/L master data: Layout for \"chart of accts processsing\"",
+"check": "TAMLAY0"
+},
+{
+"name": "LAYOUT_S",
+"key": false,
+"elem": "TAB_LAYOUT_GL_S",
+"domain": "TAB_LAYOUT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "G/L master data: Layout for \"company code processing\"",
+"check": "TAMLAY0"
+}
+]
+},
+"TZUNT": {
+"text": "Assignment Rule Names",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "ZUAWA",
+"key": true,
+"elem": "DZUAWA",
+"domain": "ZUAWA",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Key for sorting according to assignment numbers",
+"check": "TZUN"
+},
+{
+"name": "TTEXT",
+"key": false,
+"elem": "TEXT1_ZUN",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description of the Sort Key",
+"check": ""
+}
+]
+},
+"TMC5": {
+"text": "Business Events for Statistics Updating",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "ZEITP",
+"key": true,
+"elem": "DZEITP",
+"domain": "ZEITP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Event for which updating should take place",
+"check": ""
+},
+{
+"name": "KAPPL",
+"key": false,
+"elem": "MCAPP",
+"domain": "MCAPP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number of application",
+"check": "TMCAP"
+},
+{
+"name": "EITYP",
+"key": false,
+"elem": "EITYP",
+"domain": "EITYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "LIS: internal use of special event",
+"check": ""
+},
+{
+"name": "DATST",
+"key": false,
+"elem": "DATST",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Table name of date field",
+"check": "*"
+},
+{
+"name": "DATFN",
+"key": false,
+"elem": "DATFN",
+"domain": "FDNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Field name of date",
+"check": "*"
+},
+{
+"name": "FGROUP",
+"key": false,
+"elem": "MCE_AREA",
+"domain": "AREA",
+"type": "CHAR",
+"len": 26,
+"dec": 0,
+"text": "Function group belonging to the function module",
+"check": "*"
+},
+{
+"name": "STAFO",
+"key": false,
+"elem": "STAFO",
+"domain": "STAFO",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Update group for statistics update",
+"check": "*"
+},
+{
+"name": "FBSNAME",
+"key": false,
+"elem": "RS38L_FNAM",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of Function Module",
+"check": "*"
+},
+{
+"name": "MANKZ",
+"key": false,
+"elem": "MC_MANKZ",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator, whether function module was manually changed",
+"check": ""
+},
+{
+"name": "IDOCFBS",
+"key": false,
+"elem": "MC_IDOCFBS",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of IDoc function module",
+"check": "*"
+},
+{
+"name": "GENKZ",
+"key": false,
+"elem": "MC_GENFLAG",
+"domain": "AS4FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: object generated",
+"check": ""
+},
+{
+"name": "GENDATE",
+"key": false,
+"elem": "MCDATUM",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Termination Date",
+"check": ""
+},
+{
+"name": "GENTIME",
+"key": false,
+"elem": "MCUHRZEIT",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Termination Time",
+"check": ""
+}
+]
+},
+"TJ03": {
+"text": "Object types",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "OBTYP",
+"key": true,
+"elem": "J_OBTYP",
+"domain": "J_OBTYP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Object Category",
+"check": ""
+},
+{
+"name": "AGSUBSCR",
+"key": false,
+"elem": "J_PROGRAM",
+"domain": "PROGRAM_ID",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Module pool for Include screen",
+"check": ""
+},
+{
+"name": "NRSUBSCR",
+"key": false,
+"elem": "J_DYNNR",
+"domain": "DYNPRONR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "No. of include screens",
+"check": ""
+},
+{
+"name": "NOSMA",
+"key": false,
+"elem": "J_NOSMA",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: No Status Profile",
+"check": ""
+},
+{
+"name": "SVEXT",
+"key": false,
+"elem": "J_SVEXT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag: External status management",
+"check": ""
+},
+{
+"name": "SNUMB",
+"key": false,
+"elem": "J_SNUMB",
+"domain": "NUMC3",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Maximum number of system statuses",
+"check": ""
+},
+{
+"name": "ANUMB",
+"key": false,
+"elem": "J_ANUMB",
+"domain": "NUMC3",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Maximum number of user statuses",
+"check": ""
+},
+{
+"name": "FNAME",
+"key": false,
+"elem": "FUNCNAME",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Function name",
+"check": "TFDIR"
+},
+{
+"name": "OBJINFO",
+"key": false,
+"elem": "J_OBINFO",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Callback for Object Information",
+"check": "TFDIR"
+}
+]
+},
+"TJ03T": {
+"text": "Texts for object types",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "OBTYP",
+"key": true,
+"elem": "J_OBTYP",
+"domain": "J_OBTYP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Object Category",
+"check": "TJ03"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "TEXT30",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text (30 Characters)",
+"check": ""
+}
+]
+},
+"TCC01": {
+"text": "ECH: Object types",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "AETYP",
+"key": true,
+"elem": "AETYP",
+"domain": "AETYP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Object Category",
+"check": ""
+},
+{
+"name": "AEOBJ",
+"key": false,
+"elem": "AEOBJ",
+"domain": "AEOBJ",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Engineering Change Management Object",
+"check": "TCC03"
+},
+{
+"name": "CCMAT",
+"key": false,
+"elem": "CCMAT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: change type for material",
+"check": ""
+},
+{
+"name": "CCEQU",
+"key": false,
+"elem": "CCEQU",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: change type for equipment",
+"check": ""
+},
+{
+"name": "PLNTY",
+"key": false,
+"elem": "CC_PLNTY",
+"domain": "CC_PLNTY",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Task List Type",
+"check": "*"
+},
+{
+"name": "STLTY",
+"key": false,
+"elem": "CC_STLTY",
+"domain": "CC_STLTY",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "BOM Category",
+"check": ""
+},
+{
+"name": "PVSTY",
+"key": false,
+"elem": "CC_PVSTY",
+"domain": "CC_PVSTY",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "PVS Type",
+"check": ""
+},
+{
+"name": "CCDOK",
+"key": false,
+"elem": "CCDOK_D",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: change type for documents",
+"check": ""
+},
+{
+"name": "SWO_OBJTYP",
+"key": false,
+"elem": "SWO_OBJTYP",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Object Type",
+"check": "*"
+},
+{
+"name": "OBJACT",
+"key": false,
+"elem": "",
+"domain": "",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "",
+"check": ""
+}
+]
+},
+"TMCB": {
+"text": "Update groups",
+"category": "POOL",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "STAFO",
+"key": true,
+"elem": "STAFO",
+"domain": "STAFO",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Update group for statistics update",
+"check": ""
+},
+{
+"name": "FITYP",
+"key": false,
+"elem": "FITYP",
+"domain": "FITYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "LIS: internal use of update groups",
+"check": ""
+},
+{
+"name": "MCAPP",
+"key": false,
+"elem": "MCAPP",
+"domain": "MCAPP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number of application",
+"check": "*"
+}
+]
+},
+"BTCSED": {
+"text": "Description of system event IDs for background processing",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "LANGUAGE",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "EVENTID",
+"key": true,
+"elem": "BTCEVENTID",
+"domain": "CHAR32",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Background Processing Event",
+"check": ""
+},
+{
+"name": "DESCRIPT",
+"key": false,
+"elem": "BTCEVTCOMT",
+"domain": "TEXT64",
+"type": "CHAR",
+"len": 64,
+"dec": 0,
+"text": "Documentation for event ID",
+"check": ""
+}
+]
+},
+"T025L": {
+"text": "Account Category Reference Description",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "KKREF",
+"key": true,
+"elem": "KKREF",
+"domain": "KKREF",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Account category reference",
+"check": "T025K"
+},
+{
+"name": "KRFTX",
+"key": false,
+"elem": "KRFTX",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Account classes reference description",
+"check": ""
+}
+]
+},
+"TTZZ": {
+"text": "Time zones",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "TZONE",
+"key": true,
+"elem": "TZNZONE",
+"domain": "TZNZONE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone",
+"check": ""
+},
+{
+"name": "ZONERULE",
+"key": false,
+"elem": "TZNZONERUL",
+"domain": "TZNZONERUL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone Rule",
+"check": "TTZR"
+},
+{
+"name": "DSTRULE",
+"key": false,
+"elem": "TZNDSTRUL",
+"domain": "TZNDSTRUL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Daylight Saving Time Rule",
+"check": "TTZD"
+},
+{
+"name": "FLAGACTIVE",
+"key": false,
+"elem": "TZNFLACTIV",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Time zones active",
+"check": ""
+}
+]
+},
+"TTZZT": {
+"text": "Time Zones",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "TZONE",
+"key": true,
+"elem": "TZNZONE",
+"domain": "TZNZONE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone",
+"check": "TTZZ"
+},
+{
+"name": "DESCRIPT",
+"key": false,
+"elem": "TZNDESCTZN",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Time Zone Text",
+"check": ""
+}
+]
+},
+"TTZR": {
+"text": "Time zone rules",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ZONERULE",
+"key": true,
+"elem": "TZNZONERUL",
+"domain": "TZNZONERUL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone Rule",
+"check": ""
+},
+{
+"name": "UTCDIFF",
+"key": false,
+"elem": "TZNUTCDIFF",
+"domain": "TZNTIMDIFF",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Difference of time zone from UTC (w/o Summer time)",
+"check": ""
+},
+{
+"name": "UTCSIGN",
+"key": false,
+"elem": "TZNUTCSIGN",
+"domain": "TZNSIGN",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Sign of the Difference from UTC (+ or -)",
+"check": ""
+},
+{
+"name": "FLAGACTIVE",
+"key": false,
+"elem": "TZNFLACTIV",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Time zones active",
+"check": ""
+}
+]
+},
+"TTZD": {
+"text": "Summer time rules",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DSTRULE",
+"key": true,
+"elem": "TZNDSTRUL",
+"domain": "TZNDSTRUL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Daylight Saving Time Rule",
+"check": ""
+},
+{
+"name": "DSTDIFF",
+"key": false,
+"elem": "TZNDSTDIFF",
+"domain": "TZNUTCDIFF",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Difference Between Daylight Saving Time and Winter Time",
+"check": ""
+},
+{
+"name": "FLAGACTIVE",
+"key": false,
+"elem": "TZNFLACTIV",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Time zones active",
+"check": ""
+}
+]
+},
+"TTZDV": {
+"text": "Summer time rules (variable dates",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DSTRULE",
+"key": true,
+"elem": "TZNDSTRUL",
+"domain": "TZNDSTRUL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Daylight Saving Time Rule",
+"check": "TTZD"
+},
+{
+"name": "YEARFROM",
+"key": true,
+"elem": "TZNYEARFR",
+"domain": "GJAHR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Valid from year",
+"check": ""
+},
+{
+"name": "MONTHFROM",
+"key": false,
+"elem": "TZNMONTHFR",
+"domain": "TZNMONTH",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Start of Daylight Saving Time (Month)",
+"check": ""
+},
+{
+"name": "WEEKDFROM",
+"key": false,
+"elem": "TZNWEEKDFR",
+"domain": "TZNWEEKDAY",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Start of Daylight Saving Time: Day of the Week",
+"check": ""
+},
+{
+"name": "WEEKDCFROM",
+"key": false,
+"elem": "TZNWEEKDCF",
+"domain": "TZNWEEKDC",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Start of Daylight Saving Time: Weekday in Month",
+"check": ""
+},
+{
+"name": "TIMEFROM",
+"key": false,
+"elem": "TZNTIMEFR",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Start of Daylight Saving Time (Time)",
+"check": ""
+},
+{
+"name": "MONTHTO",
+"key": false,
+"elem": "TZNMONTHTO",
+"domain": "TZNMONTH",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "End of Daylight Saving Time (Month)",
+"check": ""
+},
+{
+"name": "WEEKDTO",
+"key": false,
+"elem": "TZNWEEKDTO",
+"domain": "TZNWEEKDAY",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "End of Daylight Saving Time: Day of Week",
+"check": ""
+},
+{
+"name": "WEEKDCTO",
+"key": false,
+"elem": "TZNWEEKDCT",
+"domain": "TZNWEEKDC",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "End of Daylight Saving Time: Day of the Week in Month",
+"check": ""
+},
+{
+"name": "TIMETO",
+"key": false,
+"elem": "TZNTIMETO",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "End of Daylight Saving Time (Time)",
+"check": ""
+}
+]
+},
+"TTZ5": {
+"text": "Assign Time Tones to Countries",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LAND1",
+"key": true,
+"elem": "LAND1",
+"domain": "LAND1",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Country Key",
+"check": "T005"
+},
+{
+"name": "TZONE",
+"key": true,
+"elem": "TZNZONE",
+"domain": "TZNZONE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone",
+"check": "TTZZ"
+},
+{
+"name": "TZONEDFT",
+"key": false,
+"elem": "TZNZONEDFT",
+"domain": "XFLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for Default Time Zone",
+"check": ""
+}
+]
+},
+"TSAC": {
+"text": "Communication Methods (Business Address Services",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "COMM_TYPE",
+"key": true,
+"elem": "AD_COMM",
+"domain": "AD_COMM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Communication Method (Key) (Business Address Services)",
+"check": ""
+},
+{
+"name": "COMM_TABLE",
+"key": false,
+"elem": "AD_COMM_TB",
+"domain": "AD_COMM_TB",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag: user data table + maintenance function exist",
+"check": ""
+},
+{
+"name": "COMM_USED",
+"key": false,
+"elem": "AD_COMMUSE",
+"domain": "AD_COMMUSE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag: Communication Type Currently in Use",
+"check": ""
+},
+{
+"name": "PROCUREMENT_DOC",
+"key": false,
+"elem": "AD_PROCUREMENT_DOC",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Communication type is used in document exchange",
+"check": ""
+},
+{
+"name": "COMM_ISO",
+"key": false,
+"elem": "AD_COMM_ISO",
+"domain": "AD_COMM_ISO",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Communication Type (ISO-Code) (Business Address Services)",
+"check": ""
+}
+]
+},
+"TSACT": {
+"text": "Communication Method Description (Business Address Services",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "COMM_TYPE",
+"key": true,
+"elem": "AD_COMM",
+"domain": "AD_COMM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Communication Method (Key) (Business Address Services)",
+"check": "TSAC"
+},
+{
+"name": "COMM_TEXT",
+"key": false,
+"elem": "AD_COM_TX",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Communication type description",
+"check": ""
+}
+]
+},
+"TSOTD": {
+"text": "Valid Object Types",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "OBJTP",
+"key": true,
+"elem": "SO_OBJ_TP",
+"domain": "SO_OBJ_TP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Code for document class",
+"check": ""
+},
+{
+"name": "DEFLT",
+"key": false,
+"elem": "SO_DEFLT",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Document class is preset in the Business Workplace",
+"check": ""
+},
+{
+"name": "ILEE",
+"key": false,
+"elem": "SO_INT_LEV",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integration level for objects (partially) stored externally",
+"check": ""
+},
+{
+"name": "ILEI",
+"key": false,
+"elem": "SO_INT_LEV",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integration level for objects (partially) stored externally",
+"check": ""
+},
+{
+"name": "ILIE",
+"key": false,
+"elem": "SO_INT_LEV",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integration level for objects (partially) stored externally",
+"check": ""
+},
+{
+"name": "ILII",
+"key": false,
+"elem": "SO_INT_LEV",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integration level for objects (partially) stored externally",
+"check": ""
+},
+{
+"name": "NOTOM",
+"key": false,
+"elem": "SO_NO_TOM",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Generic document class (for example, for PC documents)",
+"check": ""
+},
+{
+"name": "NOCREA",
+"key": false,
+"elem": "SO_CREA_NP",
+"domain": "SO_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Not possible to create this type via Office interface",
+"check": ""
+}
+]
+},
+"EDMSG": {
+"text": "Logical message types",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MSGTYP",
+"key": true,
+"elem": "EDI_MESTYP",
+"domain": "EDI_MESTYP",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Message Type",
+"check": ""
+}
+]
+},
+"EDISEGMENT": {
+"text": "IDoc Development : IDoc Segment",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "SEGTYP",
+"key": true,
+"elem": "EDILSEGTYP",
+"domain": "EDILSEGTYP",
+"type": "CHAR",
+"len": 27,
+"dec": 0,
+"text": "Segment type",
+"check": ""
+},
+{
+"name": "QUALIFIER",
+"key": false,
+"elem": "SEGQUAL",
+"domain": "EDI_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag: Qualified segment in IDoc",
+"check": ""
+},
+{
+"name": "GENERATED",
+"key": false,
+"elem": "SEGMENTGEN",
+"domain": "EDI_FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "IDoc development: Segment generated",
+"check": ""
+},
+{
+"name": "PRESP",
+"key": false,
+"elem": "EDILPRESP",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Person Responsible",
+"check": ""
+},
+{
+"name": "PWORK",
+"key": false,
+"elem": "EDILPWORK",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Processing person",
+"check": ""
+},
+{
+"name": "PLAST",
+"key": false,
+"elem": "EDI_PLAST",
+"domain": "CHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last change: Person",
+"check": ""
+},
+{
+"name": "CREDATE",
+"key": false,
+"elem": "SEGCDATE",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "IDoc development: Creation date",
+"check": ""
+},
+{
+"name": "CRETIME",
+"key": false,
+"elem": "SEGCTIME",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "IDoc development: Creation time",
+"check": ""
+},
+{
+"name": "LDATE",
+"key": false,
+"elem": "SEGLDATE",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "IDoc development: Last changed on",
+"check": ""
+},
+{
+"name": "LTIME",
+"key": false,
+"elem": "SEGLTIME",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "IDoc development: Time of last change",
+"check": ""
+}
+]
+},
+"TAPLP": {
+"text": "Applications Directory for Programs, Function Modules, DBs",
+"category": "POOL",
+"delivery": "S",
+"fields": [
+{
+"name": "APPL",
+"key": true,
+"elem": "PAPPL_D",
+"domain": "PAPPL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Applications programs, function modules, logical databases",
+"check": ""
+},
+{
+"name": "KTEXT",
+"key": false,
+"elem": "APPLKTEXT",
+"domain": "APPLKTEXT",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Application short texts (program attributes)",
+"check": ""
+}
+]
+},
+"DDART": {
+"text": "DD: Data Class in Technical Settings",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "TABART",
+"key": true,
+"elem": "TABART",
+"domain": "TABART",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Data class in technical settings",
+"check": ""
+},
+{
+"name": "DDCLASS",
+"key": false,
+"elem": "DDTABCLASS",
+"domain": "DDTABCLASS",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "DD: Data class/size category (system, customer, standard)",
+"check": ""
+}
+]
+},
+"ONR00": {
+"text": "General Object Number",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "OBJNR",
+"key": true,
+"elem": "J_OBJNR",
+"domain": "J_OBJNR",
+"type": "CHAR",
+"len": 22,
+"dec": 0,
+"text": "Object number",
+"check": ""
+}
+]
+},
+"TJ01": {
+"text": "Business Transactions",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "VRGNG",
+"key": true,
+"elem": "J_VORGANG",
+"domain": "J_VORGANG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Business Transaction",
+"check": ""
+},
+{
+"name": "VRGSV",
+"key": false,
+"elem": "VRGNG_SV",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Status Administration Transaction Indicator",
+"check": ""
+},
+{
+"name": "ANWST",
+"key": false,
+"elem": "J_ANWST",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag 'Procedure Can Change User Status'",
+"check": ""
+},
+{
+"name": "PRVRG",
+"key": false,
+"elem": "J_PRVRG",
+"domain": "J_VORGANG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Status Check Transaction",
+"check": "*"
+},
+{
+"name": "VRGJV",
+"key": false,
+"elem": "J_VRGJV",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Procedure only used by Joint Ventures",
+"check": ""
+},
+{
+"name": "VRGCO",
+"key": false,
+"elem": "VRGNG_CO",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag 'Procedure assigns CO doc. numbers'",
+"check": ""
+},
+{
+"name": "NVVRG",
+"key": false,
+"elem": "CO_NVVRG",
+"domain": "J_VORGANG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Transaction for CO Document Number Assignment",
+"check": "*"
+},
+{
+"name": "PERSP",
+"key": false,
+"elem": "CO_PERSP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction is Relevant for CO Period Lock\"",
+"check": ""
+},
+{
+"name": "PSIKZ",
+"key": false,
+"elem": "CO_PSIKZ",
+"domain": "CO_PSIKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Classification By Primary (P) / Secondary (S) / Int.Act.A(I)",
+"check": ""
+},
+{
+"name": "WTKAT",
+"key": false,
+"elem": "CO_WTKAT",
+"domain": "CO_WTKAT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Value Cat.: Actual(A) /Plan(P) /Budget(B) / Commitment(C)",
+"check": ""
+},
+{
+"name": "ACTGRP",
+"key": false,
+"elem": "ACTGRP",
+"domain": "ACTGRP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Activity group (The first two cost centers in CO_ACTION)",
+"check": ""
+},
+{
+"name": "SUBGRP",
+"key": false,
+"elem": "SUBGRP",
+"domain": "SUB_CO_ACTION",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "CO_ACTION SUbgroup (Last 2 Cost Centers)",
+"check": ""
+},
+{
+"name": "XCOEP",
+"key": false,
+"elem": "CO_XCOEP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEP\"",
+"check": ""
+},
+{
+"name": "XCOEJ",
+"key": false,
+"elem": "CO_XCOEJ",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEJ\"",
+"check": ""
+},
+{
+"name": "XCOOI",
+"key": false,
+"elem": "CO_XCOOI",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COOI\"",
+"check": ""
+},
+{
+"name": "XCOSP",
+"key": false,
+"elem": "CO_XCOSP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COSP\"",
+"check": ""
+},
+{
+"name": "XCOSS",
+"key": false,
+"elem": "CO_XCOSS",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COSS\"",
+"check": ""
+},
+{
+"name": "XCOEPL",
+"key": false,
+"elem": "CO_XCOEPL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEPL\"",
+"check": ""
+},
+{
+"name": "XCOEJL",
+"key": false,
+"elem": "CO_XCOEJL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEJL\"",
+"check": ""
+},
+{
+"name": "XCOEPR",
+"key": false,
+"elem": "CO_XCOEPR",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEPR\"",
+"check": ""
+},
+{
+"name": "XCOEJR",
+"key": false,
+"elem": "CO_XCOEJR",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEJR\"",
+"check": ""
+},
+{
+"name": "XCOEPT",
+"key": false,
+"elem": "CO_XCOEPT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEPT\"",
+"check": ""
+},
+{
+"name": "XCOEJT",
+"key": false,
+"elem": "CO_XCOEJT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEJT\"",
+"check": ""
+},
+{
+"name": "XCOEPB",
+"key": false,
+"elem": "CO_XCOEPB",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COEPB\"",
+"check": ""
+},
+{
+"name": "XCOFP",
+"key": false,
+"elem": "CO_XCOFP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: \"Transaction Writes in COFP\"",
+"check": ""
+},
+{
+"name": "XFMGM",
+"key": false,
+"elem": "FM_XFMGM",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator \"Activity writes to Funds Management\"",
+"check": ""
+}
+]
+},
+"TJ01T": {
+"text": "Business Transaction Texts",
+"category": "TRANSP",
+"delivery": "W",
+"fields": [
+{
+"name": "VRGNG",
+"key": true,
+"elem": "J_VORGANG",
+"domain": "J_VORGANG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Business Transaction",
+"check": "TJ01"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "TEXT30",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text (30 Characters)",
+"check": ""
+},
+{
+"name": "SHORTTXT",
+"key": false,
+"elem": "TEXT10",
+"domain": "TEXT10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text (10 Characters)",
+"check": ""
+}
+]
+},
+"TKVS": {
+"text": "CO Versions",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VERSI",
+"key": true,
+"elem": "COVERSI",
+"domain": "COVERSI",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Version",
+"check": ""
+},
+{
+"name": "EXUVS",
+"key": false,
+"elem": "CO_EXUVS",
+"domain": "CO_EXUVS",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Exclusive Use of Version",
+"check": ""
+},
+{
+"name": "PLNDF",
+"key": false,
+"elem": "VER_PLAN",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Record planning data for the relevant version?",
+"check": ""
+},
+{
+"name": "ISTDF",
+"key": false,
+"elem": "VER_ACTUAL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Record actual data for the relevant version?",
+"check": ""
+},
+{
+"name": "WIPDF",
+"key": false,
+"elem": "VER_WIP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Carry data from res. analysis and WIP calc. in the version?",
+"check": ""
+},
+{
+"name": "ABWDF",
+"key": false,
+"elem": "VER_ABW",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Carry data from variance calculation in the version?",
+"check": ""
+}
+]
+},
+"TKVST": {
+"text": "CO Version Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "VERSI",
+"key": true,
+"elem": "COVERSI",
+"domain": "COVERSI",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Version",
+"check": "TKVS"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "VERSITXT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of CO version",
+"check": ""
+}
+]
+},
+"TKA07": {
+"text": "Fiscal-Year Dependent Version Parameters",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "KOKRS",
+"key": true,
+"elem": "KOKRS",
+"domain": "CACCD",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Controlling Area",
+"check": "TKA01"
+},
+{
+"name": "VERSN",
+"key": true,
+"elem": "VERSN",
+"domain": "COVERSI",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Version",
+"check": "TKA09"
+},
+{
+"name": "GJAHR",
+"key": true,
+"elem": "GJAHR",
+"domain": "GJAHR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Fiscal Year",
+"check": ""
+},
+{
+"name": "VSPKZ",
+"key": false,
+"elem": "VSPKZ",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: Version Locked Against Changes?",
+"check": ""
+},
+{
+"name": "EPSKZ",
+"key": false,
+"elem": "EPSKZ",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: Write line items in planning?",
+"check": ""
+},
+{
+"name": "ANFBESTAND",
+"key": false,
+"elem": "ANFBESTAND",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: Take over opening balance as line item?",
+"check": ""
+},
+{
+"name": "KOPIEREN",
+"key": false,
+"elem": "KOPIEREN",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: Maintenance by Copying Allowed?",
+"check": ""
+},
+{
+"name": "REFERENZ",
+"key": false,
+"elem": "RVERSREF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Ind.: Maintenance by reference allowed?",
+"check": ""
+},
+{
+"name": "KURST",
+"key": false,
+"elem": "KURST",
+"domain": "KURST",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Exchange Rate Type",
+"check": "TCURV"
+},
+{
+"name": "PLDAT",
+"key": false,
+"elem": "PLDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Value Date for Currency Translation",
+"check": ""
+},
+{
+"name": "PIVIT",
+"key": false,
+"elem": "CO_PIVIT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Purely Iterative Price",
+"check": ""
+},
+{
+"name": "RWINKZ",
+"key": false,
+"elem": "RWINKZ",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integrated Planning",
+"check": ""
+},
+{
+"name": "YRATE",
+"key": false,
+"elem": "CO_YRATE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Price Calculation with Period-Based Average Prices",
+"check": ""
+},
+{
+"name": "PLICC",
+"key": false,
+"elem": "PLICC",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integrated planning with CCtr Accounting and ABC",
+"check": ""
+},
+{
+"name": "VPDIO",
+"key": false,
+"elem": "VPDIO",
+"domain": "COVERSI",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Version w/ind.actv.alloc. for non-integrated order planning",
+"check": "TKA09"
+},
+{
+"name": "RATMI",
+"key": false,
+"elem": "CO_RATMI",
+"domain": "CO_RATM",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Actual price calculation: Determination method",
+"check": ""
+},
+{
+"name": "RATMP",
+"key": false,
+"elem": "CO_RATMP",
+"domain": "CO_RATMP",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Plan price calculation: Determination method",
+"check": ""
+},
+{
+"name": "ELEHK",
+"key": false,
+"elem": "CK_ELESMHK",
+"domain": "CK_ELESMHK",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Cost Component Structure - CGM and Sales/Administr. Costs",
+"check": "TCKH4"
+},
+{
+"name": "ACUPD",
+"key": false,
+"elem": "CO_ACUPD",
+"domain": "CO_ACUPD",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Revaluation at Actual Prices",
+"check": ""
+},
+{
+"name": "CHBTC",
+"key": false,
+"elem": "SYBATCH",
+"domain": "SYCHAR01",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Background Processing Active",
+"check": ""
+},
+{
+"name": "VERSI",
+"key": false,
+"elem": "RKEVERSIRECEIVER",
+"domain": "COVERSI",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Receiver Plan Version (CO-PA)",
+"check": "TKEVS"
+},
+{
+"name": "VARIANT",
+"key": false,
+"elem": "CRVARIANT",
+"domain": "CRVARIANT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Valuation Variant for CO Resource Planning",
+"check": "CRVAR1"
+},
+{
+"name": "VRGAR",
+"key": false,
+"elem": "RKE_VRGAR",
+"domain": "VRGAR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Record Type",
+"check": "TVGA"
+},
+{
+"name": "COMP_OWAER",
+"key": false,
+"elem": "COMP_OWAER",
+"domain": "",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Cost Component Split in Object Currency",
+"check": ""
+},
+{
+"name": "PLICC_IMMO",
+"key": false,
+"elem": "PLICC_IMMO",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Integrated planning with cost centers/bus. processes",
+"check": ""
+}
+]
+},
+"TKT09": {
+"text": "Texts for versions in master table",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "KOKRS",
+"key": true,
+"elem": "KOKRS",
+"domain": "CACCD",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Controlling Area",
+"check": "TKA01"
+},
+{
+"name": "VERSN",
+"key": true,
+"elem": "VERSN",
+"domain": "COVERSI",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Version",
+"check": "TKA09"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "VSTXT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Version Text",
+"check": ""
+}
+]
+},
+"TCK02": {
+"text": "Costing Types - Texts",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "*"
+},
+{
+"name": "KALKA",
+"key": true,
+"elem": "CK_KALKA",
+"domain": "CK_KALKA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Costing Type",
+"check": "TCK01"
+},
+{
+"name": "TXKLA",
+"key": false,
+"elem": "CK_TXKLA",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of Costing Type",
+"check": ""
+}
+]
+},
+"TCK08": {
+"text": "Indicator for Relevancy to Costing",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SELKZ",
+"key": true,
+"elem": "CK_SELKZ",
+"domain": "CK_SELKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for Relevancy to Costing",
+"check": ""
+}
+]
+},
+"TCK22": {
+"text": "Reference Objects for Costing",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "BZOBJ",
+"key": true,
+"elem": "CK_OBJ",
+"domain": "CK_OBJ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reference Object",
+"check": ""
+},
+{
+"name": "OBJECT",
+"key": false,
+"elem": "NROBJ",
+"domain": "NROBJ",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Name of number range object",
+"check": "*"
+},
+{
+"name": "NKRSSW",
+"key": false,
+"elem": "CK_NKRSSW",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved",
+"check": ""
+},
+{
+"name": "VRGER",
+"key": false,
+"elem": "CK_VRGER",
+"domain": "VRGGRP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Transaction Group for Product Costing",
+"check": ""
+},
+{
+"name": "VRGEI",
+"key": false,
+"elem": "CK_VRGEI",
+"domain": "VRGGRP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Transaction Group for Unit Costing",
+"check": ""
+},
+{
+"name": "APPL",
+"key": false,
+"elem": "APPL_OKKK",
+"domain": "APPL_OKKK",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Application Parameters for Reference Object",
+"check": ""
+}
+]
+},
+"TKKAA": {
+"text": "Check Table for Results Analysis Key of RA for Orders",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ABGSL",
+"key": true,
+"elem": "ABGR_SCHL",
+"domain": "ABGR_SCHL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Results Analysis Key",
+"check": ""
+},
+{
+"name": "SLERG",
+"key": false,
+"elem": "SL_ERG_KZ",
+"domain": "KKA_YES_NO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Results Analysis Key for Results Analysis",
+"check": ""
+},
+{
+"name": "SLAIB",
+"key": false,
+"elem": "SL_AIB_KZ",
+"domain": "KKA_YES_NO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Results Analysis Key for Asset Under Construction",
+"check": ""
+},
+{
+"name": "SLWIPI",
+"key": false,
+"elem": "SL_WIPI_KZ",
+"domain": "KKA_YES_NO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Results Analysis Key for WIP at Actual Costs",
+"check": ""
+},
+{
+"name": "SLWIPP",
+"key": false,
+"elem": "SL_WIPP_KZ",
+"domain": "KKA_YES_NO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Results Analysis Key for WIP at Plan Costs/Reporting Points",
+"check": ""
+},
+{
+"name": "RFLG1",
+"key": false,
+"elem": "RESERV_FLG",
+"domain": "KKACHR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved for SAP Development",
+"check": ""
+},
+{
+"name": "RFLG2",
+"key": false,
+"elem": "RESERV_FLG",
+"domain": "KKACHR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved for SAP Development",
+"check": ""
+},
+{
+"name": "RFLG3",
+"key": false,
+"elem": "RESERV_FLG",
+"domain": "KKACHR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved for SAP Development",
+"check": ""
+},
+{
+"name": "RFLG4",
+"key": false,
+"elem": "RESERV_FLG",
+"domain": "KKACHR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved for SAP Development",
+"check": ""
+},
+{
+"name": "RFLG5",
+"key": false,
+"elem": "RESERV_FLG",
+"domain": "KKACHR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved for SAP Development",
+"check": ""
+}
+]
+},
+"BSIM": {
+"text": "Secondary Index, Documents for Material",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MATNR",
+"key": true,
+"elem": "MATNR",
+"domain": "MATNR",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Material Number",
+"check": "MARA"
+},
+{
+"name": "BWKEY",
+"key": true,
+"elem": "BWKEY",
+"domain": "BWKEY",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Valuation area",
+"check": "T001K"
+},
+{
+"name": "BWTAR",
+"key": true,
+"elem": "BWTAR_D",
+"domain": "BWTAR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Valuation type",
+"check": "T149D"
+},
+{
+"name": "BELNR",
+"key": true,
+"elem": "BELNR_D",
+"domain": "BELNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Accounting Document Number",
+"check": ""
+},
+{
+"name": "GJAHR",
+"key": true,
+"elem": "GJAHR",
+"domain": "GJAHR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Fiscal Year",
+"check": ""
+},
+{
+"name": "BUZEI",
+"key": true,
+"elem": "BUZEI",
+"domain": "BUZEI",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Line Item Within Accounting Document",
+"check": ""
+},
+{
+"name": "BUZID",
+"key": false,
+"elem": "BUZID",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Identification of the Line Item",
+"check": ""
+},
+{
+"name": "SHKZG",
+"key": false,
+"elem": "SHKZG",
+"domain": "SHKZG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Debit/Credit Indicator",
+"check": ""
+},
+{
+"name": "DMBTR",
+"key": false,
+"elem": "DMBTR",
+"domain": "WERT7",
+"type": "CURR",
+"len": 13,
+"dec": 2,
+"text": "Amount in local currency",
+"check": ""
+},
+{
+"name": "MENGE",
+"key": false,
+"elem": "MENGE_D",
+"domain": "MENG13",
+"type": "QUAN",
+"len": 13,
+"dec": 3,
+"text": "Quantity",
+"check": ""
+},
+{
+"name": "MEINS",
+"key": false,
+"elem": "MEINS",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Base Unit of Measure",
+"check": "T006"
+},
+{
+"name": "BUDAT",
+"key": false,
+"elem": "BUDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Posting Date in the Document",
+"check": ""
+},
+{
+"name": "BLDAT",
+"key": false,
+"elem": "BLDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Document Date in Document",
+"check": ""
+},
+{
+"name": "BLART",
+"key": false,
+"elem": "BLART",
+"domain": "BLART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Document type",
+"check": "T003"
+}
+]
+},
+"BSIP": {
+"text": "Index for Vendor Validation of Double Documents",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "BUKRS",
+"key": true,
+"elem": "BUKRS",
+"domain": "BUKRS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Company Code",
+"check": "*"
+},
+{
+"name": "LIFNR",
+"key": true,
+"elem": "LIFNR",
+"domain": "LIFNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Account Number of Vendor or Creditor",
+"check": "*"
+},
+{
+"name": "WAERS",
+"key": true,
+"elem": "WAERS",
+"domain": "WAERS",
+"type": "CUKY",
+"len": 5,
+"dec": 0,
+"text": "Currency Key",
+"check": "*"
+},
+{
+"name": "BLDAT",
+"key": true,
+"elem": "BLDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Document Date in Document",
+"check": ""
+},
+{
+"name": "XBLNR",
+"key": true,
+"elem": "XBLNR1",
+"domain": "XBLNR1",
+"type": "CHAR",
+"len": 16,
+"dec": 0,
+"text": "Reference Document Number",
+"check": ""
+},
+{
+"name": "WRBTR",
+"key": true,
+"elem": "WRBTR",
+"domain": "WERT7",
+"type": "CURR",
+"len": 13,
+"dec": 2,
+"text": "Amount in document currency",
+"check": ""
+},
+{
+"name": "BELNR",
+"key": true,
+"elem": "BELNR_D",
+"domain": "BELNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Accounting Document Number",
+"check": ""
+},
+{
+"name": "GJAHR",
+"key": true,
+"elem": "GJAHR",
+"domain": "GJAHR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Fiscal Year",
+"check": ""
+},
+{
+"name": "BUZEI",
+"key": true,
+"elem": "BUZEI",
+"domain": "BUZEI",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Line Item Within Accounting Document",
+"check": ""
+},
+{
+"name": "SHKZG",
+"key": false,
+"elem": "SHKZG",
+"domain": "SHKZG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Debit/Credit Indicator",
+"check": ""
+}
+]
+},
+"T004F": {
+"text": "Field status definition groups",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "BUKRS",
+"key": true,
+"elem": "FSTVA",
+"domain": "FSTVA",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Field Status Variant",
+"check": "T004V"
+},
+{
+"name": "FSTAG",
+"key": true,
+"elem": "FSTAG",
+"domain": "FSTAG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Field status group",
+"check": ""
+},
+{
+"name": "FAUS1",
+"key": false,
+"elem": "FAUS1",
+"domain": "FA050",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Account/Posting Key Field Selection",
+"check": ""
+},
+{
+"name": "FAUS2",
+"key": false,
+"elem": "FAUS1",
+"domain": "FA050",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Account/Posting Key Field Selection",
+"check": ""
+}
+]
+},
+"T004V": {
+"text": "Field Status Variant",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "FSTVA",
+"key": true,
+"elem": "FSTVA",
+"domain": "FSTVA",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Field Status Variant",
+"check": ""
+}
+]
+},
+"T035D": {
+"text": "Cash Management Account Names",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "BUKRS",
+"key": true,
+"elem": "BUKRS",
+"domain": "BUKRS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Company Code",
+"check": "T001"
+},
+{
+"name": "DISKB",
+"key": true,
+"elem": "DISKB",
+"domain": "DISKB",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Cash Management Account Name",
+"check": ""
+},
+{
+"name": "BNKKO",
+"key": false,
+"elem": "BNKKO",
+"domain": "SAKNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Bank account/bank clearing account (G/L account)",
+"check": "SKB1"
+},
+{
+"name": "XPSSK",
+"key": false,
+"elem": "XNFDO",
+"domain": "YESNO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Cash management and forecast only",
+"check": ""
+},
+{
+"name": "XHBZA",
+"key": false,
+"elem": "XHBZA",
+"domain": "YESNO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "House Bank Account for Payment Requests",
+"check": ""
+}
+]
+},
+"T036T": {
+"text": "Planning Level Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "EBENE",
+"key": true,
+"elem": "FDLEV",
+"domain": "FDLEV",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning Level",
+"check": "T036"
+},
+{
+"name": "LTEXT",
+"key": false,
+"elem": "ETXTL",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Planning level long text",
+"check": ""
+},
+{
+"name": "KTEXT",
+"key": false,
+"elem": "ETXTK",
+"domain": "TEXT10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Planning level short text",
+"check": ""
+}
+]
+},
+"T037": {
+"text": "Planning Types",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DSART",
+"key": true,
+"elem": "DSART",
+"domain": "DSART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning type",
+"check": ""
+},
+{
+"name": "EBENE",
+"key": false,
+"elem": "FDLEV",
+"domain": "FDLEV",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning Level",
+"check": "T036"
+},
+{
+"name": "ARCHK",
+"key": false,
+"elem": "AKLAS",
+"domain": "AKLAS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Archiving category",
+"check": "T037A"
+},
+{
+"name": "XAUVF",
+"key": false,
+"elem": "XAUVF",
+"domain": "YESNO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Automatic expiration",
+"check": ""
+},
+{
+"name": "NUMKR",
+"key": false,
+"elem": "NUMKR",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number range",
+"check": ""
+},
+{
+"name": "AUSWA",
+"key": false,
+"elem": "FAU64",
+"domain": "FAU64",
+"type": "CHAR",
+"len": 64,
+"dec": 0,
+"text": "Field selection (length 64)",
+"check": ""
+}
+]
+},
+"T037T": {
+"text": "Planning Type Texts",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "FDART",
+"key": true,
+"elem": "DSART",
+"domain": "DSART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning type",
+"check": "T037"
+},
+{
+"name": "DATXT",
+"key": false,
+"elem": "DATXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Planning type text",
+"check": ""
+}
+]
+},
+"T074U": {
+"text": "Special G/L Indicator Properties",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "KOART",
+"key": true,
+"elem": "KOART",
+"domain": "KOART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Account type",
+"check": ""
+},
+{
+"name": "UMSKZ",
+"key": true,
+"elem": "UMSKZ",
+"domain": "UMSKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Special G/L Indicator",
+"check": ""
+},
+{
+"name": "UMSKS",
+"key": false,
+"elem": "UMSKS",
+"domain": "UMSKS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Special G/L Transaction Type",
+"check": ""
+},
+{
+"name": "MERKP",
+"key": false,
+"elem": "MERKP_074U",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Noted Item without Balance Update?",
+"check": ""
+},
+{
+"name": "ZUMKZ",
+"key": false,
+"elem": "DZUMKZ_074",
+"domain": "CHAR20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "List of the Target Special G/L Indicators from Requests",
+"check": ""
+},
+{
+"name": "KLIMP",
+"key": false,
+"elem": "KLIMP_074U",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Take into Account for Credit Limit ?",
+"check": ""
+},
+{
+"name": "DIAMS",
+"key": false,
+"elem": "DIAMS_074U",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Send Warning Message if Balance Exists ?",
+"check": ""
+}
+]
+},
+"TVOID": {
+"text": "Check void reason codes",
+"category": "POOL",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VOIDR",
+"key": true,
+"elem": "VOIDR",
+"domain": "VOIDR",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Check void reason code",
+"check": ""
+},
+{
+"name": "XMANE",
+"key": false,
+"elem": "XMANE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Void reason is set manually",
+"check": ""
+},
+{
+"name": "XSYSE",
+"key": false,
+"elem": "XSYSE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Void reason for print program",
+"check": ""
+},
+{
+"name": "SYTYP",
+"key": false,
+"elem": "VOID_SYTYP",
+"domain": "VOID_SYTYP",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Type of Void Reason Code for the Print Program",
+"check": ""
+}
+]
+},
+"TVOIT": {
+"text": "Check void reason code texts",
+"category": "POOL",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "*"
+},
+{
+"name": "VOIDR",
+"key": true,
+"elem": "VOIDR",
+"domain": "VOIDR",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Check void reason code",
+"check": "TVOID"
+},
+{
+"name": "VOIDT",
+"key": false,
+"elem": "VOIDT",
+"domain": "TEXT50",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Check void reason code (text)",
+"check": ""
+}
+]
+},
+"T691I": {
+"text": "Document Value Class for Credit Management",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SIZEC",
+"key": true,
+"elem": "SIZEC_CM",
+"domain": "SIZEC_CM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Document value class (credit management)",
+"check": ""
+}
+]
+},
+"T163E": {
+"text": "Confirmation Categories",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "EBTYP",
+"key": true,
+"elem": "EBTYP",
+"domain": "EBTYP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Confirmation Category",
+"check": ""
+},
+{
+"name": "KZDIS",
+"key": false,
+"elem": "KZDIS",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Confirmation is Relevant to Materials Planning",
+"check": ""
+},
+{
+"name": "WEREL",
+"key": false,
+"elem": "WEREL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Confirmation is GR-Relevant",
+"check": ""
+},
+{
+"name": "WEZUO",
+"key": false,
+"elem": "WEZUO",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: GR with Reference to Vendor Confirmation",
+"check": ""
+}
+]
+},
+"T024A": {
+"text": "Planner group",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WERKS",
+"key": true,
+"elem": "WERKS_D",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Plant",
+"check": "T001W"
+},
+{
+"name": "FEVOR",
+"key": true,
+"elem": "VAGRP",
+"domain": "VAGRP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Responsible planner group/department",
+"check": ""
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "DISPTXT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Description of the Planner Group",
+"check": ""
+}
+]
+},
+"T024I": {
+"text": "Maintenance planner groups",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "IWERK",
+"key": true,
+"elem": "IWERK",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Maintenance Planning Plant",
+"check": "T399I"
+},
+{
+"name": "INGRP",
+"key": true,
+"elem": "INGRP",
+"domain": "INGRP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Planner Group for Customer Service and Plant Maintenance",
+"check": ""
+},
+{
+"name": "INNAM",
+"key": false,
+"elem": "INNAM",
+"domain": "TEXT18",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Name of the Maintenance Planner Group",
+"check": ""
+},
+{
+"name": "INTEL",
+"key": false,
+"elem": "INTEL",
+"domain": "CHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Maintenance Planner Group Telephone Number",
+"check": ""
+},
+{
+"name": "AUART_WP",
+"key": false,
+"elem": "AUFART",
+"domain": "AUFART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Order Type",
+"check": "T003O"
+},
+{
+"name": "SMTP_ADDR",
+"key": false,
+"elem": "AD_SMTPADR",
+"domain": "AD_SMTPADR",
+"type": "CHAR",
+"len": 241,
+"dec": 0,
+"text": "E-Mail Address",
+"check": ""
+}
+]
+},
+"TMABC": {
+"text": "Values Table for the ABC Indicator for Materials",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MAABC",
+"key": true,
+"elem": "MAABC",
+"domain": "MAABC",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ABC indicator",
+"check": ""
+}
+]
+},
+"TMVF": {
+"text": "Availability Check Control",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "MTVFP",
+"key": true,
+"elem": "MTVFP",
+"domain": "MTVFP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Checking Group for Availability Check",
+"check": ""
+},
+{
+"name": "SUMAU",
+"key": false,
+"elem": "SUMAU",
+"domain": "SUMBD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Total sales order requirements",
+"check": ""
+},
+{
+"name": "SUMLF",
+"key": false,
+"elem": "SUMLF",
+"domain": "SUMBD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Total delivery requirements",
+"check": ""
+},
+{
+"name": "SWBZT",
+"key": false,
+"elem": "SWBZT",
+"domain": "DEC3",
+"type": "DEC",
+"len": 3,
+"dec": 0,
+"text": "Replenishment lead time",
+"check": ""
+},
+{
+"name": "ACENQ",
+"key": false,
+"elem": "ACENQ",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Material block in availability check with transfer of qties",
+"check": ""
+},
+{
+"name": "VERPN",
+"key": false,
+"elem": "VERPN",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "No availability check",
+"check": ""
+},
+{
+"name": "ONVBA",
+"key": false,
+"elem": "ONVBA",
+"domain": "ONVBA",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Availability check with cumulative, confirmed quantities",
+"check": ""
+},
+{
+"name": "RELRE",
+"key": false,
+"elem": "RELRE",
+"domain": "RELRE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Availability with cum. quantities: Response to shortfall",
+"check": ""
+},
+{
+"name": "KZRVP",
+"key": false,
+"elem": "KZRVP",
+"domain": "KZRVP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for relevance during check against planning",
+"check": ""
+}
+]
+},
+"TMVFT": {
+"text": "Availability check control: Texts",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "MTVFP",
+"key": true,
+"elem": "MTVFP",
+"domain": "MTVFP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Checking Group for Availability Check",
+"check": "TMVF"
+},
+{
+"name": "BEZEI",
+"key": false,
+"elem": "BEZEI20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"TTGR": {
+"text": "Delivery Scheduling: Transportation Groups",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "TRAGR",
+"key": true,
+"elem": "TRAGR",
+"domain": "TRAGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Transportation Group",
+"check": ""
+}
+]
+},
+"TTGRT": {
+"text": "Shipping Scheduling: Transportation Groups: Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "TRAGR",
+"key": true,
+"elem": "TRAGR",
+"domain": "TRAGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Transportation Group",
+"check": "TTGR"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "BEZEI20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"TLGR": {
+"text": "Routes: Loading Groups",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "LADGR",
+"key": true,
+"elem": "LADGR",
+"domain": "LADGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Loading Group",
+"check": ""
+}
+]
+},
+"TLGRT": {
+"text": "Routes: Loading Groups: Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "LADGR",
+"key": true,
+"elem": "LADGR",
+"domain": "LADGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Loading Group",
+"check": "TLGR"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "BEZEI20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"TPRIO": {
+"text": "Customers: Delivery Priorities",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "LPRIO",
+"key": true,
+"elem": "LPRIO",
+"domain": "LPRIO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Delivery priority",
+"check": ""
+},
+{
+"name": "APRIO",
+"key": false,
+"elem": "CO_APRIO",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Order priority",
+"check": ""
+}
+]
+},
+"T461P": {
+"text": "Planning strategy group",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "STRGR",
+"key": true,
+"elem": "STRGR",
+"domain": "STRGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy group",
+"check": ""
+},
+{
+"name": "HPTST",
+"key": false,
+"elem": "HPTST",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Main planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA2",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA3",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA4",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA5",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA6",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA7",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "STRA8",
+"key": false,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+}
+]
+},
+"T461X": {
+"text": "Planning strategy group text",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "STRGR",
+"key": true,
+"elem": "STRGR",
+"domain": "STRGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy group",
+"check": "T461P"
+},
+{
+"name": "TEXT40",
+"key": false,
+"elem": "TEXT40",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Text, 40 Characters Long",
+"check": ""
+}
+]
+},
+"T461T": {
+"text": "Planning strategy text",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "STRA1",
+"key": true,
+"elem": "STRA1",
+"domain": "STRAT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Planning strategy",
+"check": "T461S"
+},
+{
+"name": "TEXT40",
+"key": false,
+"elem": "TEXT40",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Text, 40 Characters Long",
+"check": ""
+}
+]
+},
+"T441R": {
+"text": "Values Table for Checking Rule",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PRREG",
+"key": true,
+"elem": "PRREG",
+"domain": "PRREG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Checking rule for the availability check",
+"check": ""
+}
+]
+},
+"T064A": {
+"text": "Physical Inventory Stock Types",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "BSTAR",
+"key": true,
+"elem": "BSTAR",
+"domain": "BSTAR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Stock type",
+"check": ""
+}
+]
+},
+"T064B": {
+"text": "Stock Types and Texts for Physical Inventory",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "BSTAR",
+"key": true,
+"elem": "BSTAR",
+"domain": "BSTAR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Stock type",
+"check": "T064A"
+},
+{
+"name": "BTEXT",
+"key": false,
+"elem": "BTEXT",
+"domain": "BTEXT",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Text for stock type",
+"check": ""
+}
+]
+},
+"T006I": {
+"text": "ISO codes for units of measurement",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "CLIENT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": ""
+},
+{
+"name": "ISOCODE",
+"key": true,
+"elem": "ISOCD_UNIT",
+"domain": "ISOCD_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "ISO code for unit of measurement",
+"check": ""
+}
+]
+},
+"J_1ICHPTER": {
+"text": "Chapter ID Master",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "J_1ICHID",
+"key": true,
+"elem": "J_1ICHID",
+"domain": "CHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Chapter ID",
+"check": ""
+},
+{
+"name": "J_1ICHUM",
+"key": false,
+"elem": "J_1ICHUM",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Unit of Measure for Excise",
+"check": "T006"
+},
+{
+"name": "AEDAT",
+"key": false,
+"elem": "AEDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Last Changed On",
+"check": ""
+},
+{
+"name": "USNAM",
+"key": false,
+"elem": "J_1IUSNAMC",
+"domain": "CHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Changed by the user",
+"check": ""
+}
+]
+},
+"J_1ITAXIND": {
+"text": "Excise Tax Indicator",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "J_1IINDTAX",
+"key": true,
+"elem": "J_1IINDTAX",
+"domain": "J_1IINDTAX",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Excise Tax Indicator",
+"check": ""
+},
+{
+"name": "J_1IINDDES",
+"key": true,
+"elem": "CHAR30",
+"domain": "CHAR30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "30 Characters",
+"check": ""
+}
+]
+},
+"J_1ITRAN": {
+"text": "Transaction code",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "J_1ITRNTYP",
+"key": true,
+"elem": "J_1ITRNTYP",
+"domain": "J_1ITRNTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Excise Transaction Type",
+"check": ""
+},
+{
+"name": "J_1ITRNDES",
+"key": false,
+"elem": "J_1ITRNDES",
+"domain": "J_1ITRNDES",
+"type": "CHAR",
+"len": 50,
+"dec": 0,
+"text": "Description of Transaction Type",
+"check": ""
+}
+]
+},
+"TVKOV": {
+"text": "Org. Unit: Distribution Channels per Sales Organization",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VKORG",
+"key": true,
+"elem": "VKORG",
+"domain": "VKORG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales Organization",
+"check": "TVKO"
+},
+{
+"name": "VTWEG",
+"key": true,
+"elem": "VTWEG",
+"domain": "VTWEG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Distribution Channel",
+"check": "TVTW"
+},
+{
+"name": "VTWKO",
+"key": false,
+"elem": "VTWKO",
+"domain": "VTWEG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reference distribution channel for conditions",
+"check": "TVTW"
+},
+{
+"name": "VTWAU",
+"key": false,
+"elem": "VTWAU",
+"domain": "VTWEG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Distribution channel for sales doc types",
+"check": "TVTW"
+},
+{
+"name": "VTWKU",
+"key": false,
+"elem": "VTWKU",
+"domain": "VTWEG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reference distrib.channel for cust.and material masters",
+"check": "TVTW"
+},
+{
+"name": "VLGFI",
+"key": false,
+"elem": "VLGFI",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Reference Plant of the Category \"Store\" (Material Master)",
+"check": "T001W"
+},
+{
+"name": "VLTYP",
+"key": false,
+"elem": "VLTYP",
+"domain": "VLTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Distribution chain category",
+"check": ""
+},
+{
+"name": "VLKEB",
+"key": false,
+"elem": "VLKEB",
+"domain": "VLKEB",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Allowed pricing levels below distribution chain level",
+"check": ""
+}
+]
+},
+"TVKOS": {
+"text": "Organizational Unit: Divisions per Sales Organization",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VKORG",
+"key": true,
+"elem": "VKORG",
+"domain": "VKORG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales Organization",
+"check": "TVKO"
+},
+{
+"name": "SPART",
+"key": true,
+"elem": "SPART",
+"domain": "SPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Division",
+"check": "TSPA"
+},
+{
+"name": "SPAKU",
+"key": false,
+"elem": "SPAKU",
+"domain": "SPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reference division for customers",
+"check": "TSPA"
+},
+{
+"name": "SPAKO",
+"key": false,
+"elem": "SPAKO",
+"domain": "SPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reference division for conditions",
+"check": "TSPA"
+},
+{
+"name": "SPAAU",
+"key": false,
+"elem": "SPAAU",
+"domain": "SPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reference division for document types (by sales area)",
+"check": "TSPA"
+}
+]
+},
+"TVPG": {
+"text": "Partner Function Groups",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "PARGR",
+"key": true,
+"elem": "PARGR",
+"domain": "PARGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Partner Determination Procedure",
+"check": ""
+},
+{
+"name": "PAOBJ",
+"key": false,
+"elem": "PAOBJ",
+"domain": "PAOBJ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Object for which partner role group created",
+"check": ""
+}
+]
+},
+"TVPA": {
+"text": "Partner: Partner Types (Entities",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "NRART",
+"key": true,
+"elem": "NRART",
+"domain": "NRART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Type of partner number",
+"check": ""
+},
+{
+"name": "ENTAB",
+"key": false,
+"elem": "ENTITYTAB",
+"domain": "AS4TAB",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Value table",
+"check": "*"
+},
+{
+"name": "PAOBJ",
+"key": false,
+"elem": "PAOBJ",
+"domain": "PAOBJ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Object for which partner role group created",
+"check": ""
+}
+]
+},
+"TVKD": {
+"text": "Customer Pricing Procedures",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "KALKS",
+"key": true,
+"elem": "KALKS",
+"domain": "KALKS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Pricing procedure assigned to this customer",
+"check": ""
+}
+]
+},
+"TVKDT": {
+"text": "Customer Pricing Procedures: Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "KALKS",
+"key": true,
+"elem": "KALKS",
+"domain": "KALKS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Pricing procedure assigned to this customer",
+"check": "TVKD"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "BEZEI20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"TVTF": {
+"text": "Shipment Cost Types",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "FKART",
+"key": true,
+"elem": "FKART_T",
+"domain": "FKART_T",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Shipment cost type",
+"check": ""
+},
+{
+"name": "VBTYP",
+"key": false,
+"elem": "VBTYP",
+"domain": "VBTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "SD document category",
+"check": ""
+},
+{
+"name": "NUMKI",
+"key": false,
+"elem": "NUMKI",
+"domain": "NUMKR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number range in the case of internal number assignment",
+"check": ""
+},
+{
+"name": "NUMKE",
+"key": false,
+"elem": "NUMKE",
+"domain": "NUMKR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number range in the case of external number assignment",
+"check": ""
+},
+{
+"name": "KOPGR",
+"key": false,
+"elem": "KOPGR",
+"domain": "KOPGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Screen sequence group in doc. header",
+"check": ""
+},
+{
+"name": "STTRG",
+"key": false,
+"elem": "VF_STTRG",
+"domain": "STTRG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Necessary overall status of shipment for shipment costs",
+"check": ""
+}
+]
+},
+"TVTFT": {
+"text": "Shipment Cost Types: Descriptions",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "FKART",
+"key": true,
+"elem": "FKART_T",
+"domain": "FKART_T",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Shipment cost type",
+"check": "TVTF"
+},
+{
+"name": "BEZEI",
+"key": false,
+"elem": "BEZEI20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"TVKK": {
+"text": "Sales Activity Types",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "KTAAR",
+"key": true,
+"elem": "KTAAR",
+"domain": "KTAAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales Activity Type for Sales Support",
+"check": ""
+},
+{
+"name": "KOPGR",
+"key": false,
+"elem": "BIFGR",
+"domain": "BIFGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Screen sequence group for document header & item",
+"check": "TVHB"
+},
+{
+"name": "UEVOR",
+"key": false,
+"elem": "UEVOR_KA",
+"domain": "UEVOR_KA",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Proposal for Fcode on the overview screen",
+"check": ""
+},
+{
+"name": "NUMKE",
+"key": false,
+"elem": "NUMKI",
+"domain": "NUMKR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number range in the case of internal number assignment",
+"check": ""
+},
+{
+"name": "PARGR",
+"key": false,
+"elem": "PARGR",
+"domain": "PARGR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Partner Determination Procedure",
+"check": "TVPG"
+},
+{
+"name": "VBTYP",
+"key": false,
+"elem": "VBTYP",
+"domain": "VBTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "SD document category",
+"check": ""
+},
+{
+"name": "VBOBJ",
+"key": false,
+"elem": "VBOBJ",
+"domain": "VBOBJ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "SD document object",
+"check": ""
+},
+{
+"name": "TRVOG",
+"key": false,
+"elem": "TRVOG",
+"domain": "TRVOG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transaction group",
+"check": ""
+},
+{
+"name": "KAPPL",
+"key": false,
+"elem": "NA_KAPPL",
+"domain": "KAPPL",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Application for output conditions",
+"check": "T681A"
+},
+{
+"name": "KSCHL",
+"key": false,
+"elem": "NA_KSCHL",
+"domain": "KSCHL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Output Type",
+"check": "*"
+},
+{
+"name": "KALSM",
+"key": false,
+"elem": "KALSMB",
+"domain": "KALSM",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Output determination procedure",
+"check": "T683"
+},
+{
+"name": "DATVO",
+"key": false,
+"elem": "DATVO",
+"domain": "DATVO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Date proposed as valid-to date",
+"check": ""
+},
+{
+"name": "TXTGR",
+"key": false,
+"elem": "TXTGR",
+"domain": "TXTGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Text Determination Procedure",
+"check": "TTXG"
+},
+{
+"name": "AFART",
+"key": false,
+"elem": "KTA_AFART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Inquiry type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "AGART",
+"key": false,
+"elem": "KTA_AGART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Quotation type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "AUART",
+"key": false,
+"elem": "KTA_AUART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales order type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "GUART",
+"key": false,
+"elem": "KTA_GUART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Credit memo type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "LAART",
+"key": false,
+"elem": "KTA_LAART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Debit memo type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "REART",
+"key": false,
+"elem": "KTA_REART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Returns type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "SOART",
+"key": false,
+"elem": "KTA_SOART",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales document type for sales activities",
+"check": "TVAK"
+},
+{
+"name": "KTAOR",
+"key": false,
+"elem": "KTAOR",
+"domain": "KTAOR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Organizational data required for sales activites",
+"check": ""
+},
+{
+"name": "BEZOB",
+"key": false,
+"elem": "BEZOB",
+"domain": "BEZOB",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reference is Mandatory",
+"check": ""
+},
+{
+"name": "KWIVO",
+"key": false,
+"elem": "KWIVO",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for mandatory follow-up sales activity",
+"check": ""
+},
+{
+"name": "KTAFK",
+"key": false,
+"elem": "KTAFK",
+"domain": "KTAAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Type of follow-up activity",
+"check": "TVKK"
+},
+{
+"name": "AUMA1",
+"key": false,
+"elem": "KTA_AUMA1",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Order type for sample enclosure for direct mailing campaign",
+"check": "TVAK"
+},
+{
+"name": "AUMA2",
+"key": false,
+"elem": "KTA_AUMA2",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Order type for enclosures for a direct mailing campaign",
+"check": "TVAK"
+},
+{
+"name": "KPAFK",
+"key": false,
+"elem": "KPAFK",
+"domain": "PARVW",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Partner function for follow-up sales activity",
+"check": "TPAR"
+},
+{
+"name": "STGRU",
+"key": false,
+"elem": "STGRU_CAS",
+"domain": "STGRU_CAS",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Sales activity status group",
+"check": "TVC6"
+},
+{
+"name": "FEHGR",
+"key": false,
+"elem": "FEHGR",
+"domain": "FEHGR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Incompletion procedure for sales document",
+"check": "TVUV"
+},
+{
+"name": "DIAFE",
+"key": false,
+"elem": "DIAUV",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Dialog message for incompletion",
+"check": ""
+},
+{
+"name": "NUMADR",
+"key": false,
+"elem": "NUMKI",
+"domain": "NUMKR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Number range in the case of internal number assignment",
+"check": ""
+},
+{
+"name": "AR_OBJECT",
+"key": false,
+"elem": "SAEOBJART",
+"domain": "SADC10_DV",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Document type",
+"check": "TOADV"
+},
+{
+"name": "TXT_KONSE",
+"key": false,
+"elem": "TXT_KONSE",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Text entered in document",
+"check": ""
+},
+{
+"name": "EXCLUDE_FC",
+"key": false,
+"elem": "EXCLUDE_FC",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Exclusion of Fcodes that lead to CREATE->EDIT",
+"check": ""
+},
+{
+"name": "STGKK",
+"key": false,
+"elem": "STGKK",
+"domain": "STGKK",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Statistics grp for sales activity processing in order header",
+"check": "TKSF"
+},
+{
+"name": "DIRECTION",
+"key": false,
+"elem": "ACT_DIRECTION",
+"domain": "ACT_DIRECTION",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Direction of sales activity: Inbound / outbound",
+"check": ""
+},
+{
+"name": "PA_PLTYPE",
+"key": false,
+"elem": "CASPA_PLTYPE",
+"domain": "SCTYP",
+"type": "CHAR",
+"len": 11,
+"dec": 0,
+"text": "Potential planning: Planning hierarchy type",
+"check": "T445P"
+},
+{
+"name": "KALE",
+"key": false,
+"elem": "KALE",
+"domain": "KALE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Maintain appointments in calendar",
+"check": ""
+},
+{
+"name": "FOLLOW_UP_PREF",
+"key": false,
+"elem": "FOLLOW_UP_PREFERENCE",
+"domain": "AUART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "CAS: Identify preferred follow-up action",
+"check": "*"
+},
+{
+"name": "KTAAR_CLASS",
+"key": false,
+"elem": "KTAAR_CLASS",
+"domain": "KTAAR_CLASS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "CAS: Classify sales activity types",
+"check": ""
+},
+{
+"name": "ABPATTERN",
+"key": false,
+"elem": "CAS_ABPATTERN",
+"domain": "CAS_ABPATTERN",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Action box pattern",
+"check": "TVC_FOLLOW_UP"
+},
+{
+"name": "ISP_KAPPL",
+"key": false,
+"elem": "NA_KAPPL",
+"domain": "KAPPL",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Application for output conditions",
+"check": "T681A"
+},
+{
+"name": "ISP_KSCHL",
+"key": false,
+"elem": "NA_KSCHL",
+"domain": "KSCHL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Output Type",
+"check": "*"
+},
+{
+"name": "ISP_KALSM",
+"key": false,
+"elem": "KALSMB",
+"domain": "KALSM",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Output determination procedure",
+"check": "T683"
+}
+]
+},
+"T681V": {
+"text": "Conditions: Usages",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "KVEWE",
+"key": true,
+"elem": "KVEWE",
+"domain": "KVEWE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Usage of the Condition Table",
+"check": ""
+},
+{
+"name": "DIKOM",
+"key": false,
+"elem": "DIKOM",
+"domain": "TABNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of the dialog communication block for conditions",
+"check": ""
+},
+{
+"name": "MUSTR",
+"key": false,
+"elem": "MUSTR_VF",
+"domain": "TABNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of the sample table for generating condition tables",
+"check": ""
+},
+{
+"name": "MUPRG",
+"key": false,
+"elem": "MUPRG",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of sample program for generating condition maintenance",
+"check": "*"
+},
+{
+"name": "KMPOL",
+"key": false,
+"elem": "KMPOL",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of the module pool for generating condition screen",
+"check": "*"
+},
+{
+"name": "DNPVN",
+"key": false,
+"elem": "DNPVN",
+"domain": "NUM1",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Sample screen suffix from...",
+"check": ""
+},
+{
+"name": "DNPBS",
+"key": false,
+"elem": "DNPBS",
+"domain": "NUM1",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Sample screen suffix to...",
+"check": ""
+},
+{
+"name": "ZUPRG",
+"key": false,
+"elem": "DZUPRG",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of sample program for accessing conditions",
+"check": "*"
+},
+{
+"name": "ZUKON",
+"key": false,
+"elem": "DZUKON_VF",
+"domain": "PROGRAMM",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Name of sample program for displaying conditions",
+"check": "*"
+}
+]
+},
+"TFPLA": {
+"text": "Billing Plan Type",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "FPART",
+"key": true,
+"elem": "FPART",
+"domain": "FPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Billing plan/invoice plan type",
+"check": ""
+},
+{
+"name": "FPTYP",
+"key": false,
+"elem": "FPTYP_FP",
+"domain": "FPTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Billing plan category",
+"check": ""
+},
+{
+"name": "BEDAR",
+"key": false,
+"elem": "BEDAT_FPK",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for origin of start date of billing plan/invoice plan",
+"check": "TVRG"
+},
+{
+"name": "ENDAR",
+"key": false,
+"elem": "ENDAT_FPK",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for origin of end date billing plan/invoice plan",
+"check": "TVRG"
+},
+{
+"name": "HORIZ",
+"key": false,
+"elem": "HORIZ_FP",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for determining the horizon in the billing/invoice plan",
+"check": "TVRG"
+},
+{
+"name": "AUTTD",
+"key": false,
+"elem": "AUTTD",
+"domain": "AUTTD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Autom. Date Creation in Billing/Invoicing Plan Maintenance",
+"check": ""
+},
+{
+"name": "AUTTE",
+"key": false,
+"elem": "AUTTE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Billing/invoice creation in advance",
+"check": ""
+},
+{
+"name": "PERIO",
+"key": false,
+"elem": "PERIO_FP",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for determining the next billing/invoice date",
+"check": "TVRG"
+},
+{
+"name": "FPLAE",
+"key": false,
+"elem": "FPLAE",
+"domain": "NUM3",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Length of a standard period in the billing plan",
+"check": ""
+},
+{
+"name": "FAREG",
+"key": false,
+"elem": "FAREG",
+"domain": "FAREG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Rule in billing plan/invoice plan",
+"check": ""
+},
+{
+"name": "UEVOR",
+"key": false,
+"elem": "UEVOR_FP",
+"domain": "UEVOR_FP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Default FCODE for overview screen of billing plan",
+"check": ""
+},
+{
+"name": "RFPLN",
+"key": false,
+"elem": "RFPLN_D",
+"domain": "FPLNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Standard billing/invoice plan number",
+"check": "*"
+},
+{
+"name": "FAKCA",
+"key": false,
+"elem": "FAKCA",
+"domain": "WFCID",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Calendar for defining days relevant for billing/invoicing",
+"check": "TFACD"
+},
+{
+"name": "VFPTT",
+"key": false,
+"elem": "VFPTT",
+"domain": "FPTTP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Default Date Category",
+"check": "TFPLT"
+},
+{
+"name": "LODAR",
+"key": false,
+"elem": "LODAR",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for Determining Dates from",
+"check": "TVRG"
+},
+{
+"name": "PERAF",
+"key": false,
+"elem": "PERAF_FP",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for determination of a deviating billing/invoice date",
+"check": "TVRG"
+},
+{
+"name": "TBDAR",
+"key": false,
+"elem": "TBDAR",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for determining dates to",
+"check": "TVRG"
+},
+{
+"name": "ANZTM",
+"key": false,
+"elem": "ANZTM",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Days in the Month",
+"check": ""
+},
+{
+"name": "ANZTJ",
+"key": false,
+"elem": "ANZTJ",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Days in the Year",
+"check": ""
+},
+{
+"name": "AUTKOR",
+"key": false,
+"elem": "AUTKOR",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Automatic creation of correction dates in billing plan",
+"check": ""
+}
+]
+},
+"TFPLT": {
+"text": "Date Type for Billing Plan Type",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "FPART",
+"key": true,
+"elem": "FPART",
+"domain": "FPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Billing plan/invoice plan type",
+"check": "TFPLA"
+},
+{
+"name": "FPTTP",
+"key": true,
+"elem": "FPTTP",
+"domain": "FPTTP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Date Category",
+"check": ""
+},
+{
+"name": "TETXT",
+"key": false,
+"elem": "TETXT_FP",
+"domain": "TETXT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Date description",
+"check": "TVTB"
+},
+{
+"name": "FPFIX",
+"key": false,
+"elem": "FPFIX",
+"domain": "FPFIX",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ID for adopting billing/invoice date",
+"check": ""
+},
+{
+"name": "FAREG",
+"key": false,
+"elem": "FAREG",
+"domain": "FAREG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Rule in billing plan/invoice plan",
+"check": ""
+},
+{
+"name": "FAKSP",
+"key": false,
+"elem": "FAKSP_FP",
+"domain": "FAKSP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Billing block for billing plan/invoice plan dates",
+"check": "TVFS"
+},
+{
+"name": "FKARV",
+"key": false,
+"elem": "FKARA",
+"domain": "FKART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Proposed billing type for an order-related billing document",
+"check": "TVFK"
+},
+{
+"name": "AUTTD",
+"key": false,
+"elem": "AUTTD",
+"domain": "AUTTD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Autom. Date Creation in Billing/Invoicing Plan Maintenance",
+"check": ""
+},
+{
+"name": "AUTTE",
+"key": false,
+"elem": "AUTTE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Billing/invoice creation in advance",
+"check": ""
+},
+{
+"name": "PERIO",
+"key": false,
+"elem": "PERIO_FP",
+"domain": "VDREG_VEDA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Rule for determining the next billing/invoice date",
+"check": "TVRG"
+},
+{
+"name": "FPLAE",
+"key": false,
+"elem": "FPLAE",
+"domain": "NUM3",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Length of a standard period in the billing plan",
+"check": ""
+},
+{
+"name": "KSTEU",
+"key": false,
+"elem": "KNPRS",
+"domain": "KNPRS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Pricing type",
+"check": ""
+},
+{
+"name": "TYPZM",
+"key": false,
+"elem": "TYPZM",
+"domain": "TYPZM",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Means of payment for classifying payment card plan lines",
+"check": ""
+},
+{
+"name": "FAKSK",
+"key": false,
+"elem": "FAKSP_FPK",
+"domain": "FAKSP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Block for correction date of billing plan/invoice plan",
+"check": "TVFS"
+},
+{
+"name": "FKARK",
+"key": false,
+"elem": "FKARA_FPK",
+"domain": "FKART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Billing type for correction date of billing/invoice plan",
+"check": "TVFK"
+}
+]
+},
+"TSAB": {
+"text": "Contact persons: standard departments",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ABTNR",
+"key": true,
+"elem": "ABTNR",
+"domain": "ABTNR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Department number",
+"check": ""
+},
+{
+"name": "BU_ABTNR",
+"key": false,
+"elem": "BU_ABTNR",
+"domain": "BU_ABTNR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Department",
+"check": "TB910"
+}
+]
+},
+"TSABT": {
+"text": "Contact Person Departments: Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "ABTNR",
+"key": true,
+"elem": "ABTNR",
+"domain": "ABTNR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Department number",
+"check": "TSAB"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "VTEXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"TPFK": {
+"text": "Contact Persons: Functions",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PAFKT",
+"key": true,
+"elem": "PAFKT",
+"domain": "PAFKT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Contact person function",
+"check": ""
+},
+{
+"name": "BU_PAFKT",
+"key": false,
+"elem": "BU_PAFKT",
+"domain": "BU_PAFKT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Function of partner",
+"check": "TB912"
+}
+]
+},
+"TPFKT": {
+"text": "Contact Partner Functions: Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "PAFKT",
+"key": true,
+"elem": "PAFKT",
+"domain": "PAFKT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Contact person function",
+"check": "TPFK"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "VTEXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"VETVG": {
+"text": "Delivery Due Index for Stock Transfer",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VSTEL",
+"key": true,
+"elem": "VSTEL",
+"domain": "VSTEL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Shipping Point/Receiving Point",
+"check": "TVST"
+},
+{
+"name": "LEDAT",
+"key": true,
+"elem": "LEDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Delivery Creation Date",
+"check": ""
+},
+{
+"name": "LPRIO",
+"key": true,
+"elem": "LPRIO",
+"domain": "LPRIO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Delivery priority",
+"check": "TPRIO"
+},
+{
+"name": "ROUTE",
+"key": true,
+"elem": "ROUTE",
+"domain": "ROUTE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Route",
+"check": "TVRO"
+},
+{
+"name": "SPDNR",
+"key": true,
+"elem": "SPDNR",
+"domain": "LIFNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Carrier",
+"check": "LFA1"
+},
+{
+"name": "WADAT",
+"key": true,
+"elem": "WADAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Goods Issue Date",
+"check": ""
+},
+{
+"name": "KUNWE",
+"key": true,
+"elem": "KUNWE",
+"domain": "KUNNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Ship-to party",
+"check": "KNA1"
+},
+{
+"name": "VBELN",
+"key": true,
+"elem": "EBELN",
+"domain": "EBELN",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Purchasing Document Number",
+"check": "*"
+},
+{
+"name": "KUNNR",
+"key": false,
+"elem": "KUNAG",
+"domain": "KUNNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Sold-to party",
+"check": "KNA1"
+},
+{
+"name": "VKORG",
+"key": false,
+"elem": "VKORG",
+"domain": "VKORG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales Organization",
+"check": "TVKO"
+},
+{
+"name": "VTWEG",
+"key": false,
+"elem": "VTWEG",
+"domain": "VTWEG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Distribution Channel",
+"check": "TVTW"
+},
+{
+"name": "SPART",
+"key": false,
+"elem": "SPART",
+"domain": "SPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Division",
+"check": "TSPA"
+},
+{
+"name": "VKBUR",
+"key": false,
+"elem": "VKBUR",
+"domain": "VKBUR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Sales office",
+"check": "TVBUR"
+},
+{
+"name": "VKGRP",
+"key": false,
+"elem": "VKGRP",
+"domain": "VKGRP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Sales group",
+"check": "TVKGR"
+},
+{
+"name": "AUTLF",
+"key": false,
+"elem": "AUTLF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Complete delivery defined for each sales order?",
+"check": ""
+},
+{
+"name": "BRGEW",
+"key": false,
+"elem": "BRGEW_VG",
+"domain": "MENG15",
+"type": "QUAN",
+"len": 15,
+"dec": 3,
+"text": "Open gross weight of all schedule lines for this key",
+"check": ""
+},
+{
+"name": "GEWEI",
+"key": false,
+"elem": "GEWEI",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Weight Unit",
+"check": "T006"
+},
+{
+"name": "VOLUM",
+"key": false,
+"elem": "VOLUM_VG",
+"domain": "MENG15",
+"type": "QUAN",
+"len": 15,
+"dec": 3,
+"text": "Open volume of all schedule lines for this key",
+"check": ""
+},
+{
+"name": "VOLEH",
+"key": false,
+"elem": "VOLEH",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Volume unit",
+"check": "T006"
+},
+{
+"name": "BEARZ",
+"key": false,
+"elem": "BEARZ_VG",
+"domain": "DEC3_2",
+"type": "DEC",
+"len": 5,
+"dec": 2,
+"text": "Processing time in days",
+"check": ""
+},
+{
+"name": "ADRNR_AG",
+"key": false,
+"elem": "ADRNR_AG",
+"domain": "ADRNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Address number of the sold-to party",
+"check": "*"
+},
+{
+"name": "ADRNR_WE",
+"key": false,
+"elem": "ADRNR_WE",
+"domain": "ADRNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Address number of the ship-to party",
+"check": "*"
+},
+{
+"name": "AUART",
+"key": false,
+"elem": "BSART",
+"domain": "BSART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Order Type (Purchasing)",
+"check": "*"
+},
+{
+"name": "RESWK",
+"key": false,
+"elem": "RESWK",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Supplying (issuing) plant in case of stock transport order",
+"check": "T001W"
+}
+]
+},
+"CRID": {
+"text": "CIM Resource - Entities",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "OBJTY",
+"key": true,
+"elem": "CR_OBJTY",
+"domain": "CR_OBJTY",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object types of the CIM resource",
+"check": ""
+},
+{
+"name": "OBJID",
+"key": true,
+"elem": "CR_OBJID",
+"domain": "CR_OBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Object ID of the resource",
+"check": ""
+}
+]
+},
+"TCA09": {
+"text": "Task list applications",
+"category": "POOL",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PLNAW",
+"key": true,
+"elem": "PLNAW",
+"domain": "PLNAW",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Application of the task list",
+"check": ""
+},
+{
+"name": "OBJSUB",
+"key": false,
+"elem": "OBJSUB_D",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text processing object for task list to be copied",
+"check": "TTXOB"
+},
+{
+"name": "IDSUB",
+"key": false,
+"elem": "IDSUB",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text processing ID for copied task list",
+"check": "TTXID"
+},
+{
+"name": "OBJALT",
+"key": false,
+"elem": "OBJALT",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text processing object for header",
+"check": "TTXOB"
+},
+{
+"name": "IDALT",
+"key": false,
+"elem": "IDALT",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text processing ID for task lists of a group",
+"check": "TTXID"
+},
+{
+"name": "OBJSEQ",
+"key": false,
+"elem": "OBJSEQ",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Object for editing text for task list sequence",
+"check": "TTXOB"
+},
+{
+"name": "IDSEQ",
+"key": false,
+"elem": "IDSEQ",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text processing ID for operation sequence",
+"check": "TTXID"
+},
+{
+"name": "OBJOPR",
+"key": false,
+"elem": "OBJOPR",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text processing object for operation or network activity",
+"check": "TTXOB"
+},
+{
+"name": "IDOPR",
+"key": false,
+"elem": "IDOPR",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text processing ID for operation",
+"check": "TTXID"
+},
+{
+"name": "OBJFHM",
+"key": false,
+"elem": "OBJFHM",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Word processing object for production resources/tools",
+"check": "TTXOB"
+},
+{
+"name": "IDFHM",
+"key": false,
+"elem": "IDFHM",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text editing ID for production resources/tools",
+"check": "TTXID"
+},
+{
+"name": "CLASS",
+"key": false,
+"elem": "LCLAS",
+"domain": "LCLAS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Grouping type for object overview versions",
+"check": "*"
+},
+{
+"name": "LINESIZE",
+"key": false,
+"elem": "TDLINESIZE",
+"domain": "TDLINESIZE",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Line Width",
+"check": ""
+},
+{
+"name": "OBJPHAS",
+"key": false,
+"elem": "OBJPHAS",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text processing object for phase",
+"check": "TTXOB"
+},
+{
+"name": "IDPHAS",
+"key": false,
+"elem": "IDPHAS",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text processing ID phase/TOP",
+"check": "TTXID"
+},
+{
+"name": "OBJFEAT",
+"key": false,
+"elem": "OBJFEAT",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text processing object for proc. inst.",
+"check": "TTXOB"
+},
+{
+"name": "IDFEAT",
+"key": false,
+"elem": "IDFEAT",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Text processing ID for process instructions",
+"check": "TTXID"
+},
+{
+"name": "OBJMST",
+"key": false,
+"elem": "OBJMST",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Data processing object: Milestone",
+"check": "TTXOB"
+},
+{
+"name": "IDMST",
+"key": false,
+"elem": "IDMST",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Word processing ID for milestones",
+"check": "TTXID"
+},
+{
+"name": "OBJFEAV",
+"key": false,
+"elem": "OBJFEAV",
+"domain": "TDOBJECT",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Text processing object for PI characteristic",
+"check": "TTXOB"
+},
+{
+"name": "IDFEAV",
+"key": false,
+"elem": "IDFEAV",
+"domain": "TDID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "PI characteristic text processing ID",
+"check": "TTXID"
+}
+]
+},
+"TCA09T": {
+"text": "Language-dependent table for TCA09: Task list applications",
+"category": "POOL",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "*"
+},
+{
+"name": "PLNAW",
+"key": true,
+"elem": "PLNAW",
+"domain": "PLNAW",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Application of the task list",
+"check": "*"
+},
+{
+"name": "TEXT40",
+"key": false,
+"elem": "TEXT40",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Text, 40 Characters Long",
+"check": ""
+}
+]
+},
+"TCO03": {
+"text": "CIM order: Texts for TCO01, Description of order categories",
+"category": "POOL",
+"delivery": "S",
+"fields": [
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "AUTYP",
+"key": true,
+"elem": "AUFTYP",
+"domain": "AUFTYP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Order category",
+"check": "TCO01"
+},
+{
+"name": "TYTXT",
+"key": false,
+"elem": "TEXT30",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text (30 Characters)",
+"check": ""
+}
+]
+},
+"TC04": {
+"text": "Applic-Specific Criteria for Alternative Determination",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "CAPID",
+"key": true,
+"elem": "CAPID",
+"domain": "CAPID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Application",
+"check": ""
+},
+{
+"name": "CSLID",
+"key": false,
+"elem": "CSLID",
+"domain": "CSLID",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "CIM selection indicator for alternatives",
+"check": "*"
+},
+{
+"name": "X415A",
+"key": false,
+"elem": "X415A",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: alternative determination for multiple BOMs",
+"check": ""
+},
+{
+"name": "XZBDP",
+"key": false,
+"elem": "XZBDP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: explosion in MRP required",
+"check": ""
+},
+{
+"name": "XZPAF",
+"key": false,
+"elem": "XZPAF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: release for planned orders required",
+"check": ""
+},
+{
+"name": "XZKLF",
+"key": false,
+"elem": "XZKLF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: release for costing required",
+"check": ""
+},
+{
+"name": "XZAPF",
+"key": false,
+"elem": "XZAPF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: release for work scheduling required",
+"check": ""
+},
+{
+"name": "XZAUF",
+"key": false,
+"elem": "XZAUF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: release for orders required",
+"check": ""
+},
+{
+"name": "XZSME",
+"key": false,
+"elem": "XZSME",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: collective issue must be allowed",
+"check": ""
+},
+{
+"name": "XZRVA",
+"key": false,
+"elem": "XZRVA",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: explosion in sales order required",
+"check": ""
+},
+{
+"name": "XFVRS",
+"key": false,
+"elem": "XFVRS",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: check production process versions",
+"check": ""
+},
+{
+"name": "XVWPR",
+"key": false,
+"elem": "XVWPR",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: BOM usage has high priority in alt. determination",
+"check": ""
+}
+]
+},
+"TC04T": {
+"text": "Application Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRSL",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "CAPID",
+"key": true,
+"elem": "CAPID",
+"domain": "CAPID",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Application",
+"check": "TC04"
+},
+{
+"name": "KTEXT",
+"key": false,
+"elem": "IDBEZ",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Application description",
+"check": ""
+}
+]
+},
+"TC20": {
+"text": "\"Formula Parameters\"",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PARID",
+"key": true,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": ""
+},
+{
+"name": "VRWRT",
+"key": false,
+"elem": "VORGWRTKZ",
+"domain": "VGWRTKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Origin of the parameter value",
+"check": ""
+},
+{
+"name": "FLDPL",
+"key": false,
+"elem": "FIELD_CIM",
+"domain": "FIELD_CIM",
+"type": "CHAR",
+"len": 21,
+"dec": 0,
+"text": "Field from Data Dictionary to be expected",
+"check": ""
+},
+{
+"name": "FLDFA",
+"key": false,
+"elem": "FIELD_CIM",
+"domain": "FIELD_CIM",
+"type": "CHAR",
+"len": 21,
+"dec": 0,
+"text": "Field from Data Dictionary to be expected",
+"check": ""
+},
+{
+"name": "DIMEN",
+"key": false,
+"elem": "DIMID",
+"domain": "DIMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Dimension key",
+"check": "T006D"
+},
+{
+"name": "UNIT",
+"key": false,
+"elem": "VGWRTEH",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Unit of measure for the standard value",
+"check": "T006"
+},
+{
+"name": "VALUE_DEF",
+"key": false,
+"elem": "VGWRT",
+"domain": "VGWRT",
+"type": "QUAN",
+"len": 9,
+"dec": 3,
+"text": "Standard Value",
+"check": ""
+},
+{
+"name": "VGFLD",
+"key": false,
+"elem": "CR_FIELD",
+"domain": "CR_FIELD",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Field name",
+"check": "TC22"
+},
+{
+"name": "VKALK",
+"key": false,
+"elem": "CR_VWKALK",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicates it is allowed for costing",
+"check": ""
+},
+{
+"name": "VKAPA",
+"key": false,
+"elem": "CR_VWKAPA",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: work center is allowed for capacity requirements",
+"check": ""
+},
+{
+"name": "VKAPF",
+"key": false,
+"elem": "CR_VWKAPF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: PRT allowed for requirements",
+"check": ""
+},
+{
+"name": "VTERM",
+"key": false,
+"elem": "CR_VWTER",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Allowed for scheduling",
+"check": ""
+}
+]
+},
+"TC20T": {
+"text": "Text for parameter ID",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "PARID",
+"key": true,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "PARATEXT",
+"domain": "VORGATEXT",
+"type": "CHAR",
+"len": 11,
+"dec": 0,
+"text": "Short key word for parameter ID",
+"check": ""
+},
+{
+"name": "TXTLG",
+"key": false,
+"elem": "PARALTXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Key word for parameter ID",
+"check": ""
+}
+]
+},
+"TC21": {
+"text": "Standard value key",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VGWTS",
+"key": true,
+"elem": "VORGSCHL",
+"domain": "VORGSCHL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Standard value key",
+"check": ""
+},
+{
+"name": "PAR01",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "BDE01",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "PAR02",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "BDE02",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "PAR03",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "BDE03",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "PAR04",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "BDE04",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "PAR05",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "BDE05",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "PAR06",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "BDE06",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "PARN1",
+"key": false,
+"elem": "PARAMID",
+"domain": "PARAMID",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Parameter ID",
+"check": "TC20"
+},
+{
+"name": "GENER",
+"key": false,
+"elem": "CR_GENER",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Internal indicator: Coding generated",
+"check": ""
+},
+{
+"name": "SAKL_01",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+},
+{
+"name": "RKRCFR_01",
+"key": false,
+"elem": "AP_FORMEL",
+"domain": "AP_FORMEL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Formula key",
+"check": "TC25"
+},
+{
+"name": "RKRCZT_01",
+"key": false,
+"elem": "RKRECN_ZT",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Retrograde calculation time",
+"check": ""
+},
+{
+"name": "RKMLZT_01",
+"key": false,
+"elem": "RKMELD_ZT",
+"domain": "RKMELD_ZT",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Confirmation time",
+"check": ""
+},
+{
+"name": "SAKL_02",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+},
+{
+"name": "RKRCFR_02",
+"key": false,
+"elem": "AP_FORMEL",
+"domain": "AP_FORMEL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Formula key",
+"check": "TC25"
+},
+{
+"name": "RKRCZT_02",
+"key": false,
+"elem": "RKRECN_ZT",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Retrograde calculation time",
+"check": ""
+},
+{
+"name": "RKMLZT_02",
+"key": false,
+"elem": "RKMELD_ZT",
+"domain": "RKMELD_ZT",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Confirmation time",
+"check": ""
+},
+{
+"name": "SAKL_03",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+},
+{
+"name": "RKRCFR_03",
+"key": false,
+"elem": "AP_FORMEL",
+"domain": "AP_FORMEL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Formula key",
+"check": "TC25"
+},
+{
+"name": "RKRCZT_03",
+"key": false,
+"elem": "RKRECN_ZT",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Retrograde calculation time",
+"check": ""
+},
+{
+"name": "RKMLZT_03",
+"key": false,
+"elem": "RKMELD_ZT",
+"domain": "RKMELD_ZT",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Confirmation time",
+"check": ""
+},
+{
+"name": "SAKL_04",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+},
+{
+"name": "RKRCFR_04",
+"key": false,
+"elem": "AP_FORMEL",
+"domain": "AP_FORMEL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Formula key",
+"check": "TC25"
+},
+{
+"name": "RKRCZT_04",
+"key": false,
+"elem": "RKRECN_ZT",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Retrograde calculation time",
+"check": ""
+},
+{
+"name": "RKMLZT_04",
+"key": false,
+"elem": "RKMELD_ZT",
+"domain": "RKMELD_ZT",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Confirmation time",
+"check": ""
+},
+{
+"name": "SAKL_05",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+},
+{
+"name": "RKRCFR_05",
+"key": false,
+"elem": "AP_FORMEL",
+"domain": "AP_FORMEL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Formula key",
+"check": "TC25"
+},
+{
+"name": "RKRCZT_05",
+"key": false,
+"elem": "RKRECN_ZT",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Retrograde calculation time",
+"check": ""
+},
+{
+"name": "RKMLZT_05",
+"key": false,
+"elem": "RKMELD_ZT",
+"domain": "RKMELD_ZT",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Confirmation time",
+"check": ""
+},
+{
+"name": "SAKL_06",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+},
+{
+"name": "RKRCFR_06",
+"key": false,
+"elem": "AP_FORMEL",
+"domain": "AP_FORMEL",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Formula key",
+"check": "TC25"
+},
+{
+"name": "RKRCZT_06",
+"key": false,
+"elem": "RKRECN_ZT",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Retrograde calculation time",
+"check": ""
+},
+{
+"name": "RKMLZT_06",
+"key": false,
+"elem": "RKMELD_ZT",
+"domain": "RKMELD_ZT",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Confirmation time",
+"check": ""
+},
+{
+"name": "BDEP1",
+"key": false,
+"elem": "BDENR",
+"domain": "BDENR",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer activity types to incentive wages",
+"check": ""
+},
+{
+"name": "SAKL_P1",
+"key": false,
+"elem": "SA_KLASSE",
+"domain": "SA_KLASSE",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Record type group",
+"check": ""
+}
+]
+},
+"TC21T": {
+"text": "Language-dependent texts for TC21: Standard value key",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "VGWTS",
+"key": true,
+"elem": "VORGSCHL",
+"domain": "VORGSCHL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Standard value key",
+"check": "TC21"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "VGWTX",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text for the standard value key",
+"check": ""
+}
+]
+},
+"TC26T": {
+"text": "Description of the capacity category",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "KAPAR",
+"key": true,
+"elem": "KAPART",
+"domain": "KAPART",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Capacity category",
+"check": "TC26"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "KAPARTTEXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description of the capacity category",
+"check": ""
+}
+]
+},
+"TC27": {
+"text": "Capacity planner groups",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PLANR",
+"key": true,
+"elem": "KAPPLANER",
+"domain": "KAPPLANER",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Capacity planner group",
+"check": ""
+}
+]
+},
+"TC27T": {
+"text": "Text for the capacity planner group",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "PLANR",
+"key": true,
+"elem": "KAPPLANER",
+"domain": "KAPPLANER",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Capacity planner group",
+"check": "TC27"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "TEXT20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Text (20 Characters)",
+"check": ""
+}
+]
+},
+"TC30": {
+"text": "Work center category",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "VERWE",
+"key": true,
+"elem": "AP_VERWE",
+"domain": "AP_VERWE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Work Center Category",
+"check": ""
+},
+{
+"name": "MDCUA",
+"key": false,
+"elem": "AP_MDCUA",
+"domain": "AP_VERWE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Reference category for CUA status",
+"check": "*"
+},
+{
+"name": "MDFAW",
+"key": false,
+"elem": "AP_MDFAW",
+"domain": "AP_VERWE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Work center category for field selection",
+"check": "TC30"
+},
+{
+"name": "VSCHL",
+"key": false,
+"elem": "AP_VERWEV",
+"domain": "AP_VERWE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Reference category for screen sequence and verification",
+"check": "TC30"
+},
+{
+"name": "AEBLG",
+"key": false,
+"elem": "CR_AEND",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Change document per work center category",
+"check": ""
+},
+{
+"name": "STSMA",
+"key": false,
+"elem": "J_STSMA",
+"domain": "J_STSMA",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Status Profile",
+"check": "TJ20"
+},
+{
+"name": "COLOR",
+"key": false,
+"elem": "LD_COLOR",
+"domain": "W_COLOR",
+"type": "CHAR",
+"len": 11,
+"dec": 0,
+"text": "Color work center category for graphics",
+"check": "TWCOL"
+}
+]
+},
+"TC30T": {
+"text": "Text for the work center category",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "VERWE",
+"key": true,
+"elem": "AP_VERWE",
+"domain": "AP_VERWE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Work Center Category",
+"check": "TC30"
+},
+{
+"name": "KTEXT",
+"key": false,
+"elem": "APVERWETXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description of the work center category",
+"check": ""
+}
+]
+},
+"T411": {
+"text": "Task list usage",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "VERWE",
+"key": true,
+"elem": "PLN_VERWE",
+"domain": "PLN_VERWE",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Task list usage",
+"check": ""
+},
+{
+"name": "DYNKRIT",
+"key": false,
+"elem": "QDYNKRIT_D",
+"domain": "QDYNKRIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Dynamic Modification Criterion",
+"check": "TQ39"
+}
+]
+},
+"T411T": {
+"text": "Language-dependent texts for T411: Task list usages",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "VERWE",
+"key": true,
+"elem": "PLN_VERWE",
+"domain": "PLN_VERWE",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Task list usage",
+"check": "T411"
+},
+{
+"name": "TXT",
+"key": false,
+"elem": "VTEXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description",
+"check": ""
+}
+]
+},
+"T415S": {
+"text": "BOM status",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "STLST",
+"key": true,
+"elem": "STLST",
+"domain": "STLST",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "BOM Statuses",
+"check": ""
+},
+{
+"name": "KZBDP",
+"key": false,
+"elem": "KZBDP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: explosion in material requirements planning (MRP)",
+"check": ""
+},
+{
+"name": "KZPAF",
+"key": false,
+"elem": "KZPAF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: released for planned orders",
+"check": ""
+},
+{
+"name": "KZKLF",
+"key": false,
+"elem": "KZKLF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: released for costing",
+"check": ""
+},
+{
+"name": "KZAPF",
+"key": false,
+"elem": "KZAPF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: released for work scheduling",
+"check": ""
+},
+{
+"name": "KZAUF",
+"key": false,
+"elem": "KZAUF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: released for production orders",
+"check": ""
+},
+{
+"name": "KZSME",
+"key": false,
+"elem": "KZSME",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: collective issue allowed",
+"check": ""
+},
+{
+"name": "KZRVA",
+"key": false,
+"elem": "KZRVA",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: sales order explosion",
+"check": ""
+},
+{
+"name": "KZAMS",
+"key": false,
+"elem": "KZAMS",
+"domain": "AUSSL",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "MRP exception message ID (T458A)",
+"check": "T458A"
+},
+{
+"name": "DLOCK",
+"key": false,
+"elem": "DLOCK",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: distribution lock",
+"check": ""
+},
+{
+"name": "AUPRF",
+"key": false,
+"elem": "AUPRF",
+"domain": "CHAR10",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Profile Name for ALE Change Authorization",
+"check": ""
+}
+]
+},
+"T415T": {
+"text": "BOM Status Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "STLST",
+"key": true,
+"elem": "STLST",
+"domain": "STLST",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "BOM Statuses",
+"check": "T415S"
+},
+{
+"name": "STTXT",
+"key": false,
+"elem": "SSTTX",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "BOM status text",
+"check": ""
+}
+]
+},
+"T416T": {
+"text": "BOM Usage Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "STLAN",
+"key": true,
+"elem": "STLAN",
+"domain": "STLAN",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "BOM Usage",
+"check": "T416"
+},
+{
+"name": "ANTXT",
+"key": false,
+"elem": "ANTXT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "BOM usage text",
+"check": ""
+}
+]
+},
+"T418T": {
+"text": "Item Category Texts",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "POSTP",
+"key": true,
+"elem": "POSTP",
+"domain": "POSTP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Item category (bill of material)",
+"check": "T418"
+},
+{
+"name": "PTEXT",
+"key": false,
+"elem": "PTTXT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Item category text",
+"check": ""
+}
+]
+},
+"T433": {
+"text": "Milestone Indicator",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "MLSTN",
+"key": true,
+"elem": "MILESTONE",
+"domain": "MILESTONE",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Usage",
+"check": ""
+},
+{
+"name": "MLSKZ",
+"key": false,
+"elem": "MLSKZ",
+"domain": "MLSKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Milestone at the start or finish of an activity",
+"check": ""
+},
+{
+"name": "FPART",
+"key": false,
+"elem": "FPART",
+"domain": "FPART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Billing plan/invoice plan type",
+"check": "TFPLA"
+},
+{
+"name": "FPTTP",
+"key": false,
+"elem": "FPTTP",
+"domain": "FPTTP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Date Category",
+"check": "TFPLT"
+},
+{
+"name": "SUPPRESS_DIALOG",
+"key": false,
+"elem": "CNMS_SUPPRESS_DIALOG",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Sauppress dialog in milestone/trigger point function",
+"check": ""
+}
+]
+},
+"TQ15": {
+"text": "Inspection Catalog Type Index QSS",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "KATALOGART",
+"key": true,
+"elem": "COMT_CATALOG",
+"domain": "COM_CATALOG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Catalog",
+"check": ""
+},
+{
+"name": "CATALOG_TYPE",
+"key": false,
+"elem": "CRMT_CATALOGTYPE",
+"domain": "CRM_CATALOGTYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Category",
+"check": ""
+},
+{
+"name": "ERSTELLER",
+"key": false,
+"elem": "QERSTELLER",
+"domain": "SRET_USER",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Name of User Who Created the Data Record",
+"check": ""
+},
+{
+"name": "E_DATUM",
+"key": false,
+"elem": "QDATUMERST",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date on Which the Data Record Was Created",
+"check": ""
+},
+{
+"name": "AENDERER",
+"key": false,
+"elem": "QAENDERER",
+"domain": "SRET_USER",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Name of User who Most Recently Changed the Data Record",
+"check": ""
+},
+{
+"name": "A_DATUM",
+"key": false,
+"elem": "QDATUMAEND",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date on Which Data Record Was Changed",
+"check": ""
+},
+{
+"name": "HIST",
+"key": false,
+"elem": "QHISTKAT",
+"domain": "QKZ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Deactivate Catalog Entries when Deleting",
+"check": ""
+},
+{
+"name": "EXT_CODE",
+"key": false,
+"elem": "CRMT_TSRV_EXT_CODE_FLG",
+"domain": "CRMT_TSRV_EXT_CODE_FLG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Code in External System",
+"check": ""
+}
+]
+},
+"TQ15T": {
+"text": "Language-Dependent Texts for Table TQ15",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRACHE",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "KATALOGART",
+"key": true,
+"elem": "COMT_CATALOG",
+"domain": "COM_CATALOG",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Catalog",
+"check": "TQ15"
+},
+{
+"name": "KATALOGTXT",
+"key": false,
+"elem": "QTXTCATALG",
+"domain": "QKURZTEXT",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Short Text for the Catalog",
+"check": ""
+},
+{
+"name": "SCHLAGWORT",
+"key": false,
+"elem": "QSWORTPK",
+"domain": "QSWORTPK",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Keyword for Catalog Type",
+"check": ""
+}
+]
+},
+"TQ31T": {
+"text": "Descriptions of Inspection Lot Origins",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "SPRACHE",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "HERKUNFT",
+"key": true,
+"elem": "QHERK",
+"domain": "QHERK",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Inspection Lot Origin",
+"check": "TQ31"
+},
+{
+"name": "HERKTXT",
+"key": false,
+"elem": "QHERKTXT",
+"domain": "QKURZTEXT",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Inspection Lot Origin Text",
+"check": ""
+}
+]
+},
+"TQ8T": {
+"text": "Notification category",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "QMTYP",
+"key": true,
+"elem": "QMTYP",
+"domain": "QMTYP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Message Category",
+"check": ""
+},
+{
+"name": "FEKAT",
+"key": false,
+"elem": "FEKAT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Problems",
+"check": "TQ15"
+},
+{
+"name": "URKAT",
+"key": false,
+"elem": "URKAT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Causes",
+"check": "TQ15"
+},
+{
+"name": "MAKAT",
+"key": false,
+"elem": "MAKAT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Tasks",
+"check": "TQ15"
+},
+{
+"name": "MFKAT",
+"key": false,
+"elem": "MFKAT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Actions",
+"check": "TQ15"
+},
+{
+"name": "OTKAT",
+"key": false,
+"elem": "OTKAT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Object Parts",
+"check": "TQ15"
+},
+{
+"name": "KLAKT",
+"key": false,
+"elem": "KLAKT",
+"domain": "X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Classification Active Indicator",
+"check": ""
+},
+{
+"name": "ARTPR",
+"key": false,
+"elem": "ARTPR",
+"domain": "ARTPR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Priority Type",
+"check": "T356A"
+},
+{
+"name": "KLART",
+"key": false,
+"elem": "KLASSENART",
+"domain": "KLASSENART",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Class Type",
+"check": "TCLA"
+},
+{
+"name": "STSMA",
+"key": false,
+"elem": "J_STSMA",
+"domain": "J_STSMA",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Status Profile",
+"check": "TJ20"
+},
+{
+"name": "QMELT",
+"key": false,
+"elem": "QMEL_T",
+"domain": "J_OBTYP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Status Management: Object Type Notification",
+"check": "TJ03"
+},
+{
+"name": "QMSMT",
+"key": false,
+"elem": "QMSM_T",
+"domain": "J_OBTYP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Status Management: Object Type Tasks",
+"check": "TJ03"
+},
+{
+"name": "CUA_FBS",
+"key": false,
+"elem": "Q_CUA_FBS",
+"domain": "FUNCNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Function Module that Sets CUA Menu",
+"check": "TFDIR"
+},
+{
+"name": "AEKNZ",
+"key": false,
+"elem": "AEKNZ",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Change indicator",
+"check": ""
+}
+]
+},
+"T356A": {
+"text": "Priority type table",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ARTPR",
+"key": true,
+"elem": "ARTPR",
+"domain": "ARTPR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Priority Type",
+"check": ""
+}
+]
+},
+"T356_T": {
+"text": "Priority text",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "ARTPR",
+"key": true,
+"elem": "ARTPR",
+"domain": "ARTPR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Priority Type",
+"check": "T356A"
+},
+{
+"name": "PRIOK",
+"key": true,
+"elem": "PRIOK",
+"domain": "PRIOK",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Priority",
+"check": "T356"
+},
+{
+"name": "PRIOKX",
+"key": false,
+"elem": "PRIOKX",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Priority Text",
+"check": ""
+}
+]
+},
+"T370P": {
+"text": "Measuring Point Category",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MPTYP",
+"key": true,
+"elem": "IMRC_MPTYP",
+"domain": "IMRC_MPTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Measuring Point Category",
+"check": ""
+},
+{
+"name": "SUNIQ",
+"key": false,
+"elem": "IMRC_SUNIQ",
+"domain": "IMRC_SUNIQ",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Uniqueness of Measuring Point Position Number",
+"check": ""
+},
+{
+"name": "CODCT",
+"key": false,
+"elem": "IMRC_CODCT",
+"domain": "QKATART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Catalog Type - Measurement Reading Valuation Code",
+"check": "TQ15"
+},
+{
+"name": "MRMES",
+"key": false,
+"elem": "IMRC_MRMES",
+"domain": "IMRC_MSTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Online Message Category when Measurement Range Exceeded",
+"check": ""
+},
+{
+"name": "TOLER",
+"key": false,
+"elem": "IMRC_TOLER",
+"domain": "INT4_NOS9",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Tolerance Period for a Measurement Time in the Future",
+"check": ""
+},
+{
+"name": "VALID",
+"key": false,
+"elem": "XFELD",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Checkbox",
+"check": ""
+},
+{
+"name": "LFE_IND",
+"key": false,
+"elem": "EAML_LFE_IND",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Object Belongs to Linear Asset Management",
+"check": ""
+},
+{
+"name": "COND_IND",
+"key": false,
+"elem": "GHO_COND_IND",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator:Conditions Active for the Measurement Point Object",
+"check": ""
+}
+]
+},
+"T370S": {
+"text": "Functional Location Structure Indicators",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "TPLKZ",
+"key": true,
+"elem": "TPLKZ",
+"domain": "TPLKZ",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Functional location structure indicators",
+"check": ""
+},
+{
+"name": "EDITM",
+"key": false,
+"elem": "ILOM_EDITM",
+"domain": "ILOM_STRNO",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Functional location edit mask",
+"check": ""
+},
+{
+"name": "STUFM",
+"key": false,
+"elem": "ILOM_HIERA",
+"domain": "ILOM_STRNO",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Functional Location Hierarchy Levels",
+"check": ""
+}
+]
+},
+"T370S_T": {
+"text": "Language-Dependent Texts for T370S",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "TPLKZ",
+"key": true,
+"elem": "TPLKZ",
+"domain": "TPLKZ",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Functional location structure indicators",
+"check": "T370S"
+},
+{
+"name": "TPLXT",
+"key": false,
+"elem": "TPLXT",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Structure indicator text for functional locations",
+"check": ""
+}
+]
+},
+"T399W": {
+"text": "Maintenance Plan Category Parameter",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MPTYP",
+"key": true,
+"elem": "MPTYP",
+"domain": "MPTYP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Maintenance plan category",
+"check": ""
+},
+{
+"name": "CALL_TYPE",
+"key": false,
+"elem": "CALL_TYPE",
+"domain": "CALL_TYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Call object for maintenance plan",
+"check": ""
+},
+{
+"name": "WPEXT",
+"key": false,
+"elem": "WPEXT",
+"domain": "NUMKR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "External number range for maintenance plan",
+"check": ""
+},
+{
+"name": "WPINT",
+"key": false,
+"elem": "WPINT",
+"domain": "NUMKR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Internal number range for maintenance plan",
+"check": ""
+},
+{
+"name": "DYNNR",
+"key": false,
+"elem": "WP_DYNNR",
+"domain": "WP_DYNNR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Maintenance plan include screen category data",
+"check": ""
+},
+{
+"name": "SCREENTY",
+"key": false,
+"elem": "SCREENTY",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "SCREEN TYPE: for order-order category (see domain)",
+"check": ""
+},
+{
+"name": "MPCONTRACT",
+"key": false,
+"elem": "MPCONTRACT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Maintenance plan created with ref. to outline agreement",
+"check": ""
+},
+{
+"name": "MPCONFDATE",
+"key": false,
+"elem": "MPCONFIRMDATE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Separate completion of maintenance call date",
+"check": ""
+},
+{
+"name": "MPCHANGED",
+"key": false,
+"elem": "CO_FLG_DOC",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: creation of change documents active",
+"check": ""
+},
+{
+"name": "CHDOC_RCAL",
+"key": false,
+"elem": "MP_CHDOC_RCAL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Change Document When Maintenance Plan Scheduling is Released",
+"check": ""
+}
+]
+},
+"T350I": {
+"text": "Combination of order type and PM activity type allowed",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "AUART",
+"key": true,
+"elem": "AUFART",
+"domain": "AUFART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Order Type",
+"check": "T003O"
+},
+{
+"name": "ILART",
+"key": true,
+"elem": "ILA",
+"domain": "ILART",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Maintenance activity type",
+"check": "T353I"
+}
+]
+},
+"T302T": {
+"text": "Storage Section Names",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "LGNUM",
+"key": true,
+"elem": "LGNUM",
+"domain": "LGNUM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Warehouse Number / Warehouse Complex",
+"check": "T300"
+},
+{
+"name": "LGTYP",
+"key": true,
+"elem": "LGTYP",
+"domain": "LGTYP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Storage Type",
+"check": "T301"
+},
+{
+"name": "LGBER",
+"key": true,
+"elem": "LGBER",
+"domain": "LGBER",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Storage Section",
+"check": "T302"
+},
+{
+"name": "LBERT",
+"key": false,
+"elem": "LVS_LBERT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of storage area",
+"check": ""
+}
+]
+},
+"T303T": {
+"text": "WM Names of Storage Bin Types",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "LGNUM",
+"key": true,
+"elem": "LGNUM",
+"domain": "LGNUM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Warehouse Number / Warehouse Complex",
+"check": "T300"
+},
+{
+"name": "LPTYP",
+"key": true,
+"elem": "LVS_LPTYP",
+"domain": "LVS_LPTYP",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Storage bin type",
+"check": "T303"
+},
+{
+"name": "PTYPT",
+"key": false,
+"elem": "LVS_PTYPT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description of storage bin type",
+"check": ""
+}
+]
+},
+"T305T": {
+"text": "Text for Storage Type Indicator",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "LGNUM",
+"key": true,
+"elem": "LGNUM",
+"domain": "LGNUM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Warehouse Number / Warehouse Complex",
+"check": "T300"
+},
+{
+"name": "LGTKZ",
+"key": true,
+"elem": "LVS_LGTKZ",
+"domain": "LVS_LGTKZ",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Storage Type Indicator",
+"check": "T305"
+},
+{
+"name": "LTKZT",
+"key": false,
+"elem": "LVS_LTKZT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description of Storage Type Indicator",
+"check": ""
+}
+]
+},
+"T307T": {
+"text": "Text for Storage Unit Type",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "LGNUM",
+"key": true,
+"elem": "LGNUM",
+"domain": "LGNUM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Warehouse Number / Warehouse Complex",
+"check": "T300"
+},
+{
+"name": "LETYP",
+"key": true,
+"elem": "LVS_LETYP",
+"domain": "LVS_LETYP",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Storage Unit Type",
+"check": "T307"
+},
+{
+"name": "LETYT",
+"key": false,
+"elem": "LVS_LETYT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Name of storage unit type",
+"check": ""
+}
+]
+},
+"T333A": {
+"text": "Shipment Types",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "LGNUM",
+"key": true,
+"elem": "LGNUM",
+"domain": "LGNUM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Warehouse Number / Warehouse Complex",
+"check": "T300"
+},
+{
+"name": "TRART",
+"key": true,
+"elem": "LVS_TRART",
+"domain": "LVS_TRART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Shipment Type",
+"check": ""
+},
+{
+"name": "L2SKR",
+"key": false,
+"elem": "LVS_2SKREL",
+"domain": "LVS_2SKREL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Relevance for 2-step picking",
+"check": ""
+}
+]
+},
+"T333T": {
+"text": "Texts for WM Movement Types",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "LGNUM",
+"key": true,
+"elem": "LGNUM",
+"domain": "LGNUM",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Warehouse Number / Warehouse Complex",
+"check": "*"
+},
+{
+"name": "BWLVS",
+"key": true,
+"elem": "BWLVS",
+"domain": "BWLVS",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Movement Type for Warehouse Management",
+"check": "T333"
+},
+{
+"name": "LBWAT",
+"key": false,
+"elem": "LVS_LBWAT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of Flow Type",
+"check": ""
+}
+]
+},
+"PLOGI": {
+"text": "Table Index HRP*",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PLVAR",
+"key": true,
+"elem": "PLVAR",
+"domain": "PLVAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Plan Version",
+"check": "T778P"
+},
+{
+"name": "OTYPE",
+"key": true,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "T778O"
+},
+{
+"name": "OBJID",
+"key": true,
+"elem": "HROBJID",
+"domain": "HROBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Object ID",
+"check": ""
+},
+{
+"name": "REPAIR",
+"key": false,
+"elem": "HRREPAIR",
+"domain": "CHAR1_X",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Repair Flag for Object",
+"check": ""
+}
+]
+},
+"T500L": {
+"text": "Personnel Country Grouping",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MOLGA",
+"key": true,
+"elem": "MOLGA",
+"domain": "MOLGA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Country Grouping",
+"check": ""
+},
+{
+"name": "RPLND",
+"key": false,
+"elem": "RPLND",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "PA Country Indicator",
+"check": ""
+},
+{
+"name": "INTCA",
+"key": false,
+"elem": "INTCA",
+"domain": "INTCA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Country ISO code",
+"check": ""
+},
+{
+"name": "RELID",
+"key": false,
+"elem": "RELID_PCL",
+"domain": "RELID_PCL",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Area identifier for cluster in tables PCLx",
+"check": "T52RELID"
+},
+{
+"name": "OLDNA",
+"key": false,
+"elem": "OLD_NAME",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Use old naming convention",
+"check": ""
+},
+{
+"name": "PYSOL",
+"key": false,
+"elem": "HRPY_PAYROLL_SOLUTION",
+"domain": "HRPY_PAYROLL_SOLUTION",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Payroll Solution",
+"check": ""
+}
+]
+},
+"T500T": {
+"text": "HR Country Groupings",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "MOLGA",
+"key": true,
+"elem": "MOLGA",
+"domain": "MOLGA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Country Grouping",
+"check": "T500L"
+},
+{
+"name": "LTEXT",
+"key": false,
+"elem": "MLGTX",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of HR Country Grouping",
+"check": ""
+}
+]
+},
+"T582A": {
+"text": "Infotypes: Customer-Specific Settings",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "INFTY",
+"key": true,
+"elem": "INFTY",
+"domain": "INFOTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Infotype",
+"check": "T777D"
+},
+{
+"name": "ZRMKZ",
+"key": false,
+"elem": "DZRMKZ",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Period indicator: key date / interval",
+"check": ""
+},
+{
+"name": "DATR1",
+"key": false,
+"elem": "DATR1",
+"domain": "PAD_DATR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reaction to: No delimitation",
+"check": ""
+},
+{
+"name": "DATR2",
+"key": false,
+"elem": "DATR2",
+"domain": "PAD_DATR2",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reaction to: 1st date entered",
+"check": ""
+},
+{
+"name": "DATR3",
+"key": false,
+"elem": "DATR3",
+"domain": "PAD_DATR3",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reaction to: 1st and 2nd dates entered",
+"check": ""
+},
+{
+"name": "EPAST",
+"key": false,
+"elem": "EPAST",
+"domain": "EPAST",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reaction to Entry in Payroll Past",
+"check": ""
+},
+{
+"name": "SRTPS",
+"key": false,
+"elem": "SRTPS",
+"domain": "SRTPS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Sort sequence of records",
+"check": ""
+},
+{
+"name": "ZEITB",
+"key": false,
+"elem": "DZEITB",
+"domain": "ZEITB",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Time Constraint",
+"check": ""
+},
+{
+"name": "RUREC",
+"key": false,
+"elem": "RUREC",
+"domain": "RUREC",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Retroactive accounting relevance for payroll",
+"check": ""
+},
+{
+"name": "VALDT",
+"key": false,
+"elem": "KENBE",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for access authorization (from/to date)",
+"check": ""
+},
+{
+"name": "NOAP",
+"key": false,
+"elem": "NOAP",
+"domain": "NOAP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reaction indicator for 'No organizational assignment'",
+"check": ""
+},
+{
+"name": "DAVO",
+"key": false,
+"elem": "DAVO",
+"domain": "DAVO",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Default start date",
+"check": ""
+},
+{
+"name": "DAVOE",
+"key": false,
+"elem": "DAVOE",
+"domain": "DAVOE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Default end date",
+"check": ""
+},
+{
+"name": "RURZE",
+"key": false,
+"elem": "RURZE",
+"domain": "RURZE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Retroactive acct. relevance for PDC time evaluation",
+"check": ""
+},
+{
+"name": "VORT",
+"key": false,
+"elem": "VORT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Entry Before Earliest Retroactive Accounting Date",
+"check": ""
+},
+{
+"name": "BRONE",
+"key": false,
+"elem": "BRONE",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "No longer used (indicator for gross/net recalculation)",
+"check": ""
+},
+{
+"name": "DNAME",
+"key": false,
+"elem": "DIANM",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of dialog module",
+"check": ""
+},
+{
+"name": "PNNNN",
+"key": false,
+"elem": "PNNNN_D",
+"domain": "CHAR5",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Infotype structure name",
+"check": ""
+},
+{
+"name": "EDYNR",
+"key": false,
+"elem": "EDYNP",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Single screen number",
+"check": ""
+},
+{
+"name": "LDYNR",
+"key": false,
+"elem": "LDYNP",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "List screen number",
+"check": ""
+},
+{
+"name": "DHDID",
+"key": false,
+"elem": "DHDID",
+"domain": "DHDID",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Key for screen header layout",
+"check": ""
+},
+{
+"name": "AWZAP",
+"key": false,
+"elem": "AWZAP",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator specifying when data is chosen for the IT header",
+"check": ""
+},
+{
+"name": "NAMST",
+"key": false,
+"elem": "NAMST",
+"domain": "SNAME",
+"type": "CHAR",
+"len": 11,
+"dec": 0,
+"text": "Name of subtype field",
+"check": ""
+},
+{
+"name": "STYPT",
+"key": false,
+"elem": "STYPT",
+"domain": "TNAME",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Subtype Table",
+"check": ""
+},
+{
+"name": "SYTXT",
+"key": false,
+"elem": "SYTXT",
+"domain": "TNAME",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Subtype Text Table",
+"check": ""
+},
+{
+"name": "ZBTAB",
+"key": false,
+"elem": "DZBTAB",
+"domain": "TNAME",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Time Constraint Table When TC is Subtype-Dependent",
+"check": ""
+},
+{
+"name": "SBTEX",
+"key": false,
+"elem": "SBTEX",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Entry of subtype obligatory",
+"check": ""
+},
+{
+"name": "PSZRM",
+"key": false,
+"elem": "PSZRM",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Selection of records for one period only",
+"check": ""
+},
+{
+"name": "INFKN",
+"key": false,
+"elem": "INFKN",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Infotype/dialog",
+"check": ""
+},
+{
+"name": "DBIDN",
+"key": false,
+"elem": "DBIDN",
+"domain": "CHAR5",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Database name",
+"check": ""
+},
+{
+"name": "OLDIT",
+"key": false,
+"elem": "OLDIT",
+"domain": "CHAR3",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Previous infotype number",
+"check": ""
+},
+{
+"name": "INFTX",
+"key": false,
+"elem": "ITXAL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Text allowed for infotype",
+"check": ""
+},
+{
+"name": "CPRFN",
+"key": false,
+"elem": "CPRFN",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Infotype copied from reference personnel number",
+"check": ""
+},
+{
+"name": "PZINT",
+"key": false,
+"elem": "PZINT",
+"domain": "PZINT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for entry of additional data",
+"check": ""
+},
+{
+"name": "KFAST",
+"key": false,
+"elem": "KFAST",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Person-Related Fast Data Entry",
+"check": ""
+},
+{
+"name": "CYCAL",
+"key": false,
+"elem": "CYCAL",
+"domain": "CHAR5",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Feature name for payroll recalculation recognition",
+"check": ""
+},
+{
+"name": "CYBDE",
+"key": false,
+"elem": "CYBDE",
+"domain": "CHAR5",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Feature name for PDC/Time Mgt. recalculation recognition",
+"check": ""
+},
+{
+"name": "LSTZR",
+"key": false,
+"elem": "PAD_LSTZR",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Time Period Selection for List Screen",
+"check": ""
+},
+{
+"name": "NAUST",
+"key": false,
+"elem": "PAD_NAUST",
+"domain": "PAD_NAUST",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Maintenance permitted after leaving",
+"check": ""
+},
+{
+"name": "VORTT",
+"key": false,
+"elem": "PAD_VORTT",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Entry Before Time Evaluation Retro. Accounting Limit",
+"check": ""
+},
+{
+"name": "CPCMA",
+"key": false,
+"elem": "CPCMA",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicate: Infotype Proposed for Country Reassignment",
+"check": ""
+}
+]
+},
+"T582S": {
+"text": "Infotype Texts",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "INFTY",
+"key": true,
+"elem": "INFTY",
+"domain": "INFOTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Infotype",
+"check": "T582A"
+},
+{
+"name": "ITBLD",
+"key": true,
+"elem": "ITBLD",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Infotype Screen Control",
+"check": ""
+},
+{
+"name": "ITEXT",
+"key": false,
+"elem": "INTXT",
+"domain": "TEXT35",
+"type": "CHAR",
+"len": 35,
+"dec": 0,
+"text": "Infotype Text",
+"check": ""
+}
+]
+},
+"T778O": {
+"text": "Object Types",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "OTYPE",
+"key": true,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": ""
+},
+{
+"name": "OBJTYP",
+"key": false,
+"elem": "ORG_OBJTYP",
+"domain": "OJ_NAME",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "SAP Organizational Object Type",
+"check": "TOJTB"
+},
+{
+"name": "ICON",
+"key": false,
+"elem": "ICONNAME",
+"domain": "ICONNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Name of an Icon",
+"check": ""
+},
+{
+"name": "BW_OBJTYP",
+"key": false,
+"elem": "RSCHABASNM",
+"domain": "RSCHABASNM",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Reference characteristic",
+"check": ""
+},
+{
+"name": "CLASSNAME",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+}
+]
+},
+"T778P": {
+"text": "Plan Versions",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PLVAR",
+"key": true,
+"elem": "PLVAR",
+"domain": "PLVAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Plan Version",
+"check": ""
+}
+]
+},
+"T777P": {
+"text": "Plan Versions",
+"category": "TRANSP",
+"delivery": "G",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "PLVAR",
+"key": true,
+"elem": "PLVAR",
+"domain": "PLVAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Plan Version",
+"check": "T778P"
+},
+{
+"name": "PTEXT",
+"key": false,
+"elem": "PLTEXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Plan Version Text",
+"check": ""
+}
+]
+},
+"T778S": {
+"text": "Planning Status",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ISTAT",
+"key": true,
+"elem": "ISTAT_D",
+"domain": "ISTAT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Planning Status",
+"check": ""
+}
+]
+},
+"T777S": {
+"text": "Planning Status",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "ISTAT",
+"key": true,
+"elem": "ISTAT_D",
+"domain": "ISTAT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Planning Status",
+"check": "T778S"
+},
+{
+"name": "STEXT",
+"key": false,
+"elem": "PSTEXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Planning Status Name",
+"check": ""
+}
+]
+},
+"T778T": {
+"text": "Infotypes",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "INFTY",
+"key": true,
+"elem": "INFOTYP",
+"domain": "INFOTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Infotype",
+"check": "T777D"
+}
+]
+},
+"T777T": {
+"text": "Infotypes",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "INFTY",
+"key": true,
+"elem": "INFOTYP",
+"domain": "INFOTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Infotype",
+"check": "T778T"
+},
+{
+"name": "ITEXT",
+"key": false,
+"elem": "ITEXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Infotype Name",
+"check": ""
+}
+]
+},
+"T778V": {
+"text": "Relationships",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "RELAT",
+"key": true,
+"elem": "RELAT",
+"domain": "RELAT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Relationship Between Objects",
+"check": ""
+}
+]
+},
+"T538A": {
+"text": "HR Time/Measurement Units",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ZEINH",
+"key": true,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": ""
+},
+{
+"name": "MSEHI",
+"key": false,
+"elem": "MSEHI",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Unit of Measurement",
+"check": "T006"
+}
+]
+},
+"T538T": {
+"text": "Units of Time/Measurement Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "ZEINH",
+"key": true,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "ETEXT",
+"key": false,
+"elem": "EINHTXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Time/Measurement Unit Text",
+"check": ""
+},
+{
+"name": "SHTXT",
+"key": false,
+"elem": "PAD_UNITABBR",
+"domain": "TEXT5",
+"type": "CHAR",
+"len": 5,
+"dec": 0,
+"text": "Text for Unit",
+"check": ""
+}
+]
+},
+"T529U": {
+"text": "Status Values",
+"category": "TRANSP",
+"delivery": "E",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "STATN",
+"key": true,
+"elem": "STATN",
+"domain": "STATN",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Status number",
+"check": ""
+},
+{
+"name": "STATV",
+"key": true,
+"elem": "STATA",
+"domain": "STATA",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Status indicator for actions",
+"check": ""
+},
+{
+"name": "TEXT1",
+"key": false,
+"elem": "TEXT40",
+"domain": "TEXT40",
+"type": "CHAR",
+"len": 40,
+"dec": 0,
+"text": "Text, 40 Characters Long",
+"check": ""
+}
+]
+},
+"T526": {
+"text": "Administrators",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WERKS",
+"key": true,
+"elem": "SBMOD",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Administrator Group",
+"check": ""
+},
+{
+"name": "SACHX",
+"key": true,
+"elem": "SACHX",
+"domain": "SACHA",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Administrator",
+"check": ""
+},
+{
+"name": "SACHN",
+"key": false,
+"elem": "SACHN",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Name of administrator",
+"check": ""
+},
+{
+"name": "ANRDE",
+"key": false,
+"elem": "ANRDE",
+"domain": "ANRDE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Form-of-Address Key",
+"check": "T522G"
+},
+{
+"name": "TELNR",
+"key": false,
+"elem": "TELNR",
+"domain": "TELNR",
+"type": "CHAR",
+"len": 14,
+"dec": 0,
+"text": "Telephone Number",
+"check": ""
+},
+{
+"name": "USRID",
+"key": false,
+"elem": "SO_SAP_NAM",
+"domain": "USERNAME",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "SAP name of a SAPoffice user",
+"check": ""
+}
+]
+},
+"T528B": {
+"text": "Positions",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "OTYPE",
+"key": true,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "T778O"
+},
+{
+"name": "PLANS",
+"key": true,
+"elem": "PLANS",
+"domain": "PLANS",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Position",
+"check": ""
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "MOLGA",
+"key": false,
+"elem": "MOLGA",
+"domain": "MOLGA",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Country Grouping",
+"check": "T500L"
+},
+{
+"name": "TRFAR",
+"key": false,
+"elem": "TRFAR",
+"domain": "TRFAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Pay scale type",
+"check": "T510A"
+},
+{
+"name": "TRFGB",
+"key": false,
+"elem": "TRFGB",
+"domain": "TRFGB",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Pay Scale Area",
+"check": "T510G"
+},
+{
+"name": "TRFKZ",
+"key": false,
+"elem": "TRFKZ",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "ES grouping for collective agreement provision",
+"check": ""
+},
+{
+"name": "TRFGR",
+"key": false,
+"elem": "TRFGR",
+"domain": "TRFGR",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Pay Scale Group",
+"check": "*"
+},
+{
+"name": "TRFST",
+"key": false,
+"elem": "TRFST",
+"domain": "TRFST",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Pay Scale Level",
+"check": "*"
+},
+{
+"name": "ARBWS",
+"key": false,
+"elem": "ARBWS",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Work method in shift",
+"check": ""
+},
+{
+"name": "AWTGR",
+"key": false,
+"elem": "AWTGR",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Work method in shift",
+"check": ""
+},
+{
+"name": "GESCH",
+"key": false,
+"elem": "GESCH",
+"domain": "GESCH",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Gender Key",
+"check": ""
+},
+{
+"name": "STELL",
+"key": false,
+"elem": "STELL",
+"domain": "STELL",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Job",
+"check": "T513"
+},
+{
+"name": "SCHWA",
+"key": false,
+"elem": "SCHWA",
+"domain": "SCHWA",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Heavy Labor Position (A)",
+"check": ""
+},
+{
+"name": "MAINT",
+"key": false,
+"elem": "MAINT",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Maintenance of table entry in OM",
+"check": ""
+},
+{
+"name": "ORGEH",
+"key": false,
+"elem": "ORGEH",
+"domain": "ORGEH",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Organizational Unit",
+"check": "*"
+}
+]
+},
+"T517T": {
+"text": "Educational Establishment Type Designations",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "SLART",
+"key": true,
+"elem": "SLART",
+"domain": "SLART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Educational establishment",
+"check": ""
+},
+{
+"name": "STEXT",
+"key": false,
+"elem": "SLTXT",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Education establishment text",
+"check": ""
+},
+{
+"name": "KURKZ",
+"key": false,
+"elem": "KURKZ",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Course indicator",
+"check": ""
+}
+]
+},
+"T556A": {
+"text": "Absence Quota Types",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MOPGK",
+"key": true,
+"elem": "MOPGK",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Employee Subgroup Grouping for Time Quota Types",
+"check": ""
+},
+{
+"name": "MOZKO",
+"key": true,
+"elem": "MOZKO",
+"domain": "MOZKO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Grouping of Personnel Subareas for Time Quota Types",
+"check": ""
+},
+{
+"name": "KTART",
+"key": true,
+"elem": "ABWKO",
+"domain": "ABWKO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Absence Quota Type",
+"check": ""
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "ZEINH",
+"key": false,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "BEGUZ",
+"key": false,
+"elem": "BEGTI",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Start Time",
+"check": ""
+},
+{
+"name": "ENDUZ",
+"key": false,
+"elem": "ENDTI",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "End Time",
+"check": ""
+},
+{
+"name": "URLDT",
+"key": false,
+"elem": "DATAR",
+"domain": "DATAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Date type",
+"check": "T548Y"
+},
+{
+"name": "INAUT",
+"key": false,
+"elem": "INAUT",
+"domain": "INAUT",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Quota number filled by PDC",
+"check": ""
+},
+{
+"name": "KLZBI",
+"key": false,
+"elem": "KLZBI",
+"domain": "KLZBI",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Time constraint class",
+"check": "T554Y"
+},
+{
+"name": "URLRN",
+"key": false,
+"elem": "URLRN",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Rounding for daily reduction of time quotas",
+"check": ""
+},
+{
+"name": "QTNEG",
+"key": false,
+"elem": "QTNEG",
+"domain": "PTM_QUONUM",
+"type": "DEC",
+"len": 10,
+"dec": 5,
+"text": "Negative deduction",
+"check": ""
+},
+{
+"name": "NOCOMPENSATION",
+"key": false,
+"elem": "NO_COMPENS",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator \"locked for compensation\"",
+"check": ""
+},
+{
+"name": "QUOTA_TYPE",
+"key": false,
+"elem": "TYPE_OF_QUOTA",
+"domain": "QUOTA_TYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Transfer remaining entitlement",
+"check": ""
+},
+{
+"name": "QUOTA_SHARED_CE",
+"key": false,
+"elem": "HRCCE_QUOTA_SHARED",
+"domain": "HRCCE_QUOTA_SHARED",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Deduction by Multiple Personnel Assignments",
+"check": ""
+}
+]
+},
+"T556B": {
+"text": "Absence Quota Type Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "MOPGK",
+"key": true,
+"elem": "MOPGK",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Employee Subgroup Grouping for Time Quota Types",
+"check": ""
+},
+{
+"name": "MOZKO",
+"key": true,
+"elem": "MOZKO",
+"domain": "MOZKO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Grouping of Personnel Subareas for Time Quota Types",
+"check": ""
+},
+{
+"name": "KTART",
+"key": true,
+"elem": "ABWKO",
+"domain": "ABWKO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Absence Quota Type",
+"check": "T556A"
+},
+{
+"name": "KTEXT",
+"key": false,
+"elem": "KOTXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Absence quota type text",
+"check": ""
+}
+]
+},
+"T508S": {
+"text": "Text Table for Work Schedule Rules (T508A",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "ZEITY",
+"key": true,
+"elem": "DZEITY",
+"domain": "ZEITY",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Employee Subgroup Grouping for Work Schedules",
+"check": ""
+},
+{
+"name": "MOFID",
+"key": true,
+"elem": "HIDENT",
+"domain": "HIDENT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Public Holiday Calendar",
+"check": "*"
+},
+{
+"name": "MOSID",
+"key": true,
+"elem": "MOSID",
+"domain": "MOSID",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Personnel Subarea Grouping for Work Schedules",
+"check": "*"
+},
+{
+"name": "SCHKZ",
+"key": true,
+"elem": "SCHKN",
+"domain": "SCHKN",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Work Schedule Rule",
+"check": "T508A"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "RTEXT",
+"key": false,
+"elem": "RETEXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Text for Work Schedule Rule (Planned Working Time Infotype)",
+"check": ""
+}
+]
 }
 }

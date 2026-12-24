@@ -21,7 +21,7 @@ hooks.after.push((ctx, { BUKRS }, doc, lines) => {
 });
 /* FF63 { bukrs, hkont, grupp, datum, wrbtr (minus: money goes out), text }: a planned amount that no document shows yet */
 export function memo(ctx, p) {
-  const { db } = ctx; for (const f of ['bukrs', 'datum', 'wrbtr']) if (!p[f]) ctx.error('00', '055', `Fill in all required entry fields: ${f}`); if (p.datum < ctx.date) ctx.error('FP', '050', 'The planning date is in the past');
+  const { db } = ctx; for (const f of ['bukrs', 'datum', 'wrbtr']) if (!p[f]) ctx.error('00', '055', 'Fill in all required entry fields'); if (p.datum < ctx.date) ctx.error('FP', '050', 'Planning date is in the past');
   const t = db.one('T001', { BUKRS: p.bukrs }), id = ctx.number('FD_IDENR', '01'); if (p.grupp && !db.one('T035', { GRUPP: p.grupp })) ctx.error('F2', '402', `Planning group ${p.grupp} is not defined`);
   db.insert('FDES', { BUKRS: p.bukrs, BNKKO: p.hkont || '', GRUPP: p.grupp || '', EBENE: p.level || 'PL', DISPW: t.WAERS, DATUM: p.datum, IDENR: id, DMSHB: r2(p.wrbtr), WRSHB: r2(p.wrbtr), KURST: 'M', DSART: p.level || 'PL', USRID: ctx.user, HZDAT: ctx.date, AVDAT: p.expires ?? p.datum, SGTXT: (p.text || '').slice(0, 50), MERKM: '' }); return { idenr: id };
 }

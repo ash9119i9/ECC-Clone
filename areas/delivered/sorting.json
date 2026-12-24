@@ -1,0 +1,231 @@
+{
+ "about": "Tables that were empty in the finished system before this area, 1,163 of 2,787. filled: by this area or others. a_empty: every ECC has rows, ours still none. b_empty: a company like this one could have rows. c: rightly empty. Each group with its reason. Written by hand; check.js proves that every table has one place. added: tables the dictionary did not know before, not part of the 1,163.",
+ "filled": [
+  {
+   "group": "a",
+   "why": "delivered by SAP or written by the system itself",
+   "tables": "ADRCOMC ADRV ADRVP AGR_LSD AGR_NUM_2 D010SINF DBSTATC DBSTATTORA DD03M DD05S DD06L DD09L DDFTX DF14VD DLV_SYSTC E070L OPSYSTEM PAT00 PATCHHIST PROGDIR REORGJOBS REPOSRC RZLLICLASS RZLLITAB SDBAH SNAPTID SNAP_BEG STALIGHT SXPGCOTABE T002X T030R T150F T156Q T156SY T156W T156X T157T T8G02 T8G02T T8G03 TCEVERST TCURP TEDS3 TFRM TFRMT TMSBUFFER TMSCDES TMSCDOMT TMSCNFS TMSCNFST TMSCSYST TMSMCONF TMSPCONF TMSPVERS TPFET TPFHT TPFID TPFYPROPTY TPROT TSAD3 TSAD3T TSADC TSLE4 TSP03C TSP03T TST01 TSTCC TZUN USR04 USR12 USR13 USRBF2 WBCROSSI"
+  },
+  {
+   "group": "b",
+   "why": "filled in a company of this scope",
+   "tables": "ADMI_STATS AFVU AVERS BTCEVTJOB CCCFLOW CEPC_BUKRS COKA EDP12 EIPA ENHINCINX ESKL ESKN FILETEXT FUPARAREF KNKA KNMTK MKOLH MSKUH MSLBH MSSL MSSQ MSTA PLFL QPMT QSENDDEST RFCDOC S011 S021 S026 S039 SEOCOMPODF SWFDEVTYP T007K T007L T025K T077Z T160V T166C T166K T166P T508T T510A T510F T510G T510I T510U T510W T530T T569U TABA TBDBA TBDBE TRDIRE TVPT USOBX_CD USR06 VARIS VBSET VEPVG VKDFS"
+  }
+ ],
+ "filled_elsewhere": [
+  {
+   "group": "b",
+   "why": "landscape/extractors.js",
+   "tables": "ROOSGEN ROOSOURCE ROOSPRMSC RSBASIDOC"
+  }
+ ],
+ "a_empty": [
+  {
+   "why": "Screen and field control of the standard transactions: thousands of delivered rows, no public list of the values",
+   "tables": "T020 T021 T021F T021S T021T T021Z T078D T078K T079K T082A T094 T130F T130M T130S T133A T156B T157F T157N T157O T159F T159O T160C T160Q T161N T162 T162K T162V T162X T162Y T165K T165P T168 T16LI T16LL T184L T185F T237 T242A T242Q T341 T342 T370A T521A T588A T588C T588I T588J T588M T588N T588S T588Z TC10 TCM01 TCNRT TTXER TVHB TVHBT TVHF"
+  },
+  {
+   "why": "Movement types: quantity strings, next movement and screen control. The codes are not public as a list; T156SY, T156Q, T156W and T156X hold what postings show",
+   "tables": "T156A T156H T156M T156N T156S T156V"
+  },
+  {
+   "why": "Texts and documentation by SAP: not copied",
+   "tables": "CUS_ACTEXT DOKHL DOKIL SNAPT T512J T512U T512V T7INP3 TPFYDOC TRMAC TSL1D TSL1T TSL2D"
+  },
+  {
+   "why": "Object lists of the repository: menus, object types, area menus, enhancement spots, personalization. Names not public as a list",
+   "tables": "AGR_ATTS AGR_CUSTOM AGR_MINI AGR_OBJ AIND_STR4 AIND_STR5 AIND_STR6 AIND_STR7 AIND_STR8 AIND_STR9 ALMONISETS ARCH_CLASS BADIIMPL_ENH BADI_IMPL BADI_SPOT DBDIFF DD03T DD40L ENHLOG ENHSPOTHEADER ENHSPOTOBJ LTDXS OBJSL OBJT ROIS RSOSFIELDMAP SDOKPROP SPERS_OBJ SWOTDV SWOTICE SWOTLV T100V TMENU01 TMENU01R TMENU01T TNODE01 TNODE01T TRESE TVIMF USOTT"
+  },
+  {
+   "why": "Content is packed data of the runtime, no readable rows",
+   "tables": "CWBCIDATA CWBNTDATA CWBNTFIXED DDLOG INDX MONI PCL1 PCL3 PCL4 PCL5 SOFFCONT1 STXB STXFCONTR STXFCONTS STXFVAR SWNCMONI SWNCMONIINDEX SXMSCLUR USR07 USRBF"
+  },
+  {
+   "why": "Payroll of the standard client: schemas, rules, constants, form control. Rules are SAP code, amounts are not wanted here",
+   "tables": "T510H T510J T510S T510V T511K T511P T511T T512C T512E T512F T512G T512K T512N T512P T512Q T512R T512S T512X T52C1 T52C3 T52C5 T52CC T52CE"
+  },
+  {
+   "why": "Spool: paper sequences, printer drivers, print controls. Control characters by device, not public",
+   "tables": "T022D TSP03A TSP06 TSP06T TSP09A TSP0B"
+  },
+  {
+   "why": "General: form of the key or meaning of a code not confirmed",
+   "tables": "ADMI_JOBS AGR_DATEU AGR_TIME AGR_TIMED BTCCTL BTCEVTHISTORY CCSELTAB E070A E071S EDIDOT EDISYN FAGL_TLDGRP FAGL_TLDGRP_MAP PAT01 PAT05 PATHISTQ SDBAC SDBAD SMEN_DATEU STACUST T001J T048I T056U T377X T800A T800D T8G30A TABWA TABWK TCOKO TKB2A TPLOG USRSTAMP"
+  }
+ ],
+ "b_empty": [
+  {
+   "why": "Runs of payroll, cash journal, billing of time: status codes or key form not public",
+   "tables": "PEVAT PEVSH TCJ_BALANCE"
+  },
+  {
+   "why": "Handling units: object types and statuses of the status object not confirmed",
+   "tables": "HUSSTAT HUSTOBJ"
+  },
+  {
+   "why": "Unit cost index per material (last accounting documents): needs the running stock number of every movement",
+   "tables": "CKMI1"
+  },
+  {
+   "why": "Settings a careful administrator makes; the values are the company’s own and no document shows them",
+   "tables": "RSAUFILES RSAUPROF SDBAP SEC_POLICY_CUST SEC_POLICY_CUSTT SEC_POLICY_RT T001G T001Z T030E T030G T030I T030S T030U T042H T056A T056D T056S T056T T056Y TPGP TPGPT TRSTI"
+  },
+  {
+   "why": "Statistics that are switched off here: operations, vendor evaluation figures, sales by employee",
+   "tables": "S006 S013 S022"
+  },
+  {
+   "why": "Infotypes and time records people may use and this company does not keep",
+   "tables": "PA0004 PA0017 PA0019 PA0023 PA0024 PA0025 PA0027 PA0030 PA0032 PA0033 PA0034 PA0035 PA0037 PA0040 PA0050 PA0052 PA0077 PA0128 PA0171 PA0267 PA0580 PA0581 PA0582 PA0583 PA0584 PA0585 PA0586 PA0589 PA0590 PA0591 PA0709 PA0712 PA2002 PA2003 PA2005 PA2007 PA2010 PA2012"
+  },
+  {
+   "why": "Report variants, layouts, queries and the mail system: belongs to areas/habits and areas/office or the messages",
+   "tables": "AQDB AQGDBBG AQGDBBN AQGDBBS AQSLDB AQTDB LTDX LTDXD LTDXT SMEN_BUFFC SOES SOSC SOST SOUB SOUC SOUD SREPOVARI VARIDESC"
+  },
+  {
+   "why": "Optional master data nobody has entered",
+   "tables": "ADRCT ADRG ADRT ADRU AFFH ANKV ANLU ANLV CRHS DRAO EKKI EKPA EQST HRP1002 HRP1005 HRP1007 IHPA KLAT KNAS KNEX KNVA KNVD KNVL KNVS KNVT LFAS LFB5 LFEI LFLR LFM2 LFMC PLFH QINF QPMZ STPU STXSOBJT T001A T042F T042G T042J T042K T042M T042S T042Y T044Z T045T T166A T334B T334E T334P T338 T351 T351X TGSBG TVKN TVKNT"
+  }
+ ],
+ "c": [
+  {
+   "why": "Retail: assortments, vendor subranges",
+   "tables": "AUSB KONDDP KOTN001 KOTN002 MALG MAW1 MBPR T604G WLK1 WRS1 WYT1 WYT1T WYT2 WYT3"
+  },
+  {
+   "why": "Material ledger is not active",
+   "tables": "CKMLCR CKMLHD CKMLKALNR CKMLKEPH CKMLMV001 CKMLMV002 CKMLMV003 CKMLMV004 CKMLMV005 CKMLMV006 CKMLMV007 CKMLMV009 CKMLMV010 CKMLMV011 CKMLMV013 CKMLPP CKMLPPWIP CKMLPR CKMLPRKEPH CKMLRUNPERIOD CKMLRUNPLANT MLCD MLCR MLCRF MLHD MLIT MLKEPH MLMST MLPP MLPPF MLWERE TCKM2 TCKMHD TCKMIT"
+  },
+  {
+   "why": "Warranty as an own object",
+   "tables": "BGMP BGMS BGMZ"
+  },
+  {
+   "why": "Funds management, public sector, earmarked funds",
+   "tables": "BPDK BPEP COFP FMFCTR FMFINT FMIFIIT FMIOI KBLK KBLP TBPFM"
+  },
+  {
+   "why": "Business partner, credit, dispute and case management of the financial supply chain, CRM",
+   "tables": "BC001 BD001 BUT000 BUT020 BUT050 BUT0BK BUT100 CRMKEY CVI_CUST_LINK CVI_VEND_LINK FDM_DCOBJ FDM_DCPROC SCMG_T_CASE_ATTR TB001 TB002 TB004 UDMCASEATTR00 UKMBP_CMS UKMBP_CMS_SGM"
+  },
+  {
+   "why": "Access control (GRC) and central user administration are other systems",
+   "tables": "GRACFFLOG GRACFFOWNER GRACFFREPMAPP GRACFFUSER GRACUSER USL04 USLA04 USRSYSACT USRSYSACTT USRSYSPRF USRSYSPRFT USRSYSUPL USRSYSUPPL"
+  },
+  {
+   "why": "Lockbox, bills of exchange, withholding tax of other countries, jurisdictions, payment cards",
+   "tables": "BSED T045B T045D T045E T045F T045G T045L T045W T049A T049B T049L T059D T059E T059F T059G T059MINMAX T059Q T5UTB TTXD TVCIN VCKUN"
+  },
+  {
+   "why": "Post codes and streets are not checked",
+   "tables": "ADRCITY ADRCITYT ADRPSTCODE ADRSTREET T005E T005F T005G T005H"
+  },
+  {
+   "why": "Older address tables, replaced by ADRC and ADR2 to ADR6; X.400, telex, pager",
+   "tables": "ADR10 ADR11 ADR12 ADR13 ADR4 ADR5 ADR7 ADR8 ADR9 SADR SADR2 SADR3 SADR4 SADR5 SADR6 SADR7 SADR8"
+  },
+  {
+   "why": "Condition and output tables this company does not use",
+   "tables": "A001 A008 A009 A010 A011 A012 A015 A018 A019 A021 A029 A030 A031 A032 A044 A045 A046 A049 A054 A055 A056 A062 A063 A066 A067 A068 A069 A070 A071 A072 A073 A081 A136 A163 A306 A307 A350 B000 B002 B005 B010 KONA KONDR KONM KONW KOTD002 KOTE001 KOTE002 KOTE003 KOTF001 KOTF002 KOTF003 KOTG001 KOTG002 KOTG003 KOTH001 KOTJ001 KOTP001 KOTP002 S136 S137 T6B2 VBOX"
+  },
+  {
+   "why": "New general ledger: this company has the classic one (areas/finance fills these where the new one is active)",
+   "tables": "FAGLBSAS FAGLBSIS FAGLFLEXA FAGLFLEXP FAGLFLEXR FAGLFLEXT FAGL_ACTIVEC FAGL_LEDGER_SCEN FAGL_SEGM_CUST FAGL_SPLINFO FAGL_SPLINFO_VAL FAGL_SPLIT_ACTC FAGL_SPLIT_FIELD T882C T882G T8G10 T8G12 T8G17 T8G30B T8G40"
+  },
+  {
+   "why": "Consolidation, joint venture, FI-SL, other ledgers",
+   "tables": "COFIO1 COFIT GB03 GB903 GLPCP GLT1 GLT3 GLTPC T000C T001C T856X T8A00 T8A30 T8J0A TF100 TGSBK TKA3A TKA3C TKA3G"
+  },
+  {
+   "why": "Obsolete, SAP says so or has a newer table",
+   "tables": "AGR_USERT ANAR ANAT ANLK ANLQ BALHDRP BALM BDCP BDCPS BDCPV BKPF_ADD BSEG_ADD DEVL EDSYN PATALLOWED T003A T007G T007H T009Y T011P T011Q T085 T090C T090I T090L T090M T090P T090R T090T T090U T093Y TASYS TSAD5 TSADT TSYST TVARV TWSYS USR03 USR08 USR09 USR14 USR15 USR30"
+  },
+  {
+   "why": "Holds data only while something runs or fails: queues, locks, buffers, half-done work",
+   "tables": "AFFW AFFWPRO AFRC AFWI AFWIS AGR_MARK ALCONSEG ALTSTLOD ARFCSDATA CRRSCENARIOS CTSPROJECT CTS_REQ_OVERLAPS E070M E070TC E071C E071E E071KF E071KFINI EDIQI EDIQO MDVM MOFF NRIV_LOKAL PAT10 PAT10B PRGN_STAT QIWKTAB QREFTID RSECSESSION_CL SNAP_ADT SPROXHDR SPROXREG SRTM_SUB SRT_CFG_CLI_ASGN SRT_RTC_DT_RT SXMSPEMAS SXMSPERROR SXMSPMAST T159A TBTCA TBTCB TBTCCNTXT TBTCJSTEP TBTCR TBTCY TMSALOG TMSALOGAR TMSBUFPRO TMSCROUTE TMSCTOK TMSQNOTES TMSQWL TMSTCRI TMSTLOCKNR TMSTLOCKR TPSTAT TRBAT TRBAT2 TRFCQOUT TRJOB TSP02A TSP02F USH02_ARC_TMP WSSOAPPROP"
+  },
+  {
+   "why": "Kept empty on purpose: access keys, password history, tokens",
+   "tables": "ADIRACCESS DEVACCESS USRACL USRACLEXT USRPWDHISTORY"
+  },
+  {
+   "why": "Audit and analysis tools nobody has set up: critical combinations, table analysis, user groups for authorization",
+   "tables": "AGR_BUFFI AGR_LOGSYS AGR_SELECT DBTABPRT RSECUSERAUTH SMODILOGI SMODIUSER SUKRI TAAN_DATA TAAN_FLDS TAAN_HEAD USKRI USKRIA USKRIAT USOBT_CD"
+  },
+  {
+   "why": "Transaction variants, BC Sets, projects of the implementation guide",
+   "tables": "SCPRATTR SCPRTEXT SCPRVALS SHDSVFVCI SHDTV SHDTVCIU SHDTVU TPROJECT TPROJECTT"
+  },
+  {
+   "why": "Country payroll of others, benefits, India allowances kept elsewhere, applicants, planning infotypes",
+   "tables": "HRP1201 HRP1205 HRP1217 HRP1218 HRS1210 HRS1211 HRS1212 HRS1214 HRT1218 PA0005 PA0010 PA0011 PA0012 PA0013 PA0028 PA0054 PA0057 PA0165 PA0167 PA0168 PA0169 PA0194 PA0195 PA0196 PA0302 PA0416 PA0579 PB4000 PB4001 PCALAC PPDST T510C T510D T510E T510L T510M T510N T510P T510R T510T T521C T539A T539J T539R T539S T545T T569R T5C1X T5D0A T7INA1 T7INA3 T7INA5 T7INA7 T7INA9 T7INB1 T7INB3 T7INB5 T7INB7 T7INB9 T7INP1"
+  },
+  {
+   "why": "Cross-application time sheet: hours come from the time recording system",
+   "tables": "CATSCO CATSHR CATSMM CATSPS"
+  },
+  {
+   "why": "Process industry, long-term planning, forecasts, sales planning",
+   "tables": "AFFT AFFV COCH COFV MDFD MDSM PBHI PBID PLSC S060 S076 T438X T459U VSPROJ_CN"
+  },
+  {
+   "why": "Confirmation pools, product proposals, release orders, revenue recognition, export licences: function not used",
+   "tables": "AFRD AFRH AFRUHR AFRV EKBZ_MA EKPV EKRS JVTLFZUO KNKKF1 KNKKF2 LEIN LIPSRF MAEX MAKG MAPE MGEF MHNKA MYMFT T609A T609B T609S T685M TVAS TVCPK TVPOD TVV3 TVV3T VBAG VBEH VBEX VBLB VBLK VBPK VBPV VBREVE VBREVK VBSEGD VBSN VTRKH"
+  },
+  {
+   "why": "Special stock that does not occur: at subcontractors from customers, in transit for projects. History of order stock holds only stock in transit",
+   "tables": "MSCA MSCD MSCS MSSAH MSSQH MSTB MSTQ OBEW OBEWH"
+  },
+  {
+   "why": "Serial numbers, variants and installed base beyond what the pumps need",
+   "tables": "CABNZ CURSADD CUVFUN CUVTX CUXREF EQSE IBIB IBINT SER04 SER06 SER07 SERI TCLS TCME TDKZ"
+  },
+  {
+   "why": "Handling unit inventory, vendor evaluation, quality samples",
+   "tables": "ELBK ELBM ELBP HUINV_HDR QALT QASE QASR QDPS T134H T147 T147M"
+  },
+  {
+   "why": "Project extras: texts are in STXH, progress, interest",
+   "tables": "COSPP EVOP EVPOC NPTX PRST PSTT PSTX SMLG TCA41 TCA43 TPI03"
+  },
+  {
+   "why": "Profitability analysis and cost objects beyond our operating concern; report writer",
+   "tables": "CE1S001 CE41000_FLAG CE4S001 CEERROR CKHS CKIT CKPE COEJL COEPB COKEY KALA T258A T258E T258W T801D T801K T803J T803VP TKB9E TKEB3 TKEFD TKEPA TKEPT TKES1 TKESK TKEV1 TKEVA01N TKEZU TKKB1 TKKH1 TKO03"
+  },
+  {
+   "why": "Excise registers of the time before July 2017, archived with their documents; tax certificates of the old withholding tax",
+   "tables": "J_1ICERTIF J_1IEXCACC J_1IEXCDEFN J_1IRG1 J_1IRG23D J_1ITDS"
+  },
+  {
+   "why": "Settings for functions not used: clearing across systems, inventory sampling, tax groups, exchange spreads, reorganization",
+   "tables": "ANEV EDIPOI EDSDC ESLB ESUC T007C T007F T007I T007R T007V T007Z T012D T030Q T030V T043U T044G T159B T159E T159G T159H T159R T159S T161E T161G T2513 T399A T415A TBD20 TBD22 TBD53 TBD54 TBD55 TBD56 TBDBR TBKPV TCURN TCURO TCURS TFAIN TFAIT TNAD7 TNADU TNAPN TPR5 UMSV VBBS"
+  },
+  {
+   "why": "Workflow, documents and archive link: parts not used",
+   "tables": "ADMI_SKIP ADMI_VARIA AEDT AEHI AENV ARCH_IDX AUFM BTCUED BTCUEV DBERCHZ IMPH ROOSPRMSF RSADMIN SEOSUBCO SMMAIN SOFFPHRE SRBCSBREL SWD_HEADER SWD_LINES SWD_NODES SWD_STEPS SWELTS SWFDEVINST SWFREVTLOG SWP_JOIN SWP_NODEWI SWWWITEXT TOA02 TOA03 TOAAT TOAPR ZTMP_NJ"
+  },
+  {
+   "why": "No table in SAP: a structure or a view over a table we do not have",
+   "tables": "AFFHD AFFLD AFFWB ANBZ AQDBOS ARCH_FILES AUTHA BTCH0000 CEST1 CORUF DB6PMSQ EKBEL EVOPD F150V IMPT KOMG MLSTD MPGD MPOP PRPS_R RESBD SEQTA TBTCV TPR01 TSTRFCOFIL VBKRED VBPOK VEKPVB VIQMMA"
+  }
+ ],
+ "added": [
+  {
+   "why": "filled here: delivered settings, texts and indexes (known.json, added.js)",
+   "filled": true,
+   "tables": "BSIM BSIP BTCSED CRID DDART EDISEGMENT EDMSG J_1ICHPTER J_1ITRAN ONR00 PLOGI QMMA T004F T004V T006I T024A T024I T025L T036T T037 T037T T064A T064B T074U T077S T132 T163E T302T T303T T305T T307T T333A T333T T350I T356A T356_T T370P T370S T370S_T T399W T411 T411T T415S T415T T416T T418T T433 T441R T461P T461T T461X T500L T500T T508S T517T T526 T528B T529U T538A T538T T556A T556B T582A T582S T681V T691I T777P T777S T777T T778O T778P T778S T778T T778V TAPLP TC04 TC04T TC20 TC20T TC21 TC21T TC26T TC27 TC27T TC30 TC30T TCA09 TCA09T TCC01 TCK02 TCK08 TCK22 TCO03 TFPLA TFPLT TJ01 TJ01T TJ03 TJ03T TKA07 TKKAA TKT09 TKVS TKVST TLGR TLGRT TMABC TMCB TMVF TMVFT TPFK TPFKT TPRIO TQ15 TQ15T TQ31T TQ8T TSAB TSABT TSAC TSACT TSOTD TTGR TTGRT TTZ5 TTZD TTZDV TTZR TTZZ TTZZT TVKD TVKDT TVKK TVKOS TVKOV TVOID TVOIT TVPA TVPG TVTF TVTFT TZUNT"
+  },
+  {
+   "why": "every ECC has rows, but the meaning of the codes (kind of parameter, statistics event) is not public; the current parameters are in TPFET",
+   "tables": "PAHI TMC5"
+  },
+  {
+   "why": "names of the bank accounts for cash management and the wording of the excise indicator: no document shows them",
+   "tables": "J_1ITAXIND T035D"
+  },
+  {
+   "why": "stock transfers here have no shipping data in the order, so none is due",
+   "tables": "VETVG"
+  }
+ ]
+}

@@ -3,8 +3,10 @@
 import { readFileSync } from 'node:fs';
 const file = n => JSON.parse(readFileSync(new URL('../dictionary/' + n, import.meta.url)));
 export const custom = file('custom.json');
-export const raw = { ...file('fourth-tables.json'), ...file('technical.json'), ...file('third-tables.json'), ...file('generated.json'), ...file('more-tables.json'), ...file('tables.json'), ...custom.tables }, extra = file('supplement.json').fields;
+export const raw = { ...file('extractor-tables.json'), ...file('fourth-tables.json'), ...file('technical.json'), ...file('third-tables.json'), ...file('generated.json'), ...file('more-tables.json'), ...file('tables.json'), ...custom.tables }, extra = file('supplement.json').fields;
 for (const [t, fs] of Object.entries(extra)) for (const f of fs) if (!raw[t].fields.some(x => x.name === f.name)) raw[t].fields.push(f);
+// fifth-fields.json: standard and industry fields that the first source leaves out, from a second one (fetch_fields.py). Each stands behind the field that it follows in SAP.
+for (const [t, fs] of Object.entries(file('fifth-fields.json'))) for (const { after, ...f } of fs) if (!raw[t].fields.some(x => x.name === f.name)) raw[t].fields.splice(raw[t].fields.findIndex(x => x.name === after) + 1 || raw[t].fields.length, 0, f);
 for (const x of Object.values(custom.structures)) raw[x.table].fields.push(...x.fields);
 const NUM = new Set(['CURR', 'QUAN', 'DEC', 'INT1', 'INT2', 'INT4', 'FLTP', 'PREC']);
 

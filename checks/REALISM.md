@@ -1,5 +1,49 @@
 # How close is this database to a real ECC 6.0?
 
+## Round 6: as close as we can get (24 December 2026)
+
+There is no real ECC to compare with, so this system is the source system. This round closed gaps between it and what a tool finds in a real one. "Measured" means counted in the two-year build of Ravi Pumps.
+
+| Gap | Now |
+| --- | --- |
+| Standard fields missing in the main tables | 1,469 fields in 65 tables added from a second public source (`dictionary/fifth-fields.json`). In the 137 tables both sources have, no type and no length differs |
+| Fields nobody filled | `areas/habits` fills them the way clerks do: often, seldom or never, and old records worse. Examples for 60 days: MARA 48 to 63 fields in use, KNA1 35 to 48, LFB1 15 to 26, EKPO 72 to 83 |
+| Day of the last change empty on documents | Set with every change document |
+| Transactions people use every day | 63 more, 323 in all: new vendors, materials (several people, one view each), info records, prices with periods, bills of material, routings, reservations, parked bills, cancelled receipts, failed goods movements in COGI |
+| No change documents for addresses and prices | Classes ADRESSE and COND_A |
+| Tables that every SAP system delivers were empty | 147 tables added, 138 of the empty ones filled. 1,034 of 2,939 tables are still empty; `areas/delivered/sorting.json` says why for each |
+| Dictionary in the system | 21,915 data elements, 6,210 fixed values, 13,995 foreign keys, with SAP's labels, so a tool can read what a code means |
+| Wrong coded values (`facts.md`) | All 32 are corrected. `areas/delivered/check.js` now compares every coded field (about 10,000) with SAP's list of values and fails on a wrong one. Measured: 9,983 fields, none wrong. The exceptions and their reasons are in `values.js` |
+| Message numbers | All 922 uses have SAP's number and text (`node checks/messages.js`) |
+| Ways to get data out | 66 remote functions instead of 19: 31 more BAPIs, table readers, IDocs, and 27 delivered DataSources with deltas (`--odp 1`; off by default, because SAP note 3255746 doesn't permit them to other programs) |
+
+### Still open
+
+**Values and tables**
+- Of the empty tables 684 are rightly empty for this company. About 340 should have rows, but their content is not public.
+- Fixed values cover 3,244 of 6,530 domains. DD09L follows SAP's general rules, not its own value for each table. REPOSRC has the head of every program but no source text.
+- Empty among the added ones: PAHI, TMC5, T035D, J_1ITAXIND, VETVG. T004F has the field status groups without their settings.
+- Business transactions KKP1 (planned costs of an order) and KAEP have no public text. KKP1 may be the wrong code.
+- LIS: S011, S021, S026 and S039 are recounted from their documents. S006, S013 and S022 are switched off.
+
+**Our own choice, not measured in a real company**
+- How often a field is filled, and how often each everyday transaction happens: about 11 new suppliers, 17 new spare parts and 2 new products a year, one bill in 28 parked, one order release in five by ME28.
+- The German service business is scaled up in companies where it would not earn its costs.
+- ME91F sends one reminder step per run and leaves out lines later than 60 days.
+
+**From memory**
+- Which message SAP gives in which situation. 11 situations have no fitting message and use `00 398`; about 20 weak matches are in `messages.md`.
+- BAPIs: authorization objects, which message they choose. DataSources: selection fields, delta types, packing of `ET_DATA`.
+- RBKP-RBSTAT 2 for a deleted parked bill, EKBE rows with VGABE P, class BELEGV, the keys of COND_A, numbering of AFFW-WEBLNR, that a new address is logged in ADRESSE.
+- MKPF-LE_VBELN, BKPF-XRUEB, BSEG-XRAGL, RBKP-WWERT, that clearing and dunning set BKPF-UPDDT, AUFK-SCOPE OC for networks, VORGZ and SICHZ 0 on orders without float.
+- Letters and numbers in TPFHT, MSTA, DBSTATC, REORGJOBS, TSP03C, QSENDDEST, RZLLICLASS; names of the time zone rules except P0530; texts of sort keys, planning levels and departments.
+
+**Not there**
+- Change documents for ADR2, ADR3, ADR6, ADRP, tax rates (FV11) and KE41. ALE change pointers for prices. Scale prices and release procedures of conditions.
+- Deltas give the new state only, no before images and no deletions. `ROIS`, `RODSAPPL` and `ROOSPRMSF` are empty. `BAPI_MATERIAL_AVAILABILITY` ignores the checking rule and planned receipts.
+- Left empty on purpose: fields for retail, oil, Brazil and the public sector, and fields whose check table we don't have.
+- Ten BAdI definitions still have the package name "SAP", because the public source has no page for them.
+
 ## Round 5: the hard cases (24 December 2026)
 
 `areas/edges/` adds the 15 rows of `areas/edges/COVERAGE.md`. These are the points where we left something out, simplified it, or could not check it against a real system.
@@ -173,13 +217,12 @@
 | STXL empty | 14,044 rows, one for each header. Packed with deflate, not with SAP's own method |
 | Only own objects in the repository | 62,321 entries in TADIR, 10,170 function modules |
 | No workflow, attachments or archived papers | 4,782 work items, 4,419 office documents, 24,209 archive links |
-| Wrong coded values (`facts.md`) | The 32 wrong points were worked on. Counted again for BEKNZ, SCOPE, MANUR, SATZA, PLKNZ, DISVF, VBUK and planned goods issues on Sundays (now 0 of 34,888) |
-| Message numbers | About 430 of 630 texts fit SAP's. The other 195 are in `messages.md` |
+| Wrong coded values (`facts.md`) | Worked on in this round, finished in round 6 |
+| Message numbers | About 430 of 630 texts fitted SAP's then. Finished in round 6 |
 | Jumps in equipment and material numbers | Fixed, except for one equipment record |
 
 Still open:
 
-- **Missing fields:** about 350 standard fields of the 40 main tables are not in our definitions (`facts.md`).
 - **Not found in public sources:** 15 points in `facts.md`.
 - **Empty or missing:** RBKP-SGTXT is never filled. The generated tables of profitability analysis are not in TADIR. Factory calendars are in the code, not in TFACS.
 - **Not built:** history of handling units. (Free goods, pallets and hierarchy pricing came with round 5.)

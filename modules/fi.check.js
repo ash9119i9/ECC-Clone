@@ -50,7 +50,7 @@ function objects() {
   const go = x => sys.run('RAW', at, { bukrs: '1000', blart: 'SA', bldat: at.date, budat: at.date, lines: [{ shkzg: 'S', hkont: OFFICE, wrbtr: 100, ...x }, { shkzg: 'H', hkont: STOCK, wrbtr: 100 }] }), coep = d => db.select('COEP', { BELNR: db.one('COBK', { REFBN: d.belnr, REFGJ: d.gjahr })?.BELNR || '-' }).map(r => [r.OBJNR, r.WKGBTR]);
   const a = go({ projk: '1' }).result, b = go({ aufnr: '000000900000', aplzl: 3, projk: '1' }).result, c = go({ paobjnr: '12' }).result, d = sys.run('RAW', at, { bukrs: '1000', blart: 'SA', bldat: at.date, budat: at.date, lines: [{ shkzg: 'S', hkont: STOCK, wrbtr: 50 }, { shkzg: 'H', hkont: REVENUE, wrbtr: 50, projk: '2' }] }).result;
   eq([coep(a), coep(b), coep(c), coep(d)], [[['PR00000001', 100]], [['NV000000007700000003', 100]], [], [['PR00000002', -50]]]); eq(db.select('BSEG', { BELNR: b.belnr, BUZEI: '001' }).map(r => [r.AUFNR, r.NPLNR, r.AUFPL, r.APLZL, r.PROJK, r.PRCTR]), [['', '000000900000', '0000000077', '00000003', '00000001', 'PCP']]);
-  for (const [x, code] of [[{ projk: '9' }, 'CJ021'], [{ projk: '3' }, 'CJ052'], [{ projk: '4' }, 'BS007']]) assert.ok(go(x).message.startsWith(code), code);
+  for (const [x, code] of [[{ projk: '9' }, 'CJ021'], [{ projk: '3' }, 'CJ051'], [{ projk: '4' }, 'BS013']]) assert.ok(go(x).message.startsWith(code), code);
   const back = sys.run('FB08', at, { ...b, stgrd: '01' }); assert.ok(back.ok, back.message); eq(db.select('COSP', { OBJNR: 'NV000000007700000003' }).map(r => [r.BEKNZ, r.WKG001]).sort(), [['H', -100], ['S', 100]]); sys.close();
 }
 

@@ -47,7 +47,7 @@ export function assignment(ctx, given, o = {}) {
 }
 export const segmentObject = (acct, erkrs = '1000') => 'EO' + erkrs + pad(acct, 10);
 function assigned(ctx, erkrs, acct) {
-  const a = ctx.db.one(`CE4${erkrs}_ACCT`, { AKTBO: 'X', PAOBJNR: acct }) || ctx.error('KE', '387', `Profitability segment ${acct} does not exist`), s = ctx.db.select('CE4' + erkrs, { AKTBO: 'X', PAOBJNR: a.CE4KEY }, { fields: ['PASUBNR'] })[0]; return { acct, p: a.CE4KEY, s: s.PASUBNR, x: Object.fromEntries(ALL.map(f => [f, a[f]])) };
+  const a = ctx.db.one(`CE4${erkrs}_ACCT`, { AKTBO: 'X', PAOBJNR: acct }) || ctx.error('KE', '387', `Profitability segment number ${acct} does not exist`), s = ctx.db.select('CE4' + erkrs, { AKTBO: 'X', PAOBJNR: a.CE4KEY }, { fields: ['PASUBNR'] })[0]; return { acct, p: a.CE4KEY, s: s.PASUBNR, x: Object.fromEntries(ALL.map(f => [f, a[f]])) };
 }
 
 // ---------- Line items and totals
@@ -61,7 +61,7 @@ export function addTotals(ctx, erkrs, key, cells) {
 const stamp = ctx => +(ctx.date + ctx.time);
 /* One document of profitability analysis. head: { vrgar, bukrs, gjahr, monat, budat, awtyp, aworg, ... CE1 fields in capitals }, items: [{ g: segment, v: { value field: value }, ... CE1 fields in capitals }] */
 export function record(ctx, erkrs, head, items) {
-  const { db } = ctx, { vrgar, gjahr, monat, budat } = head, caps = o => Object.fromEntries(Object.entries(o).filter(([k]) => /^[A-Z]/.test(k))), nr = db.one('TVGAI', { ERKRS: erkrs, VRGAR: vrgar })?.NUMKI || ctx.error('KE', '304', `No number range is assigned to record type ${vrgar}`), table = 'CE1' + erkrs, per = gjahr + pad(monat, 3); items = items.filter(i => Object.values(i.v).some(Boolean)); if (!items.length) return null;
+  const { db } = ctx, { vrgar, gjahr, monat, budat } = head, caps = o => Object.fromEntries(Object.entries(o).filter(([k]) => /^[A-Z]/.test(k))), nr = db.one('TVGAI', { ERKRS: erkrs, VRGAR: vrgar })?.NUMKI || ctx.error('KE', '304', `No number range has been defined for record type ${vrgar}`), table = 'CE1' + erkrs, per = gjahr + pad(monat, 3); items = items.filter(i => Object.values(i.v).some(Boolean)); if (!items.length) return null;
   const BELNR = ctx.number('COPA_IST', nr, { sub: erkrs }), system = once(db, 'logsys', () => db.one('T000', { MANDT: db.mandt })?.LOGSYS || '');
   items.forEach((i, n) => {
     const v = Object.fromEntries(Object.entries(i.v).filter(([, x]) => x).map(([f, x]) => [f, KIND[f] === 'Q' ? r3(x) : r2(x)])), { AUFNR, ...x } = i.g.x;
@@ -126,7 +126,7 @@ hooks.after.push((ctx, id, d, lines) => {
   const { db } = ctx, erkrs = concern(db, d.kokrs, id.GJAHR); if (!erkrs) return; const mine = lines.map((l, i) => [l, pad(i + 1, 6)]).filter(([l]) => +l.paobjnr); if (!mine.length) return; const period = { gjahr: id.GJAHR, monat: d.monat, budat: d.budat };
   if (d.awtyp === 'VBRK') { if (ctx.sys?.copaDown?.(ctx)) return; const h = db.select('VBRK', { VBELN: d.awkey.slice(0, 10) }, { fields: HEAD })[0], other = new Set(lines.filter(l => sales(l) && !free(l)).map(l => (l.VBEL2 || '') + pad(l.POSN2 || 0, 6))); if (h) transfer(ctx, erkrs, h, period, i => !other.has(i.AUBEL + i.AUPOS)); return; }
   const bks = new Map(); for (const [l, n] of mine) { // B: a value posted directly in finance
-    const f = field(db, erkrs, 'FI', l.hkont) || ctx.error('GA', '838', `Cost element ${l.hkont} is not assigned to a value field in transfer structure FI`), sg = (l.shkzg === 'S' ? 1 : -1) * (KIND[f] === 'R' ? -1 : 1); bks.set(n, { g: assigned(ctx, erkrs, l.paobjnr), v: { [f]: sg * l.dmbtr }, RPOSN: n, KSTAR: l.hkont });
+    const f = field(db, erkrs, 'FI', l.hkont) || ctx.error('GA', '838', `No value fields assigned to cost element ${l.hkont}`), sg = (l.shkzg === 'S' ? 1 : -1) * (KIND[f] === 'R' ? -1 : 1); bks.set(n, { g: assigned(ctx, erkrs, l.paobjnr), v: { [f]: sg * l.dmbtr }, RPOSN: n, KSTAR: l.hkont });
   }
   const back = d.stblg && db.select('CE1' + erkrs, { RBELN: d.stblg, COPA_AWORG: id.BUKRS + (d.stjah || id.GJAHR) }, { fields: ['BELNR', 'POSNR'], order: 'POSNR' }), rows = [...bks.values()]; if (back?.length === rows.length) rows.forEach((r, i) => Object.assign(r, { STO_BELNR: back[i].BELNR, STO_POSNR: back[i].POSNR }));
   record(ctx, erkrs, { vrgar: 'B', ...period, awtyp: d.awtyp || 'BKPF', aworg: d.awtyp && d.awtyp !== 'BKPF' ? d.awkey.slice(10) : id.BUKRS + id.GJAHR, RBELN: d.awtyp && d.awtyp !== 'BKPF' ? d.awkey.slice(0, 10) : id.BELNR, FRWAE: d.waers, KURSF: d.kursf || 1 }, rows);
@@ -141,7 +141,7 @@ function sender(db, objnr) {
 }
 /* What an order or project has cost and earned, by value field, less what went to profitability analysis before. If that is not the amount settled now (a rule with percentages, results analysis), the whole amount goes to the field for own costs. */
 function parts(ctx, erkrs, from, ersch, value, s) {
-  const { db } = ctx, v = {}, add = (f, x) => { v[f] = r2((v[f] || 0) + x); }, sign = f => KIND[f] === 'R' ? -1 : 1, rest = field(db, erkrs, ersch, '0000651000') || ctx.error('KE', '343', `Transfer structure ${ersch} has no value field for own costs`), column = Object.entries({ AUFNR: 'RKAUFNR', PSPNR: 'PSPNR', KAUFN: 'KAUFN' }).find(([k]) => s.x[k]);
+  const { db } = ctx, v = {}, add = (f, x) => { v[f] = r2((v[f] || 0) + x); }, sign = f => KIND[f] === 'R' ? -1 : 1, rest = field(db, erkrs, ersch, '0000651000') || ctx.error('KD', '514', `Complete PA transfer structure ${ersch}`), column = Object.entries({ AUFNR: 'RKAUFNR', PSPNR: 'PSPNR', KAUFN: 'KAUFN' }).find(([k]) => s.x[k]);
   for (const t of ['COSP', 'COSS']) for (const r of db.select(t, { LEDNR: '00', OBJNR: from, WRTTP: '04', VERSN: '000' })) { const f = r.VRGNG !== 'KOAO' && field(db, erkrs, ersch, r.KSTAR); if (f) add(f, sign(f) * sum(Array.from({ length: 16 }, (_, i) => r['WKG' + pad(i + 1, 3)]))); }
   if (column) for (const o of db.select('CE1' + erkrs, { VRGAR: 'C', [column[1]]: s.x[column[0]] })) for (const f of FIELDS) if (o[f] && f !== 'ABSMG') add(f, -o[f]);
   const all = r2(sum(Object.entries(v), ([f, x]) => sign(f) * x)); return Object.keys(v).length && Math.abs(all - value) < 0.05 ? Object.fromEntries(Object.entries(v).map(([f, x], i) => [f, i ? x : r2(x + sign(f) * (value - all))])) : { [rest]: sign(rest) * value };
@@ -151,8 +151,8 @@ moves.after.push((ctx, d) => {
   const items = { C: [], D: [] };
   for (const l of d.lines) {
     if (l.to?.startsWith('EO')) {
-      const g = assigned(ctx, erkrs, l.to.slice(6)); if (l.from.startsWith('KS')) { const f = l.field || ctx.error('GA', '838', `Cost element ${l.kstar} is not assigned to a value field`); items.D.push({ g, v: { [f]: l.value }, SKOST: l.from.slice(6, 16), KSTAR: l.kstar }); continue; }
-      const s = sender(db, l.from), t = profile(db, l.from, s.auart); if (t && !+t.ABBOB) ctx.error('KD', '205', `Settlement profile ${t.APROF} does not allow a profitability segment`); const x = { ...g.x, ...Object.fromEntries(Object.entries(s.x).filter(([k, v]) => v && ['AUFNR', 'PSPNR', 'KAUFN', 'KDPOS'].includes(k))) };
+      const g = assigned(ctx, erkrs, l.to.slice(6)); if (l.from.startsWith('KS')) { const f = l.field || ctx.error('GA', '838', `No value fields assigned to cost element ${l.kstar}`); items.D.push({ g, v: { [f]: l.value }, SKOST: l.from.slice(6, 16), KSTAR: l.kstar }); continue; }
+      const s = sender(db, l.from), t = profile(db, l.from, s.auart); if (t && !+t.ABBOB) ctx.error('KD', '304', `Object type PSG is not a valid receiver in settlement profile ${t.APROF}`); const x = { ...g.x, ...Object.fromEntries(Object.entries(s.x).filter(([k, v]) => v && ['AUFNR', 'PSPNR', 'KAUFN', 'KDPOS'].includes(k))) };
       items.C.push({ g: { ...g, x }, v: l.field ? { [l.field]: r2(KIND[l.field] === 'R' ? -l.value : l.value) } : parts(ctx, erkrs, l.from, t?.ERSCH || 'E1', r2(l.value), s), KSTAR: l.kstar }); continue;
     }
     if (d.vrgng !== 'KOAO' || l.to || !l.from?.startsWith('OR')) continue; const s = sender(db, l.from), t = s?.made && profile(db, l.from, s.auart); if (!t?.VARIA) continue; // the variances of a production order go along

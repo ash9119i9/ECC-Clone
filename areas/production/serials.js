@@ -48,14 +48,14 @@ function record(ctx, table, head, list) {
 }
 /* Serial numbers on a sales order or a maintenance contract: { vbeln, posnr, equnr: [] }. Only what stands at that customer. */
 export function onOrder(ctx, k, posnr, equnrs) {
-  const { db } = ctx, list = equnrs.map(e => { const q = db.select('EQUI', { EQUNR: e }, { fields: ['EQUNR', 'SERNR', 'MATNR', 'KUNDE'], limit: 1 })[0]; if (!q || q.KUNDE !== k.KUNNR) ctx.error('IO', '231', `Serial number ${q?.SERNR || e} is not with customer ${k.KUNNR}`); return { equnr: e, sernr: q.SERNR, matnr: q.MATNR }; });
+  const { db } = ctx, list = equnrs.map(e => { const q = db.select('EQUI', { EQUNR: e }, { fields: ['EQUNR', 'SERNR', 'MATNR', 'KUNDE'], limit: 1 })[0]; if (!q || q.KUNDE !== k.KUNNR) ctx.error('IO', '231', `Stock data of serial number ${q?.SERNR || e} not suitable for movement`); return { equnr: e, sernr: q.SERNR, matnr: q.MATNR }; });
   record(ctx, 'SER02', { SDAUFNR: k.VBELN, POSNR: posnr, DATUM: ctx.date, KUNDE: k.KUNNR, VORGANG: 'SDAU', VBTYP: k.VBTYP, SD_AUART: k.AUART, VKORG: k.VKORG, VTWEG: k.VTWEG, SPART: k.SPART }, list);
 }
 export const atCustomer = (db, kunnr, limit = 50) => db.query(`${PICK} WHERE q."MANDT"='800' AND q."KUNDE"=? AND ${FREE} ORDER BY q."AULDT" DESC, 1 LIMIT ?`, kunnr, limit);
 
 /* IQ01 { matnr, werks, kunnr, date, menge }: machines that a customer has got before this system knew serial numbers */
 export function IQ01(ctx, p) {
-  const { db } = ctx, werks = p.werks || '1010', own = profile(db, p.matnr, werks) || ctx.error('IO', '217', `Material ${p.matnr} has no serial number profile`); const list = Array.from({ length: p.menge || 1 }, () => create(ctx, { MATNR: p.matnr, WERKS: werks, BUKRS: '1000', BUDAT_MKPF: p.date }, own === PROFILE));
+  const { db } = ctx, werks = p.werks || '1010', own = profile(db, p.matnr, werks) || ctx.error('IO', '217', `Serial number profile of material ${p.matnr} does not allow serial numbers`); const list = Array.from({ length: p.menge || 1 }, () => create(ctx, { MATNR: p.matnr, WERKS: werks, BUKRS: '1000', BUDAT_MKPF: p.date }, own === PROFILE));
   if (p.kunnr) handOver(ctx, { KUNNR: p.kunnr }, list, p.date); return { equnr: list.map(x => x.equnr) };
 }
 

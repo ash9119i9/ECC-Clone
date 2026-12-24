@@ -398,7 +398,7 @@ K|WK|46|44|Value contract
 L|LP|55|56|Scheduling agreement
 L|LPA|55|56|Scheduling agreement
 L|LU|55|56|Stock trnsp.sch.agmt`)) { ins('T161', { BSTYP: bt, BSART: ba, NUMKI: nki, NUMKE: nke, PINCR: 10, UPINC: 1, STAFO: 'SAP', BREFN: bt === 'B' ? 'NBB' : bt === 'F' ? (ba === 'FO' ? 'FOF' : ba === 'UB' ? 'UBF' : 'NBF') : '', VARIANTE: '', GSFRG: '' }); ins('T161T', { ...E, BSTYP: bt, BSART: ba, BATXT: text }); }
-    // item category|external|material|account assignment|GR|GR binding|GR non-valuated|IR|IR binding|text. + required, - not allowed, . optional
+    // item category|external|material|account assignment|GR|GR binding|GR non-valuated|IR|IR binding|text. + required, - not allowed, . optional, blank in the table
     for (const [k, t] of [['01', 'MB01'], ['02', 'MB31'], ['03', 'MB1A'], ['04', 'MB1B'], ['05', 'MB1C'], ['06', 'MB11'], ['07', 'MB04']]) ins('T158G', { GMCODE: k, TCODE: t }); // transaction written by interfaces
     for (const [p, ext, mat, kn, we, wev, weu, re, rev, text] of lines(`0||.|.|X|||X||Standard
 1|B|-|+||X||X|X|Limit
@@ -409,7 +409,7 @@ L|LU|55|56|Stock trnsp.sch.agmt`)) { ins('T161', { BSTYP: bt, BSART: ba, NUMKI: 
 6|T|-|-||||||Text
 7|U|+|.|X|X|X||X|Stock transfer
 8|W|-|-||||||Material group
-9|D|-|+|X|X||X|X|Service`)) { ins('T163', { PSTYP: p, MATNO: mat, KNTZU: kn, WEPOS: we, WEPOV: wev, WEUNB: weu, REPOS: re, REPOV: rev, STAFO: 'SAP' }); ins('T163Y', { ...E, PSTYP: p, EPSTP: ext, PTEXT: text }); }
+9|D|-|+|X|X||X|X|Service`)) { ins('T163', { PSTYP: p, MATNO: mat === '.' ? '' : mat, KNTZU: kn === '.' ? '' : kn, WEPOS: we, WEPOV: wev, WEUNB: weu, REPOS: re, REPOV: rev, STAFO: 'SAP' }); ins('T163Y', { ...E, PSTYP: p, EPSTP: ext, PTEXT: text }); }
     for (const [k, vbr, komok, sob] of [['A', 'A', ''], ['C', 'V', 'VAX'], ['E', 'E', 'VAX', 'E'], ['F', 'V', 'VBR'], ['K', 'V', 'VBR'], ['M', 'E', 'VAX', 'E'], ['N', 'V', 'VBR'], ['P', 'V', 'VBR'], ['Q', 'P', 'VBR', 'Q'], ['U', 'U', 'VBR'], ['X', 'V', 'VBR']]) ins('T163K', { KNTTP: k, KZVBR: vbr, KNTAE: 'X', KOMOK: komok, SOBKZ: sob, WEPOS: 'X', REPOS: 'X' });
 
     // --- Release of purchase orders. The limits are characteristic values of the class, as in SAP.

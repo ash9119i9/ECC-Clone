@@ -4,7 +4,7 @@ import { account, checkPeriod, goodsMovement, KINDS, line, valuate } from '../..
 import { post } from '../../modules/fi-post.js';
 
 const KIND = { 1: '', 2: 'X', 4: 'S' }, POST = { '': ['701', '702'], X: ['703', '704'], S: ['707', '708'] }; // ISEG-BSTAR: 1 warehouse, 2 quality inspection, 4 blocked
-const docOf = (ctx, p) => ctx.db.one('IKPF', { IBLNR: p.iblnr, GJAHR: p.gjahr }) || ctx.error('M7', '706', `Physical inventory document ${p.iblnr} ${p.gjahr} does not exist`);
+const docOf = (ctx, p) => ctx.db.one('IKPF', { IBLNR: p.iblnr, GJAHR: p.gjahr }) || ctx.error('M7', '810', `Document ${p.iblnr} does not exist`);
 const itemsOf = (ctx, h) => ctx.db.select('ISEG', { IBLNR: h.IBLNR, GJAHR: h.GJAHR }, { order: 'ZEILI' });
 const keyOf = i => ({ IBLNR: i.IBLNR, GJAHR: i.GJAHR, ZEILI: i.ZEILI });
 function book(ctx, i) { const k = KINDS[KIND[i.BSTAR]], w = { MATNR: i.MATNR, WERKS: i.WERKS, LGORT: i.LGORT }; return (i.CHARG ? ctx.db.one('MCHB', { ...w, CHARG: i.CHARG })?.[k[2]] : ctx.db.one('MARD', w)?.[k[0]]) || 0; }
@@ -14,13 +14,13 @@ function status(ctx, h, more = {}) {
 }
 // MI01 { werks, lgort, gidat (planned day), sperr (movements blocked while counting), text, items: [{ matnr, charg?, bstar? }] }
 function MI01(ctx, p) {
-  const { db } = ctx, bukrs = db.one('T001K', { BWKEY: p.werks })?.BUKRS, date = p.gidat || ctx.date; if (!db.one('T001L', { WERKS: p.werks, LGORT: p.lgort || '' })) ctx.error('M7', '039', 'Enter Storage Location'); if (!p.items?.length) ctx.error('VL', '323', 'Enter at least one item');
-  if (db.one('T320', { WERKS: p.werks, LGORT: p.lgort })) ctx.error('QM', '254', `Storage location ${p.lgort} is managed in warehouse management. Count it there`);
+  const { db } = ctx, bukrs = db.one('T001K', { BWKEY: p.werks })?.BUKRS, date = p.gidat || ctx.date; if (!db.one('T001L', { WERKS: p.werks, LGORT: p.lgort || '' })) ctx.error('M7', '039', 'Enter a storage location'); if (!p.items?.length) ctx.error('VL', '323', 'Select at least one item');
+  if (db.one('T320', { WERKS: p.werks, LGORT: p.lgort })) ctx.error('QM', '254', `Storage location ${p.lgort} is managed by warehouse management (LE-WM)`);
   const gjahr = date.slice(0, 4), iblnr = ctx.number('MATBELEG', '01', { year: gjahr });
   db.insert('IKPF', { IBLNR: iblnr, GJAHR: gjahr, VGART: 'WV', WERKS: p.werks, LGORT: p.lgort, BLDAT: ctx.date, GIDAT: date, MONAT: ctx.fiscal(bukrs, date).monat, USNAM: ctx.user, SPERR: p.sperr ? 'X' : '', IBLTXT: p.text, INVNU: p.invnu });
   p.items.forEach((it, i) => {
-    const bstar = String(it.bstar || 1), w = { MATNR: it.matnr, WERKS: p.werks, LGORT: p.lgort, CHARG: it.charg || '' }; if (!db.count('MARD', { MATNR: it.matnr, WERKS: p.werks, LGORT: p.lgort })) ctx.error('M7', '704', `Material ${it.matnr} has no stock record in ${p.werks} ${p.lgort}`);
-    if (db.select('ISEG', { ...w, BSTAR: bstar, XDIFF: '', XLOEK: '', XNZAE: '' }, { fields: ['MENGE', 'BUCHM', 'XZAEL'] }).some(x => !x.XZAEL || r3(x.MENGE - x.BUCHM))) ctx.error('M7', '700', `Physical inventory is already active for material ${it.matnr}`);
+    const bstar = String(it.bstar || 1), w = { MATNR: it.matnr, WERKS: p.werks, LGORT: p.lgort, CHARG: it.charg || '' }; if (!db.count('MARD', { MATNR: it.matnr, WERKS: p.werks, LGORT: p.lgort })) ctx.error('M7', '503', `No storage location data for ${it.matnr} in ${p.werks} ${p.lgort}`);
+    if (db.select('ISEG', { ...w, BSTAR: bstar, XDIFF: '', XLOEK: '', XNZAE: '' }, { fields: ['MENGE', 'BUCHM', 'XZAEL'] }).some(x => !x.XZAEL || r3(x.MENGE - x.BUCHM))) ctx.error('M7', '700', `Physical inventory for ${it.matnr} ${p.werks} ${p.lgort} ${it.charg || ''} is already active`);
     db.insert('ISEG', { IBLNR: iblnr, GJAHR: gjahr, ZEILI: i + 1, ...w, BSTAR: bstar, MEINS: db.one('MARA', { MATNR: it.matnr }).MEINS, ABCIN: db.one('MARC', { MATNR: it.matnr, WERKS: p.werks })?.ABCIN });
   });
   return { iblnr, gjahr, items: p.items.length };
@@ -31,21 +31,21 @@ function MI02(ctx, p) { const h = docOf(ctx, p); for (const z of p.delete || [])
 const MI04 = (ctx, p) => count(ctx, p, false), MI05 = (ctx, p) => count(ctx, p, true);
 function count(ctx, p, again) {
   const h = docOf(ctx, p), zldat = p.zldat || ctx.date; for (const it of p.items) {
-    const i = ctx.db.one('ISEG', { IBLNR: h.IBLNR, GJAHR: h.GJAHR, ZEILI: pad(it.zeili, 3) }); if (!i || i.XLOEK) ctx.error('M7', '691', `Item ${it.zeili} does not exist in physical inventory document ${h.IBLNR}`);
-    if (i.XDIFF) ctx.error('M7', '692', `Differences are already posted for item ${it.zeili}`); if (!!i.XZAEL !== again) ctx.error('M7', again ? '710' : '709', again ? `Item ${it.zeili} has not been counted yet` : `Item ${it.zeili} has already been counted`);
+    const i = ctx.db.one('ISEG', { IBLNR: h.IBLNR, GJAHR: h.GJAHR, ZEILI: pad(it.zeili, 3) }); if (!i || i.XLOEK) ctx.error('M7', '691', `${it.zeili} is not contained in the physical inventory document`);
+    if (i.XDIFF) ctx.error('M7', '692', `Difference for ${it.zeili} already posted`); if (!!i.XZAEL !== again) ctx.error('M7', again ? '690' : '704', again ? `Item ${it.zeili} is not counted yet (no change possible)` : `Item ${it.zeili} counted (no changes possible)`);
     ctx.db.update('ISEG', keyOf(i), { MENGE: r3(it.menge), ERFMG: r3(it.menge), ERFME: i.MEINS, XNULL: it.menge ? '' : 'X', XZAEL: 'X', ...(!again && { BUCHM: book(ctx, i) }), USNAZ: ctx.user, ZLDAT: zldat, ...(again && { USNAM: ctx.user, AEDAT: ctx.date }) });
   }
   status(ctx, h, { ZLDAT: zldat }); return { iblnr: h.IBLNR, gjahr: h.GJAHR };
 }
 // MI11 { iblnr, gjahr, items: [zeili], gidat }: a second count, in a new document
 function MI11(ctx, p) {
-  const h = docOf(ctx, p), old = itemsOf(ctx, h).filter(i => p.items.includes(i.ZEILI) && !i.XDIFF && i.XZAEL); if (!old.length) ctx.error('M7', '739', 'No items to recount');
+  const h = docOf(ctx, p), old = itemsOf(ctx, h).filter(i => p.items.includes(i.ZEILI) && !i.XDIFF && i.XZAEL); if (!old.length) ctx.error('M7', '739', `Document ${h.IBLNR} does not contain any items for recount`);
   for (const i of old) ctx.db.update('ISEG', keyOf(i), { XNZAE: 'X' }); const n = MI01(ctx, { werks: h.WERKS, lgort: h.LGORT, gidat: p.gidat, invnu: h.INVNU, text: h.IBLTXT, items: old.map(i => ({ matnr: i.MATNR, charg: i.CHARG, bstar: i.BSTAR })) });
   for (const i of old) ctx.db.update('ISEG', keyOf(i), { NBLNR: n.iblnr }); status(ctx, h); return n;
 }
 // MI07 { iblnr, gjahr, budat, grund? }: posts the differences between count and book, 701/702 (703/704 inspection stock, 707/708 blocked stock)
 function MI07(ctx, p) {
-  const h = docOf(ctx, p), budat = p.budat || ctx.date, waers = ctx.db.one('T001', { BUKRS: ctx.db.one('T001K', { BWKEY: h.WERKS }).BUKRS }).WAERS, todo = itemsOf(ctx, h).filter(i => i.XZAEL && !i.XDIFF && !i.XNZAE && !i.XLOEK); if (!todo.length) ctx.error('M7', '690', 'No counted items without posting');
+  const h = docOf(ctx, p), budat = p.budat || ctx.date, waers = ctx.db.one('T001', { BUKRS: ctx.db.one('T001K', { BWKEY: h.WERKS }).BUKRS }).WAERS, todo = itemsOf(ctx, h).filter(i => i.XZAEL && !i.XDIFF && !i.XNZAE && !i.XLOEK); if (!todo.length) ctx.error('M7', '721', 'Posting of diffs. not possible (first perform count for document)');
   const off = todo.filter(i => r3(i.MENGE - i.BUCHM)), set = { XDIFF: 'X', USNAD: ctx.user, BUDAT: budat, WAERS: waers }; let doc = null;
   if (off.length) doc = goodsMovement(ctx, { bwart: '701', blart: 'WI', vgart: 'WV', budat, bldat: h.ZLDAT, xblnr: h.INVNU, items: off.map(i => { const d = r3(i.MENGE - i.BUCHM); return { bwart: POST[KIND[i.BSTAR]][d > 0 ? 0 : 1], matnr: i.MATNR, werks: i.WERKS, lgort: i.LGORT, charg: i.CHARG, menge: Math.abs(d), grund: p.grund }; }) });
   for (const i of todo) { const n = off.indexOf(i), m = n >= 0 && ctx.db.one('MSEG', { MBLNR: doc.mblnr, MJAHR: doc.mjahr, ZEILE: doc.lines[n][0] }); ctx.db.update('ISEG', keyOf(i), { ...set, ...(m && { MBLNR: m.MBLNR, MJAHR: m.MJAHR, ZEILE: m.ZEILE, DMBTR: m.DMBTR, GRUND: p.grund || 0 }) }); }

@@ -28,10 +28,11 @@ export const shownRate = (db, waers, local, kursf) => kursf ? rate5(kursf * fact
 export const storedRate = (db, h) => +h.KURSF ? rate5(h.KURSF / factor(db, h.WAERS) * factor(db, h.HWAER)) : 0;
 export const MONTHS = Array.from({ length: 16 }, (_, i) => pad(i + 1, 2));
 // SAP stores the transaction that really ran. Most F- codes are only a menu entry that calls another one with a filled first screen.
-const CALLED = { 'F-02': 'FB01', 'F-22': 'FB01', 'F-27': 'FB01', 'F-43': 'FB01', 'F-90': 'FB01', 'F-91': 'FB01', 'F-92': 'FB01', 'F-28': 'FBZ1', 'F-53': 'FBZ2', 'F-07': 'FBZ2', 'F-47': 'FBA6', 'F-48': 'FBA7', 'F-54': 'FBA8', 'F-37': 'FBA1', 'F-29': 'FBA2', 'F-39': 'FBA3', 'F-04': 'FB05', 'F-30': 'FB05', 'F-51': 'FB05', 'F-03': 'FB1S', 'F-32': 'FB1D', 'F-44': 'FB1K' };
+const CALLED = { 'F-02': 'FB01', 'F-41': 'FB01', 'F-22': 'FB01', 'F-27': 'FB01', 'F-43': 'FB01', 'F-90': 'FB01', 'F-91': 'FB01', 'F-92': 'FB01', 'F-28': 'FBZ1', 'F-53': 'FBZ2', 'F-07': 'FBZ2', 'F-31': 'FBZ2', 'F-26': 'FBZ3', 'F-58': 'FBZ4', 'F-47': 'FBA6', 'F-48': 'FBA7', 'F-54': 'FBA8', 'F-37': 'FBA1', 'F-29': 'FBA2', 'F-39': 'FBA3', 'F-04': 'FB05', 'F-30': 'FB05', 'F-51': 'FB05', 'F-03': 'FB1S', 'F-32': 'FB1D', 'F-44': 'FB1K' };
 export const calledCode = t => CALLED[t] || t;
 // Posting keys that count as turnover with a customer or vendor (TBSL-XUMSW): invoices, credit memos and their reversals. In UMxxU, more business is plus.
 const TURNOVER = new Set(['01', '02', '11', '12', '21', '22', '31', '32']);
+const payment = (db, bschl) => (db.payKeys ||= new Set(db.select('TBSL', { XZAHL: 'X' }).map(t => t.BSCHL))).has(bschl); // keys of payments, read once for each system
 // What a posting key means: [account type, debit or credit], like TBSL.
 const keyInfo = b => /^[02]\d$/.test(b) ? [b[0] === '0' ? 'D' : 'K', 'S'] : /^[13]\d$/.test(b) ? [b[0] === '1' ? 'D' : 'K', 'H'] : b === '40' || /^8[0-6]$/.test(b) ? ['S', 'S'] : b === '50' || /^9[0-6]$/.test(b) ? ['S', 'H']
   : b === '70' ? ['A', 'S'] : b === '75' ? ['A', 'H'] : b === '89' ? ['M', 'S'] : b === '99' ? ['M', 'H'] : null;
@@ -57,7 +58,7 @@ export function post(ctx, doc) {
   const t003 = get(db, 'T003', { BLART: doc.blart }, 'NUMKR'); if (!t003) ctx.error('F5', '814', `Document type ${doc.blart} not defined`);
   const local = t001.WAERS, waers = doc.waers || local, foreign = waers !== local, kursf = foreign ? doc.kursf || exchangeRate(ctx, waers, local, doc.budat) : 1;
   const { gjahr, monat: normal } = fiscal(db, bukrs, doc.budat), monat = doc.monat || normal, kokrs = db.one('TKA02', { BUKRS: bukrs })?.KOKRS || '';
-  if (doc.monat && doc.monat !== normal && !(normal === '12' && +doc.monat > 12 && +doc.monat <= 16)) ctx.error('F5', '275', `Period ${doc.monat} does not fit the posting date ${doc.budat}`);
+  if (doc.monat && doc.monat !== normal && !(normal === '12' && +doc.monat > 12 && +doc.monat <= 16)) ctx.error('F5', '567', `Period ${doc.monat} is not allowed`);
   const lines = doc.lines.filter(l => l.wrbtr || l.dmbtr).map(l => ({ ...l, auto: l.dmbtr === undefined, wrbtr: r2(l.wrbtr ?? (foreign ? 0 : l.dmbtr)), dmbtr: r2(l.dmbtr ?? l.wrbtr * kursf) }));
   for (const l of lines) {
     if (!l.bschl && !PARTNER[l.koart]) l.bschl = l.shkzg === 'S' ? '40' : '50';
@@ -66,23 +67,23 @@ export function post(ctx, doc) {
     l.koart = koart;
     if (l.wrbtr < 0 || l.dmbtr < 0) ctx.error('RW', '606', `Incorrect +/- sign in value field for segment ${l.hkont || l.lifnr}`);
     if (!foreign && l.wrbtr !== l.dmbtr) ctx.error('F5', '704', 'Inconsistent amounts');
-    if (!!l.umskz !== /^[0-3]9$/.test(l.bschl)) ctx.error('F5', '761', `Posting key ${l.bschl} and special G/L indicator ${l.umskz || 'blank'} do not go together`);
+    if (!!l.umskz !== /^[0-3]9$/.test(l.bschl)) ctx.error('F5', '761', `Posting key ${l.bschl} does not permit specification of a special G/L indicator`);
   }
   withhold(ctx, doc, lines, kursf, t001);
   if (!periodOpen(db, bukrs, '+', gjahr, monat)) ctx.error('F5', '201', `Posting period ${monat} ${gjahr} is not open`);
-  for (const k of new Set(lines.map(l => l.koart))) if (!periodOpen(db, bukrs, k, gjahr, monat)) ctx.error('F5', '286', `Period ${monat}/${gjahr} is not open for account type ${k}`);
+  for (const k of new Set(lines.map(l => l.koart))) if (!periodOpen(db, bukrs, k, gjahr, monat)) ctx.error('F5', '286', `Period ${monat}/${gjahr} is not open for account type ${k} and G/L ${lines.find(l => l.koart === k).hkont || ''}`);
   if (lines.length < 2) ctx.error('F5', '078', 'Posting without line items is not possible');
   if (lines.length > 999) ctx.error('F5', '727', 'Maximum number of items in FI reached');
-  const open = r2(sum(lines, l => l.shkzg === 'S' ? l.wrbtr : -l.wrbtr)); if (open) ctx.error('F5', '702', `Balance in transaction currency ${open}`);
+  const open = r2(sum(lines, l => l.shkzg === 'S' ? l.wrbtr : -l.wrbtr)); if (open) ctx.error('F5', '702', 'Balance in transaction currency');
   // Translating line by line can leave a few paise. They go to the largest line whose local amount was calculated here.
   let diff = r2(sum(lines, signed)); const big = lines.filter(l => l.auto).sort((a, b) => b.dmbtr - a.dmbtr)[0];
   if (diff && foreign && big && Math.abs(diff) <= 0.01 * lines.length) { big.dmbtr = r2(big.dmbtr + (big.shkzg === 'S' ? -diff : diff)); diff = 0; }
-  if (diff) ctx.error('F5', '703', `Balance in local currency ${diff}`);
+  if (diff) ctx.error('F5', '703', 'Balance in local currency');
   for (const l of lines) {
     const P = PARTNER[l.koart]; if (P) {
       const nr = l[P.given], b = get(db, P.company, { [P.field]: nr, BUKRS: bukrs }, 'SPERR', 'AKONT'), general = get(db, P.general, { [P.field]: nr }, 'SPERR', 'VBUND'); if (!b) ctx.error('F5', l.koart === 'K' ? '104' : '102', `${P.name} ${nr} is not defined in company code ${bukrs}`);
       if (b.SPERR || general?.SPERR) ctx.error('F5', '351', `Account ${nr} ${bukrs} is blocked for posting`);
-      l.hkont = l.umskz ? get(db, 'T074', { KTOPL: t001.KTOPL, KOART: l.koart, UMSKZ: l.umskz, HKONT: b.AKONT }, 'SKONT')?.SKONT || ctx.error('F5', '626', `Special G/L indicator ${l.umskz} is not defined for account type ${l.koart} and account ${b.AKONT}`) : b.AKONT;
+      l.hkont = l.umskz ? get(db, 'T074', { KTOPL: t001.KTOPL, KOART: l.koart, UMSKZ: l.umskz, HKONT: b.AKONT }, 'SKONT')?.SKONT || ctx.error('F5', '626', `Special G/L indicator ${l.umskz} is not defined`) : b.AKONT;
       if (general?.VBUND) l.VBUND ??= general.VBUND; // trading partner
     }
     const s = l.skb1 = get(db, 'SKB1', { BUKRS: bukrs, SAKNR: l.hkont }, 'XSPEB', 'MITKZ', 'WAERS', 'XSALH', 'XKRES', 'XOPVW'); if (!s) ctx.error('F5', '506', `G/L account ${l.hkont} is not defined in company code ${bukrs}`);
@@ -96,7 +97,7 @@ export function post(ctx, doc) {
   // Tax lines and their base lines share a group number per tax code. In India, tax and partner lines carry the business place, and the section code where tax is withheld.
   const codes = [...new Set((doc.taxes || []).map(t => t.mwskz))], group = m => { const n = codes.indexOf(m); return n < 0 ? '' : pad(n + 1, 3); }, kalsm = codes.length && get(db, 'T005', { LAND1: t001.LAND1 }, 'KALSM')?.KALSM, kinds = Object.fromEntries(codes.map(m => [m, get(db, 'T007A', { KALSM: kalsm, MWSKZ: m }, 'MWART')?.MWART || '']));
   const place = t001.LAND1 === 'IN' && db.select('J_1BBRANCH', { BUKRS: bukrs }, { fields: ['BRANCH'], limit: 1 })[0]?.BRANCH || '';
-  let parker; if (doc.parked) { const k = { BUKRS: bukrs, BELNR: doc.parked.belnr, GJAHR: gjahr, BSTAT: 'V' }; parker = db.one('BKPF', k); if (!parker) ctx.error('FP', '076', `Parked document ${doc.parked.belnr} does not exist in fiscal year ${gjahr}`); db.delete('BKPF', k); }
+  let parker; if (doc.parked) { const k = { BUKRS: bukrs, BELNR: doc.parked.belnr, GJAHR: gjahr, BSTAT: 'V' }; parker = db.one('BKPF', k); if (!parker) ctx.error('FP', '076', `Parked document ${bukrs} ${doc.parked.belnr} ${gjahr} does not exist`); db.delete('BKPF', k); }
   const belnr = parker?.BELNR || ctx.number('RF_BELEG', t003.NUMKR, { sub: bukrs, year: gjahr }), id = { BUKRS: bukrs, BELNR: belnr, GJAHR: gjahr }, xblnr = (doc.xblnr || '').slice(0, 16), glvor = doc.glvor || 'RFBU';
   header(ctx, id, { ...doc, waers, xblnr, glvor, monat, hwaer: local, kursf: foreign ? kursf : 0, bvorg: doc.bvorg === true ? belnr + bukrs + gjahr.slice(2) : doc.bvorg, ppnam: parker?.USNAM });
   lines.forEach((l, i) => {
@@ -107,6 +108,7 @@ export function post(ctx, doc) {
       EBELN: l.ebeln, EBELP: l.ebelp, KOSTL: l.kostl, PRCTR: l.prctr, ...(l.network ? { NPLNR: l.aufnr, AUFPL: l.aufpl, APLZL: l.aplzl } : { AUFNR: l.aufnr }), PROJK: l.projk, PAOBJNR: l.paobjnr, KOKRS: l.kostl || l.prctr || l.aufnr || +l.projk || +l.paobjnr ? kokrs : '', MATNR: l.matnr, WERKS: l.werks, BWKEY: l.bwkey ?? (l.matnr ? l.werks : ''), MENGE: l.menge || 0, MEINS: l.menge ? l.meins : '',
       GVTYP: l.ska1.GVTYP, XBILK: l.ska1.XBILK, XKRES: l.skb1.XKRES, XOPVW: k ? '' : l.skb1.XOPVW, AUGDT: '', AUGBL: '',
       ...(k && { XUMSW: !l.umskz && TURNOVER.has(l.bschl) ? 'X' : '', ZFBDT: l.zfbdt || doc.bldat, ZTERM: l.zterm, ZBD1T: l.zbd1t || 0, ZBD2T: l.zbd2t || 0, ZBD3T: l.zbd3t || 0, ZBD1P: l.zbd1p || 0, ZBD2P: l.zbd2p || 0, SKFBT: l.zterm ? l.gross ?? l.wrbtr : 0, ...(l.wt && { QSSKZ: 'XX', QSSHB: sum(l.wt, w => Math.abs(w.WT_QSSHB)), QBSHB: sum(l.wt, w => Math.abs(w.WT_QBSHB)) }), ZLSPR: l.zlspr, ZLSCH: l.zlsch, REBZG: l.rebzg, REBZJ: l.rebzj, REBZZ: l.rebzz }) };
+    if (k && payment(db, l.bschl)) row.XZAHL = 'X';
     for (const f in l) if (/^[A-Z]/.test(f)) row[f] = l[f];
     db.insert('BSEG', row);
     const idx = k ? P.open : l.skb1.XKRES || l.skb1.XOPVW ? 'BSIS' : null;
@@ -125,7 +127,7 @@ export function post(ctx, doc) {
   return { bukrs, belnr, gjahr };
 }
 
-const header = (ctx, id, d) => ctx.db.insert('BKPF', { ...id, BLART: d.blart, BLDAT: d.bldat, BUDAT: d.budat, MONAT: d.monat, CPUDT: ctx.date, CPUTM: d.cputm || ctx.time, WWERT: d.budat, USNAM: ctx.user, TCODE: calledCode(d.tcode || ctx.tcode), GRPID: d.grpid, BVORG: d.bvorg, DBBLG: d.dbblg, STODT: d.stodt, XSTOV: d.stodt ? 'X' : '', PPNAM: d.ppnam, XBLNR: d.xblnr, BKTXT: (d.bktxt || '').slice(0, 25),
+const header = (ctx, id, d) => ctx.db.insert('BKPF', { ...id, BLART: d.blart, BLDAT: d.bldat, BUDAT: d.budat, MONAT: d.monat, CPUDT: ctx.date, CPUTM: d.cputm || ctx.time, WWERT: d.budat, REINDAT: d.reindat, XMWST: d.xmwst, XRUEB: d.budat.slice(0, 6) < ctx.date.slice(0, 6) && !d.opening ? 'X' : '' /* posted into an earlier month */, USNAM: ctx.user, TCODE: calledCode(d.tcode || ctx.tcode), GRPID: d.grpid, BVORG: d.bvorg, DBBLG: d.dbblg, STODT: d.stodt, XSTOV: d.stodt ? 'X' : '', PPNAM: d.ppnam, XBLNR: d.xblnr, BKTXT: (d.bktxt || '').slice(0, 25),
   WAERS: d.waers, KURSF: shownRate(ctx.db, d.waers, d.hwaer, d.kursf), HWAER: d.hwaer, GLVOR: d.glvor, AWTYP: d.awtyp || 'BKPF', AWKEY: d.awkey || id.BELNR + id.BUKRS + id.GJAHR, STBLG: d.stblg, STJAH: d.stjah, STGRD: d.stgrd, XREVERSAL: d.stblg ? '2' : '', BSTAT: d.bstat });
 
 // A clearing document (status A): only a header with a number. SAP makes one when open items cancel out and nothing has to be posted.
@@ -148,7 +150,7 @@ export function specialDoc(ctx, bstat, doc) {
   header(ctx, id, { ...doc, waers, hwaer: t001.WAERS, kursf: kursf === 1 ? 0 : kursf, monat, bstat, glvor: 'RFBU' });
   doc.lines.forEach((l, i) => {
     const P = PARTNER[l.koart], nr = P && l[P.given], b = P && (get(db, P.company, { [P.field]: nr, BUKRS: bukrs }, 'AKONT') || ctx.error('F5', l.koart === 'K' ? '104' : '102', `${P.name} ${nr} is not defined in company code ${bukrs}`));
-    const hkont = !P ? l.hkont : l.umskz ? get(db, 'T074', { KTOPL: t001.KTOPL, KOART: l.koart, UMSKZ: l.umskz, HKONT: b.AKONT }, 'SKONT')?.SKONT || ctx.error('F5', '626', `Special G/L indicator ${l.umskz} is not defined for account type ${l.koart}`) : b.AKONT, gl = get(db, 'SKA1', { KTOPL: t001.KTOPL, SAKNR: hkont }, 'GVTYP', 'XBILK') || ctx.error('F5', '507', `G/L account ${hkont} is not defined`);
+    const hkont = !P ? l.hkont : l.umskz ? get(db, 'T074', { KTOPL: t001.KTOPL, KOART: l.koart, UMSKZ: l.umskz, HKONT: b.AKONT }, 'SKONT')?.SKONT || ctx.error('F5', '626', `Special G/L indicator ${l.umskz} is not defined`) : b.AKONT, gl = get(db, 'SKA1', { KTOPL: t001.KTOPL, SAKNR: hkont }, 'GVTYP', 'XBILK') || ctx.error('F5', '507', `G/L account ${hkont} is not defined in chart of accounts ${t001.KTOPL}`);
     const row = { ...id, BUZEI: pad(i + 1, 3), BSCHL: l.bschl, KOART: l.koart, SHKZG: l.shkzg, HKONT: hkont, SAKNR: P ? '' : hkont, LIFNR: l.lifnr, KUNNR: l.kunnr, UMSKZ: l.umskz, UMSKS: l.umskz ? specialClass(l.umskz) : '', ZUMSK: l.zumsk, WRBTR: r2(l.wrbtr), DMBTR: r2(l.wrbtr * kursf), MWSKZ: l.mwskz, BUZID: l.tax ? 'T' : '', KTOSL: l.ktosl, KOSTL: l.kostl, KOKRS: l.kostl ? db.one('TKA02', { BUKRS: bukrs })?.KOKRS : '',
       SGTXT: (l.sgtxt || '').slice(0, 50), ZUONR: l.zuonr ?? (P ? (doc.xblnr || '').slice(0, 16) : doc.budat), ZFBDT: P ? l.zfbdt || doc.bldat : '', ZTERM: l.zterm, ZBD1T: l.zbd1t || 0, ZLSPR: l.zlspr, EBELN: l.ebeln, EBELP: l.ebelp, VORGN: 'RFBU', GVTYP: gl.GVTYP, XBILK: gl.XBILK };
     db.insert('BSEG', row); if (bstat === 'S') db.insert(P.open, only(db, P.open, { ...row, BSTAT: 'S', BLDAT: doc.bldat, BUDAT: doc.budat, CPUDT: ctx.date, WAERS: waers, XBLNR: (doc.xblnr || '').slice(0, 16), BLART: doc.blart, MONAT: monat }));
@@ -157,14 +159,14 @@ export function specialDoc(ctx, bstat, doc) {
 }
 // A noted item is settled by the payment that it asked for.
 export function settleNoted(ctx, table, item, { augbl, augdt }) {
-  const { db } = ctx, r = openItem(db, table, item); if (!r || r.BSTAT !== 'S') ctx.error('F5', '189', `Request ${item.belnr} is not open or was cleared in the meantime`);
-  const set = { AUGBL: augbl, AUGDT: augdt, AUGGJ: fiscal(db, item.bukrs, augdt).gjahr }; db.delete(table, rowKey(db, table, r)); db.insert(CLEARED[table], { ...r, ...set }); db.update('BSEG', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { ...set, AUGCP: ctx.date }); return r;
+  const { db } = ctx, r = openItem(db, table, item); if (!r || r.BSTAT !== 'S') ctx.error('F5', '189', `No changes saved - line item ${item.belnr} was cleared in the meantime`);
+  const set = { AUGBL: augbl, AUGDT: augdt, AUGGJ: fiscal(db, item.bukrs, augdt).gjahr }; db.delete(table, rowKey(db, table, r)); db.insert(CLEARED[table], { ...r, ...set }); db.update('BSEG', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { ...set, AUGCP: ctx.date }); updated(ctx, r, augbl); return r;
 }
 // Parks a document: a header with status V and a number. The lines go to VBKPF and VBSEG*, not to BSEG. Written by the caller.
 export function parkedHeader(ctx, doc) {
   const t001 = ctx.db.one('T001', { BUKRS: doc.bukrs }) || ctx.error('F5', '165', `Company code ${doc.bukrs} is not defined`), t003 = ctx.db.one('T003', { BLART: doc.blart }) || ctx.error('F5', '814', `Document type ${doc.blart} not defined`), { gjahr, monat } = fiscal(ctx.db, doc.bukrs, doc.budat), waers = doc.waers || t001.WAERS;
   const belnr = ctx.number('RF_BELEG', t003.NUMKR, { sub: doc.bukrs, year: gjahr }), kursf = waers === t001.WAERS ? 0 : exchangeRate(ctx, waers, t001.WAERS, doc.budat);
-  header(ctx, { BUKRS: doc.bukrs, BELNR: belnr, GJAHR: gjahr }, { ...doc, waers, hwaer: t001.WAERS, kursf, monat, bstat: 'V', glvor: 'RFBU' }); return { bukrs: doc.bukrs, belnr, gjahr, monat, waers, hwaer: t001.WAERS, kursf };
+  header(ctx, { BUKRS: doc.bukrs, BELNR: belnr, GJAHR: gjahr }, { ...doc, waers, hwaer: t001.WAERS, kursf, monat, bstat: 'V', glvor: doc.awtyp === 'RMRP' ? 'RMRP' : 'RFBU' }); return { bukrs: doc.bukrs, belnr, gjahr, monat, waers, hwaer: t001.WAERS, kursf };
 }
 // FBRA: takes back a clearing. All items that this document cleared are open again. A clearing document without lines gets status B.
 export function resetClearing(ctx, { bukrs, augbl, gjahr }) {
@@ -172,8 +174,8 @@ export function resetClearing(ctx, { bukrs, augbl, gjahr }) {
   for (const [open, cleared] of Object.entries(CLEARED)) { // the accounts of the clearing document narrow the search
     const P = partnerOf(open), f = P?.field || 'HKONT', own = [...new Set(db.select('BSEG', { BUKRS: bukrs, BELNR: augbl, GJAHR: gjahr }, { fields: ['KOART', f] }).filter(l => P ? PARTNER[l.KOART] === P : !PARTNER[l.KOART]).map(l => l[f]))]; if (!own.length && !h.BSTAT) continue;
     for (const r of db.select(cleared, { BUKRS: bukrs, ...(own.length && { [f]: own }), AUGDT: h.BUDAT, AUGBL: augbl, AUGGJ: gjahr })) {
-      const back = { AUGBL: '', AUGDT: '', AUGGJ: '' }; db.delete(cleared, rowKey(db, cleared, r)); db.insert(open, { ...r, ...back }); items.push(r);
-      db.update('BSEG', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { ...back, AUGCP: '' }); if (r.QSSKZ && P) db.update('WITH_ITEM', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { AUGBL: '', AUGDT: '' });
+      const back = { AUGBL: '', AUGDT: '', AUGGJ: '' }; db.delete(cleared, rowKey(db, cleared, r)); db.insert(open, only(db, open, { ...r, ...back, XRAGL: 'X' })); items.push(r);
+      db.update('BSEG', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { ...back, AUGCP: '', XRAGL: 'X' }); updated(ctx, r, augbl); if (r.QSSKZ && P) db.update('WITH_ITEM', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { AUGBL: '', AUGDT: '' });
     }
   }
   if (!items.length) ctx.error('FS', '598', `Document ${augbl} is not a clearing document`); if (h.BSTAT === 'A') db.update('BKPF', { BUKRS: bukrs, BELNR: augbl, GJAHR: gjahr }, { BSTAT: 'B' });
@@ -194,12 +196,12 @@ function checkCostObject(ctx, l, kokrs, bukrs, date) {
   if (+l.projk) {
     const w = get(db, 'PRPS', { PSPNR: l.projk }, 'POSID', 'OBJNR', 'PBUKR', 'PRCTR', 'BELKZ', 'FAKKZ', 'LOEVM'), sales = ['11', '12'].includes(l.costElement?.KATYP); if (!w) ctx.error('CJ', '021', `WBS element ${l.projk} does not exist`);
     if (w.PBUKR && w.PBUKR !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${w.PBUKR}, not ${bukrs}`);
-    if (l.costElement && !(sales ? w.FAKKZ : w.BELKZ)) ctx.error('CJ', '052', `WBS element ${w.POSID} is not ${sales ? 'a billing' : 'an account assignment'} element`);
-    const on = db.select('JEST', { OBJNR: w.OBJNR, INACT: '', STAT: ['I0001', 'I0043', 'I0046', 'I0076'] }, { fields: ['STAT'], limit: 1 })[0]; if (on || w.LOEVM) ctx.error('BS', on?.STAT === 'I0001' ? '013' : '007', `System status ${{ I0001: 'CRTD', I0043: 'LKD', I0046: 'CLSD' }[on?.STAT] || 'DLFL'} is active (WBS ${w.POSID})`);
+    if (l.costElement && !(sales ? w.FAKKZ : w.BELKZ)) ctx.error('CJ', sales ? '052' : '051', sales ? `WBS element ${w.POSID} is not a billing element` : `WBS element ${w.POSID} is not an account assignment element`);
+    const on = db.select('JEST', { OBJNR: w.OBJNR, INACT: '', STAT: ['I0001', 'I0043', 'I0046', 'I0076'] }, { fields: ['STAT'], limit: 1 })[0]; if (on || w.LOEVM) ctx.error('BS', '013', `System status ${{ I0001: 'CRTD', I0043: 'LKD', I0046: 'CLSD' }[on?.STAT] || 'DLFL'} is active (WBS ${w.POSID})`);
     l.objnr ||= w.OBJNR; l.prctr ||= w.PRCTR;
   }
   if (!l.kostl) return;
-  const c = get(db, 'CSKS', { KOKRS: kokrs, KOSTL: l.kostl, ...valid }, 'BKZKP', 'BUKRS', 'PRCTR', 'GSBER', 'FUNC_AREA'); if (!c) ctx.error('KI', '161', `Cost center ${kokrs}/${l.kostl} does not exist on ${date}`);
+  const c = get(db, 'CSKS', { KOKRS: kokrs, KOSTL: l.kostl, ...valid }, 'BKZKP', 'BUKRS', 'PRCTR', 'GSBER', 'FUNC_AREA'); if (!c) ctx.error('KI', '161', `Cost center ${kokrs}/${l.kostl} does not exist on ${date}.`);
   if (c.BKZKP) ctx.error('KI', '170', `Cost center ${kokrs}/${l.kostl} locked for primary postings at this time`);
   if (c.BUKRS && c.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${c.BUKRS}, not ${bukrs}`);
   l.prctr ||= c.PRCTR; l.area ||= c.GSBER; l.func ||= c.FUNC_AREA;
@@ -340,15 +342,17 @@ export function openItem(db, table, { bukrs, belnr, gjahr, buzei }) {
 }
 const rowKey = (db, t, r) => Object.fromEntries(db.table(t).keys.map(k => [k, r[k]]));
 
+// Clearing, payment and dunning change a document without a change function: BKPF-UPDDT, not AEDAT.
+export const updated = (ctx, r, but) => { if (r.BELNR !== but) ctx.db.update('BKPF', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR }, { UPDDT: ctx.date }); };
 // Clears open items against each other. items: [{ table:'BSIK'|'BSID'|'BSIS', bukrs, belnr, gjahr, buzei }]. Moves them to BSAK, BSAD or BSAS. They must add up to zero.
 export function clear(ctx, items, { augbl, augdt }) {
-  const { db } = ctx, rows = items.map(i => ({ t: i.table, r: openItem(db, i.table, i) || ctx.error('F5', '189', `Line item ${i.belnr}/${i.buzei} is not open or was cleared in the meantime`) }));
+  const { db } = ctx, rows = items.map(i => ({ t: i.table, r: openItem(db, i.table, i) || ctx.error('F5', '189', `No changes saved - line item ${i.belnr} was cleared in the meantime`) }));
   for (const { t, r } of rows) if (t === 'BSIS' && !r.XOPVW) ctx.error('F5', '338', `Account ${r.HKONT} is invalid since no open item management`);
-  const bal = r2(sum(rows, x => x.r.SHKZG === 'S' ? x.r.DMBTR : -x.r.DMBTR)); if (bal) ctx.error('F5', '263', `The difference is too large for clearing: ${bal}`);
+  const bal = r2(sum(rows, x => x.r.SHKZG === 'S' ? x.r.DMBTR : -x.r.DMBTR)); if (bal) ctx.error('F5', '263', 'The difference is too large for clearing');
   const set = { AUGBL: augbl, AUGDT: augdt, AUGGJ: fiscal(db, items[0].bukrs, augdt).gjahr };
   // A payment of a one-time customer gets the name and address of the invoice.
   const at = r => ({ BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }), guest = rows.find(x => x.r.XCPDD === 'X'), name = guest && db.one('BSEC', at(guest.r)), named = {}; if (name) for (const { t, r } of rows) if (t === guest.t && r.XCPDD !== 'X' && r.KUNNR === guest.r.KUNNR && r.LIFNR === guest.r.LIFNR) { db.insert('BSEC', { ...name, ...at(r) }); r.XCPDD = named[r.BELNR + r.BUZEI] = 'X'; }
-  for (const { t, r } of rows) { db.delete(t, rowKey(db, t, r)); db.insert(CLEARED[t], { ...r, ...set }); db.update('BSEG', at(r), { ...set, AUGCP: ctx.date, ...(named[r.BELNR + r.BUZEI] && { XCPDD: 'X' }) }); if (r.QSSKZ) db.update('WITH_ITEM', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { AUGBL: augbl, AUGDT: augdt }); }
+  for (const { t, r } of rows) { db.delete(t, rowKey(db, t, r)); db.insert(CLEARED[t], { ...r, ...set }); db.update('BSEG', at(r), { ...set, AUGCP: ctx.date, ...(named[r.BELNR + r.BUZEI] && { XCPDD: 'X' }) }); updated(ctx, r, augbl); if (r.QSSKZ) db.update('WITH_ITEM', { BUKRS: r.BUKRS, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI }, { AUGBL: augbl, AUGDT: augdt }); }
   for (const f of hooks.cleared) f(ctx, rows.map(x => x.r), { bukrs: items[0].bukrs, augbl, auggj: set.AUGGJ, augdt });
   if (rows.some(x => x.t === 'BSID' && x.r.BSCHL === '15')) for (const { t, r } of rows) if (t === 'BSID' && r.SHKZG === 'S' && !r.UMSKZ) paymentHistory(db, r, augdt);
 }
@@ -367,15 +371,15 @@ const LINE_FIELDS = ['ZLSPR', 'ZLSCH', 'ZFBDT', 'ZTERM', 'ZBD1T', 'ZBD2T', 'ZBD3
 export function changeDocument(ctx, { bukrs, belnr, gjahr, buzei }, set) {
   const { db } = ctx, id = { BUKRS: bukrs, BELNR: belnr, GJAHR: gjahr }, object = db.mandt + bukrs + belnr + gjahr, lines = db.select('BSEG', buzei ? { ...id, BUZEI: buzei } : id);
   if (!lines.length) ctx.error('F5A', '397', `Document ${belnr} ${bukrs} does not exist in fiscal year ${gjahr}`);
-  for (const f in set) if (!(buzei ? LINE_FIELDS : ['XBLNR', 'BKTXT']).includes(f)) ctx.error('F5A', '078', `Field content cannot be changed: ${f}`);
+  for (const f in set) if (!(buzei ? LINE_FIELDS : ['XBLNR', 'BKTXT']).includes(f)) ctx.error('F5A', '078', 'Field content cannot be changed');
   if (buzei && lines[0].AUGBL && Object.keys(set).some(f => !TEXTS.includes(f))) ctx.error('F5', '189', `No changes saved - line item ${buzei} was cleared in the meantime`);
-  if (buzei && !PARTNER[lines[0].KOART] && Object.keys(set).some(f => !TEXTS.includes(f))) ctx.error('F5A', '078', 'Field content cannot be changed: only vendor and customer items have payment terms');
+  if (buzei && !PARTNER[lines[0].KOART] && Object.keys(set).some(f => !TEXTS.includes(f))) ctx.error('F5A', '078', 'Field content cannot be changed');
   const found = lines.map(b => [b, PARTNER[b.KOART] ? PARTNER[b.KOART][b.AUGBL ? 'cleared' : 'open'] : b.XKRES || b.XOPVW ? (b.AUGBL ? 'BSAS' : 'BSIS') : null]).filter(x => x[1]);
   for (const [b, t] of found) {
     const part = only(db, t, set); if (!Object.keys(part).length) continue;
     db.update(t, { BUKRS: bukrs, ...(PARTNER[b.KOART] ? { [PARTNER[b.KOART].field]: b[PARTNER[b.KOART].field], UMSKS: b.UMSKS, UMSKZ: b.UMSKZ } : { HKONT: b.HKONT }), AUGDT: b.AUGDT, AUGBL: b.AUGBL, ZUONR: b.ZUONR, GJAHR: gjahr, BELNR: belnr, BUZEI: b.BUZEI }, part);
   }
-  if (buzei) ctx.updateLogged('BELEG', object, 'BSEG', { ...id, BUZEI: buzei }, set); else ctx.updateLogged('BELEG', object, 'BKPF', id, set);
+  if (buzei) ctx.updateLogged('BELEG', object, 'BSEG', { ...id, BUZEI: buzei }, set); else ctx.updateLogged('BELEG', object, 'BKPF', id, set); // the change document sets BKPF-AEDAT
 }
 
 // Old documents were archived: per company the last day that is no longer complete in the line items. It is in the comment of the archive runs for accounting documents.

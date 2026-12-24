@@ -1,6 +1,8 @@
 // The same seed must give the same system, row for row, and another seed another one. 150 days, which crosses a fiscal year end.
+// Three builds side by side, each in its own process: about 6 minutes instead of 17. Needs about 6 GB.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { build } from '../build.js';
-const print = seed => { const { sys } = build(seed, { memory: true, days: 150 }), h = createHash('sha256'); for (const { name } of sys.db.sql.prepare(`SELECT name FROM sqlite_master WHERE type='table' ORDER BY name`).all()) for (const r of sys.db.sql.prepare(`SELECT * FROM "${name}"`).iterate()) h.update(JSON.stringify(r)); h.update(JSON.stringify([sys.truth, [...sys.usage]])); sys.close(); return h.digest('hex'); };
-const a = print('repeat'); assert.equal(print('repeat'), a, 'two builds of one seed differ'); assert.notEqual(print('other'), a); console.log('repeatable');
+if (process.argv[2]) { const { build } = await import('../build.js'), { sys } = build(process.argv[2], { memory: true, days: 150 }), h = createHash('sha256'); for (const { name } of sys.db.sql.prepare(`SELECT name FROM sqlite_master WHERE type='table' ORDER BY name`).all()) { const t = createHash('sha256'); for (const r of sys.db.sql.prepare(`SELECT * FROM "${name}"`).iterate()) t.update(JSON.stringify(r)); const x = t.digest('hex'); h.update(name + x); console.log(`${name} ${x}`); } const x = createHash('sha256').update(JSON.stringify([sys.truth, [...sys.usage]])).digest('hex'); console.log(`answers ${x}`); h.update(x); sys.close(); console.log(`all ${h.digest('hex')}`); }
+else { const print = seed => new Promise((done, stop) => { const p = spawn(process.execPath, ['--no-warnings', import.meta.filename, seed]); let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', c => c ? stop(new Error(out.slice(-2000))) : done(out.trim().split('\n').filter(l => /^\S+ [0-9a-f]{64}$/.test(l)))); });
+  const [a, b, other] = await Promise.all(['repeat', 'repeat', 'other'].map(print)); assert.ok(a.length > 1000, 'too few tables'); assert.deepEqual(a.filter((l, i) => l !== b[i]), [], 'two builds of one seed differ'); assert.equal(a.length, b.length); assert.notEqual(other.at(-1), a.at(-1)); console.log('repeatable'); }

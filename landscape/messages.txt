@@ -1,0 +1,586 @@
+# SAP messages that transactions, IDocs, logs and customizing of this system use: class, number, text as in T100 (E).
+# Source: www.sapdatasheet.org, one page per message class. checks/messages.js compares every use in the code with this list.
+00 001 &1&2&3&4&5&6&7&8
+00 055 Fill in all required entry fields
+00 058 Entry & & & does not exist in &4 (check entry)
+00 347 Field &1&2 is not an input field
+00 349 Field &1&2 does not exist in the screen &3 &4
+00 398 & & & &
+00 671 Internal session terminated with a runtime error & (see ST22)
+06 010 Document contains no items
+06 019 Document & does not exist
+06 023 & & changed
+06 026 Please enter material number or account assignment category
+06 041 Validity period of contract expired on &
+06 042 Target value of contract & exceeded by & &
+06 044 Contract & and item & do not exist
+06 047 Contract vendor & differs from vendor &
+06 055 Purchase requisition &, item &, not released for ordering
+06 074 Quantity smaller than quantity delivered &
+06 076 Materials of requisition & item & alr. ordered in full
+06 078 Target quantity exceeded by  & &
+06 098 Please enter supplying plant
+06 110 Purchase requisition does not contain any items
+06 115 Quantity delivered differs from qty. invoiced (Function not possible)
+06 172 Please enter validity period end date later than start date
+06 189 Schedule line date outside scheduling agreement validity period
+06 215 Please enter net price
+06 275 Purchase requisition &, item &, does not exist
+06 293 Quantity & less than delivery quantity &
+06 303 Please enter at least one vendor
+06 310 Purchasing info record & & & & does not exist
+06 312 Purchasing info record & & & & already exists
+06 321 Vendor & not yet created by purchasing organization &
+06 341 Info record for vendor & and material & does not exist
+06 374 Please enter a validity period
+06 389 No further delivery planned for agreement item
+06 406 Enter account assignment category
+06 457 No items can be released with release code &
+06 513 Quota arrangement period already exists
+06 683 Purchasing document has release indicator & (changes not possible)
+06 692 Release already effected for requisition &, item &, with code &
+06 753 Please enter a different material and/or a different plant
+06 850 Material & flagged for deletion
+12 007 Shortfall of &3 days against remaining shelf life in current item (&1 &2)
+27 204 Characteristic & does not exist
+29 102 Material & not maintained in plant &
+29 110 BOM is recursive
+29 165 Cannot create - material & recursive
+29 170 Enter base quantity
+29 172 Enter a quantity
+29 205 BOM already exists for &/&/&
+29 257 No BOM exists for material/plant
+29 782 A BOM already exists for this sales order item/usage
+29 790 No BOM was found for sales order item & &
+3G 046 Posting run &1 &2 already exists
+3G 243 Document has not been posted
+3G 282 No entry in table T030 for symbolic account &1
+3G 614 No transfer data for personnel number/wage type
+61 003 Planned order & does not exist
+8I 029 Insert failed ! Entry already exist in table &
+AA 001 Asset & & not in company code &
+AA 028 Asset has no corresponding line items
+AA 181 Main asset number & & marked for deletion
+AA 217 Asset class & blocked (Enter another class)
+AA 246 Asset value date &1 cannot be before &2
+AA 293 Deleting is not possible (see long text)
+AA 303 You cannot post to this asset (Asset & & deactivated)
+AA 334 You cannot post to this asset (Asset & & blocked for acquisitions)
+AA 347 You cannot post to asset in company code & fiscal year &
+AA 362 Fiscal year & already closed in area &
+AA 396 Retirement/transfer on asset & & takes place with no values
+AA 462 You cannot reverse this transaction ...
+AA 614 Low value asset max.amount exceeded. No posting allowed
+AA 683 According to posting cycle, you should post period & next
+AA 686 Repeat run only possible in & &
+AA 701 Parameter 'New fiscal year' entered incorrectly
+AA 704 The target fiscal year is not the next fiscal year
+AA 710 Transaction type & is not defined
+AA 821 Company code & not defined in Asset Accounting
+AA 907 Asset & & marked for deletion
+AA 935 Legacy data transfer date &3 inconsistent w/ last closed fiscal year &2
+AP 003 Inv. program &1/&2 does not exist
+AP 004 Inv. program &1/&2 already exists
+AP 017 There is no responsible person with the number &1
+AP 049 Program positions already exist for &1/&2
+AP 212 Appropriation request &1 does not exist
+AU 067 No year-end close is necessary for company code &
+AU 070 Asset &1-&2 in company code &2 (depreciation incomplete)
+AU 075 Asset balance sheet values not completely posted
+AU 119 Fiscal year & is still open in company code &
+AW 002 Asset has no line items to settle
+AW 050 Line item settlement is not possible for asset & & &
+AW 380 Asset value date must be in fiscal year of posting date
+AW 603 Settlement to receiver type & not allowed
+BK 027 The document numbered & does not exist
+BK 114 The amount entered is larger than the amount to be reposted
+BK 241 Document &1, row &2 cannot be reposted
+BP 052 Sender and receiver are identical
+BP 187 Please enter a value > 0
+BP 227 Budget less than distribute budget: &1 &2 &3 &4
+BP 551 WBS element & is not a planning element
+BP 603 Item & budget exceeded
+BS 007 "&" is not allowed (&)
+BS 010 User status & does not exist in status profile &
+BS 013 System status & is active (&)
+CC 004 Change number & already exists
+CC 005 Change number & does not exist
+CJ 010 Project & already exists
+CJ 011 Project & does not exist
+CJ 020 WBS element & already exists
+CJ 021 WBS element & does not exist
+CJ 051 WBS element & is not an account assignment element
+CJ 052 WBS element & is not a billing element
+CJ 351 Project profile & does not exist.
+CJ 563 Finish date is earlier than start date
+CJ 679 You are not allowed to assign a network to WBS element &
+CK 344 Material & plant &: BOM not found
+CK 845 Cost estimate does not exist
+CN 009 Network & does not exist
+CN 052 Control key does not exist
+CN 450 Milestone & does not exist
+CN 684 Activity & was not released -> see log
+CN 812 Activity & does not exist in network &
+CO 017 Order & & & not found (check entry)
+CO 036 Enter order quantity
+CO 046 Material & cannot be produced in-house
+CO 086 Order is already released
+CO 281 Order & has missing parts
+CO 490 Order type-dependent parameters are missing for order type &1 in plant &2
+CO 524 No BOM exists for material & plant &
+CO 527 Enter sales order item
+CO 644 Material no. & of sales order not same as material number entered
+CO 663 Components have been issued for order &
+CO 755 Control key & is not defined (check entry)
+CP 185 Task list & does not exist
+CP 202 Group counter already exists for the routing
+CP 407 Operation number has already been assigned
+CR 117 Work center & in plant & does not exist
+CR 195 Resource & plant & already exists
+CX 061 Material '&' is not a component of the BOM
+F2 002 Account &1 does not exist
+F2 009 Bank details do not exist
+F2 042 Account &1 is currently blocked by user &2
+F2 049 Bank details have been duplicated
+F2 056 Changes have been made
+F2 068 Account &1 is an invalid reconciliation account in company code &2
+F2 077 Customer & & does not exist
+F2 079 Vendor & & does not exist
+F2 098 Complete bank key field
+F2 099 Complete bank account number field
+F2 126 Enter bank country
+F2 128 Vendor & is marked for deletion
+F2 131 Customer & is marked for deletion
+F2 151 Customer & already exists
+F2 153 Customer & has not been created
+F2 154 Customer &1 has not been created for company code &2
+F2 156 Customer &1 has not been created for sales area &2 &3 &4
+F2 161 Vendor & already exists
+F2 162 Vendor &1 already exists for company code &2
+F2 163 Vendor & has not been created
+F2 164 Vendor &1 has not been created for company code &2
+F2 166 Vendor &1 already exists for purchasing organization &2
+F2 402 Planning group & is not defined
+F2 546 Change in field &1 is not allowed
+F4 134 Asset class & is not defined
+F4 707 Credit limit/customer & does not exist
+F5 005 No down payments exist
+F5 034 Posting key & is not defined
+F5 035 Withholding tax code & is not defined for country &; correct
+F5 059 No items with the requested properties found
+F5 078 Posting without line items is not possible
+F5 102 Customer & is not defined in company code &
+F5 104 Vendor & is not defined in company code &
+F5 117 Check whether document has already been entered under number & & &
+F5 120 Company code & is not set up for the payment transaction
+F5 123 Define posting key for company code clearing &, &
+F5 165 Company code & is not defined
+F5 170 No open items were found
+F5 189 No changes saved - line item & was cleared in the meantime
+F5 201 Posting period & & is not open
+F5 260 There are no items active
+F5 263 The difference is too large for clearing
+F5 275 For the & fiscal year variant, no period is defined for &
+F5 286 Period &/& is not open for account type & and G/L &
+F5 303 No changes were made
+F5 308 Document includes already cleared items - reversal not possible
+F5 315 Last run is before the first run; correct
+F5 317 Next run is after the last run; correct
+F5 318 Next run is in the past
+F5 338 Account & is invalid since no open item management
+F5 351 Account & & is blocked for posting
+F5 353 Postings to account & (company code &) are only possible in currency &
+F5 354 Account & in company code & cannot be directly posted to
+F5 355 Account & in company code & is not a reconciliation account
+F5 360 Special documents are not reversible
+F5 361 Document was already reversed
+F5 362 Posting date must not be smaller than &
+F5 371 Purchasing document belongs to another supplier
+F5 459 No G/L accounts are defined for bank & and payment method &
+F5 497 Intercompany transaction & does not exist
+F5 502 Payment terms are missing
+F5 506 G/L account & is not defined in company code &
+F5 507 G/L account & is not defined in chart of accounts &
+F5 522 Reverse posting key specification is missing for posting key &
+F5 562 Account & can only be posted to internally in company code &
+F5 567 Period & is not allowed
+F5 597 Rules for act determination for transaction & in ch/acts & do not exist
+F5 601 Reversal date is before posting date
+F5 626 Special G/L indicator & is not defined
+F5 628 Posting key & is not defined for account type &
+F5 634 Reverse entire transaction &
+F5 673 Not possible to reverse the document in financial accounting
+F5 696 Enter an amount
+F5 702 Balance in transaction currency
+F5 703 Balance in local currency
+F5 704 Inconsistent amounts
+F5 727 Maximum number of items in FI reached
+F5 761 Posting key & does not permit specification of a special G/L indicator
+F5 808 Field & is a required field for G/L account & &
+F5 814 Document type & not defined
+F5A 011 Cash journal &1 does not exist in company code &2
+F5A 055 Payment amount is larger than cash on hand. Change amount
+F5A 078 Field content cannot be changed
+F5A 333 Create business transaction &1 in Customizing for cash journal
+F5A 397 Document & & does not exist in fiscal year &
+FAGL_LEDGER_CUST 003 Ledger group &1 not found
+FAGL_LEDGER_CUST 013 Changes cannot be made to leading ledger
+FAGL_LEDGER_CUST 069 Ledger &1 is not active in company code &2
+FAGL_LEDGER_CUST 080 New General Ledger Accounting is not active
+FB 774 No account statement exists for the specified key
+FC 076 An entry with this key already exists
+FD 320 Bank statement already exists: & & & &
+FF 704 Tax code & in procedure & is invalid
+FM 015 Dunning run & & exists already
+FP 003 Document date and posting date are in different fiscal years
+FP 041 Changing of document number or fiscal year not possible here
+FP 050 Planning date is in the past
+FP 076 Parked document & & & does not exist
+FP 080 No input VBSEGS & & & &
+FP 082 Doc.contains materials/purch.orders items (only to be processed in MM)
+FP 089 Document not parked since no changes carried out
+FR 005 Account determination for transaction &1 is missing for account &2 &3 &4
+FS 542 Inconsistency: Check number & has already been allocated
+FS 551 Document & & & already exists in the check file
+FS 560 New check number range is not in a lot
+FS 562 Restart number is not in the check file or is not a From-number
+FS 565 Document & & & is not a payment document
+FS 584 Cashed checks cannot be processed
+FS 585 Voided checks cannot be processed
+FS 598 Document & & & is not a clearing document
+FS 641 Check the entered check number &
+FV 613 Item was already posted with document number &
+FZ 017 & is not a house bank for company code &; correct
+FZ 024 Block key & is not defined; correct entry
+FZ 333 Payment run & & has already been carried out
+FZ 503 Item is blocked for payment
+FZ 913 Run ID & already exists for run date &
+GA 007 Postings exist for cycle &, starting date &
+GA 027 The total percentage must not exceed 100%
+GA 504 Cycle & has not been created
+GA 717 No receiver tracing factors defined
+GA 838 No value fields assigned to cost element &2
+HRTIM00REC 014 Not enough quota &1 for attendance/absence &2 on &3 for personnel no. &4
+HRTIM00REC 075 Absence type &1 for grouping &2 not found on &3
+IE 063 Equipment & does not exist
+IL 100 Functional location & does not exist
+IL 101 Functional location & already exists
+IM 108 Code & does not exist
+IM 261 PM notification already completed
+IM 408 Notification & completed
+IM 421 Notification type & not defined
+IM 472 Malfunction end is before malfunction start
+IM 502 Notification & does not exist
+IM 710 Position &1 does not exist
+IO 217 Serial number profile of material & does not allow serial numbers
+IO 231 Stock data of serial number &1 not suitable for movement
+IP 320 Maintenance plan & does not exist
+IR 001 Measuring point & does not exist
+IR 032 Counter reading smaller than in previous document &
+K5 033 Period &1 is locked for company code &2
+KD 006 Enter an existing order
+KD 023 No settlement rule exists for object number &
+KD 058 Enter a receiver
+KD 086 No settlement rule is defined
+KD 237 The order cannot be settled
+KD 304 Object type & is not a valid receiver in settlement profile &
+KD 514 Complete PA transfer structure &
+KD 562 Settlement type &: Total percentage in distribution rules <> 100%
+KE 099 Enter a value
+KE 304 No number range has been defined for record type &
+KE 387 Profitability segment number & does not exist
+KE 479 Costing-based Profitability Analysis is not active!
+KE 891 Operating concern &2 does not contain value field &1
+KG 325 Record type & does not exist
+KG 573 Characteristic & is not allowed
+KG 848 The distribution profile & does not exist
+KI 100 The CO account assignment object belongs to company code &3, not &4
+KI 161 Cost center &/& does not exist on &.
+KI 170 Cost center &1/&2 locked for primary postings at this time
+KI 172 Cost center &1/&2 is locked for secondary postings at this time
+KI 235 Account & requires an assignment to a CO object
+KI 708 No activity price found for &1.
+KJ 629 The object has no results analysis key
+KM 136 Profit center &/& is locked for the date &
+KM 180 Profit center already exists in controlling area &
+KM 705 Profit center & does not exist
+KM 863 No account found for account determination key &1 in chart of accounts &2
+KO 023 Order type & has invalid order category
+KO 101 Order & is not an internal order
+KO 104 Order & does not exist
+KO 120 Order type & is not valid for internal orders
+KO 447 There is still a purchase order commitment for &
+KO 464 The order has been technically completed
+KO 467 Balance for the order is not zero
+KO 505 Balance of & is not zero
+KP 202 Version & is not allowed for planning
+KP 232 Version does not exist
+KP 573 Activity type & for cost center &, fiscal year &, is not planned.
+KS 053 Cost element category & is not allowed
+KS 114 Cost center & & does not exist at & .
+KS 134 Field change &1 is not possible (transaction data already exists)
+KS 182 Cost center &1 already exists on the database
+KS 185 Cost element &1 already exists on the database
+KS 210 Cost center &2 does not exist
+KS 211 Cost element &2 does not exist
+KS 212 Activity type &2 does not exist
+KS 213 Cost center &2 does not exist completely from &3 to &4
+KS 304 Statistical key figure & does not exist
+L1 120 There is no quant in storage bin &
+L1 157 The special character "/" must not be used in the storage bin name
+L1 170 Storage bin & is already blocked
+L1 500 Error while creating a storage bin record
+L3 006 Control data for storage type & is missing
+L3 009 No destination storage bin to be found in storage type &
+L3 046 Transfer requirement & does not exist (check your entry)
+L3 057 Scheduled quantity > available quantity = &
+L3 179 Storage bin & blocked for stock removals
+L3 180 Storage bin & blocked for stock placements
+L3 354 Transfer order & already confirmed or cancelled, or cancellat. sent
+L3 500 Storage bin & & & does not exist
+L3 571 Transfer order is already confirmed
+L3 580 Transfer order does not exist
+L4 021 Inventory item & does not exist
+L4 051 Count already entered
+L4 064 Inventory count not yet entered for all quants
+L4 134 Select storage bins
+LR 033 Personnel number & does not exist on &
+LR 140 Enter an activity type
+M3 020 Material & is locked by the user &
+M3 102 Plant & does not exist
+M3 103 Storage location & does not exist in plant &
+M3 104 The material type & does not exist
+M3 110 The MRP type & does not exist
+M3 129 The valuation class & does not exist
+M3 131 With price control V, enter a moving average price
+M3 132 With price control S, enter a standard price
+M3 147 No view & for industry sector ref. & and mat. type ref. &
+M3 180 Valuation class & not allowed for material type &
+M3 189 The base unit of measure cannot be changed; choose "Display errors"
+M3 220 Master record already exists
+M3 305 The material & does not exist or is not activated
+M3 307 Material already maintained for this transaction/event
+M3 310 Material type & copied from master record
+M3 334 Unit of measure & does not exist
+M3 351 Material & not maintained in plant &
+M3 368 The valuation class cannot be changed, choose 'Display error'
+M3 801 Material & changed
+M7 001 Check table &: entry & & & does not exist
+M7 003 Enter a purchase order
+M7 018 Enter &
+M7 019 Combination of movement type & & and function selected not possible
+M7 021 Deficit of & & & &
+M7 022 & exceeded by & & &
+M7 036 No goods receipt possible for purchase order & &
+M7 039 Enter a storage location
+M7 040 Enter a quantity
+M7 053 Posting only possible in periods &1 and &2 in company code &3
+M7 060 Document & posted
+M7 061 Document does not contain any items
+M7 067 All items of document & already cancelled/reversed
+M7 071 Enter a vendor for special stock &
+M7 081 No account assignment for purchase order & item &
+M7 090 Accounting data not yet maintained for material & &
+M7 127 Material & & & flagged for deletion
+M7 157 Stock type & not supported
+M7 189 Document & cannot be changed, cancelled, or copied
+M7 220 Movement type does not exist
+M7 231 Specified cost center & does not exist
+M7 294 Enter a network
+M7 336 Material docmt &1 &2 &3 does not exist
+M7 464 A provisional/final invoice already exists for material document &
+M7 500 Reservation for & is not possible. (Choose another movement type)
+M7 503 No storage location data for & in & &
+M7 508 The reserved quantity is zero
+M7 520 Reservation & does not exist
+M7 522 Reservation created automatically. No manual changes possible
+M7 674 Item & of the reservation & is deleted
+M7 675 Item & does not exist in reservation &
+M7 690 Item & is not counted yet (no change possible)
+M7 691 & & & & is not contained in the physical inventory document
+M7 692 Difference for & & & & already posted
+M7 700 Physical inventory for & & & & is already active
+M7 704 Item & counted (no changes possible)
+M7 721 Posting of diffs. not possible (first perform count for document)
+M7 739 Document & does not contain any items for recount
+M7 810 Document & does not exist
+M7 848 No reservation items exist for the specified data
+M7 849 Plant & does not belong to company code &
+M7 873 Movement type & is not allowed
+M7 892 Plant & does not exist
+M7 900 Enter at least one delivery or purchasing document
+M8 010 Purchase order & does not exist
+M8 014 No delivery costs exist for purchase order & &
+M8 023 Purchase order & not created in company code &
+M8 054 Enter a G/L account
+M8 060 Document no. & created
+M8 080 Reversal quantity greater than quantity invoiced to date
+M8 095 Currency entered differs from currency & in PO &
+M8 108 Check if invoice already entered under accounting doc. no. & &
+M8 137 Posting with quantity zero not allowed
+M8 147 Account determination for entry & not possible
+M8 184 Invoice document & & does not exist
+M8 190 Enter a vendor
+M8 256 Parked document & was posted &
+M8 257 Parked document & was deleted
+M8 286 Different invoicing party & planned in purchase order &
+M8 312 No goods receipt exists: You cannot enter the invoice
+M8 316 Enter a WBS element
+M8 351 Document already reversed with document &1 (fiscal year &2)
+M8 382 Invoice &1 &2 is not blocked for payment
+M8 415 Document &1 &2 is an account maintenance document
+M8 429 Enter a reference to a valid goods receipt (line &4)
+M8 451 Document does not exist
+M8 462 Check if invoice already entered as logistics inv. doc. number & &
+M8 504 Quantity invoiced greater than goods receipt quantity
+M8 534 Balance not zero: &  debits: &  credits: &
+M8 603 No invoice items selected
+M8 712 No GR documents found
+ME 013 Document type &1 not allowed with doc.  category &2 (Please check input)
+ME 022 Vendor & blocked
+ME 023 Vendor & blocked for purchasing organization &
+ME 025 Vendor & flagged for deletion for purchasing organization &
+ME 046 Material & not maintained by Purchasing
+ME 076 No consignment price data created for vendor &
+ME 083 Enter & &
+ME 100 Release with code & not possible (Please choose another code)
+ME 102 Release prerequisite not fulfilled
+ME 106 Release effected with release code &
+ME 127 Valuation data for material &, valuation type &, not maintained
+ME 260 No suitable purchasing documents found
+ME 298 Purchasing document & not subject to release strategy
+ME 390 Purchasing document & not yet released
+ME 493 Purchase requisition & not subject to a release strategy
+ME 620 Contract item & & has been deleted (release order not possible)
+ME 673 Please enter either material or short text
+ME 701 Purchasing document & does not exist
+ME 706 Item &1 of purchasing document &2 does not exist
+ME 713 Item & for purchasing document & has deletion indicator &
+ME 714 No invoice expected for item & of purchasing document &
+ME 719 Item category & does not exist (Please correct)
+ME 756 Purchasing organization & does not exist
+ME 831 No release requiring outputting exists for scheduling agreement &1
+ME 876 The contract is valid from & until &
+MM 209 The plant-specific material status & does not exist
+NR 751 For object &1 &2, number range interval &3 does not exist &4
+PG 002 Person already hired
+PG 009 No data stored for & in the selected period
+PG 044 No data exists for personnel number &
+PG 136 Control record was not created (PA03) for payroll area &1
+PG 220 Start date before initial entry date (&)
+PG 301 No entry in table & for &
+PG 311 Action type & not available
+PG 329 Infotype &1 not supported
+PG 474 The employee left on &1
+PG 555 This action is not possible for status &1 of payroll area &2
+PN 009 No payroll results
+PN 805 No employees selected
+QE 086 Enter an operation
+QE 104 Inspection lot does not exist
+QE 162 Inspection lot & does not exist
+QE 181 Characteristic results cannot be recorded for inspection lot &
+QE 264 You have not recorded characteristic results for operation &
+QM 027 Operation &2 does not exist for order &1 in routing &3
+QM 110 Notification &1 does not exist
+QM 160 Usage decision for the inspection lot was already made
+QM 195 Material document is not valid for the purchasing document you entered
+QM 254 Storage location & is managed by warehouse management (LE-WM)
+QV 116 Usage decision for lot & & is saved
+QV 118 The sum of the quantities that still must be posted is &
+QV 126 Inspections are still open
+RP 154 Date is before the start date of the data record
+RU 014 Operation &1 of sequence &2 is already finally confirmed
+RU 062 Confirmation & counter & is already cancelled
+RU 122 Confirmation & counter & does not exist (check entry)
+RU 123 You cannot cancel confirmation & counter &
+RU 125 Order & is not released
+RU 176 Confirmation does not exist or has been cancelled
+RU 207 Activity & not found in network &
+RU 283 Operation &1 in order &2 does not exist
+RU 494 Order & closed
+RU 511 Confirmation & with counter & does not exist
+RW 605 Document posted successfully: &1 &2 &3
+RW 606 Incorrect +/- sign in value field for segment &
+RW 609 Error in document: &1 &2 &3
+SE 316 Enter a price
+SE 371 Value of service item exceeds allowed value limit
+SE 501 Purchase order item is not a service item
+SE 553 No conversion from & & possible
+SG 105 Enter rate & / & rate type & for & in the system settings
+SV 004 No entries found that match selection criteria
+V1 030 Material &1 is not defined for sales from &2
+V1 129 Account assignment category & has not been defined
+V1 302 SD document & is not in the database or has been archived
+V1 311 &1 &2 has been saved
+V1 312 Sales document type & is not defined
+V1 320 No item category available (Table T184 &1 &2 &3 &4)
+V1 331 Item & does not exist
+V1 355 Process sales document type &1 with transaction &2
+V1 382 Material &1 is not defined for sales org.&2,  distr.chan.&3,  language &4
+V1 399 Date is in the past
+V1 406 Material & is marked for deletion
+V1 471 Copying in sales document type &1 from &2 &3 &4 has not been defined
+V1 518 For item &1, the following has already been invoiced: &2 &3
+V1 603 A production order already exists for item &
+V1 695 Target value from contract &1, item &2 has been exceeded
+V1 742 Conversion factors from material &1 for unit of measure &2 are missing
+V1 762 Maintain plant & for the sales area
+V1 800 Document is complete
+V1 801 Pricing error: Mandatory condition & is missing
+VB 627 No output was selected
+VF 014 The document is blocked for billing
+VF 016 The document is not relevant for billing
+VF 017 The document has already been fully invoiced
+VF 033 Document & does not exist
+VF 041 Billing document & does not exist
+VF 059 The document has already been passed on to accounting
+VF 060 The document is not relevant for accounting
+VF 064 Document & is blocked for billing
+VF 066 Goods issue has not been posted for the delivery
+VF 073 Pricing error in item &
+VF 128 Billing document is already cancelled
+VF 193 The billing document &1 is already cleared.
+VF 312 Billing type & is not defined
+VF 522 You can only cancel billing type &1 with a billing type &2
+VG 011 ISO unit of measure & is not assigned (item &)
+VK 008 Sales org. &1, dist. channel &2 not maintained for material &3
+VK 024 Table &1 is not defined for use with condition type &2
+VK 056 Material & does not exist
+VK 065 The condition record entered already exists
+VK 109 Enter an item in every field
+VK 173 Sales area &1 &2 &3 does not exist
+VK 241 Validity periods for condition records exceed the agrmt validity period
+VK 329 No Records Exist For the Selection Entered
+VK 423 Enter a valid value
+VL 019 Picked quantity is larger than the quantity to be delivered
+VL 028 Material & has status: &
+VL 048 Sales order is blocked for delivery: &
+VL 049 The customer has requested complete delivery
+VL 060 Order blocked for delivery as a result of credit check
+VL 113 Enter a shipping point
+VL 164 Delivery already contained in a shipment
+VL 184 Delivery blocked for goods issue (reason: &)
+VL 186 Delivery is already fully invoiced
+VL 248 No schedule lines due for delivery up to the selected date
+VL 303 Sales order & does not exist
+VL 309 Delivery type & is not defined
+VL 316 Sales area & & & is not defined
+VL 323 Select at least one item
+VL 326 Plant & is not defined
+VL 455 No delivery-relevant items in order &1, order type &2
+VL 559 Delivery &1 does not exist in the database or in the archive
+VL 602 Goods issue has already been posted for delivery
+VL 609 Delivery has not yet been put away / picked (completely)
+VN 024 Output & is not defined
+VP 009 Document address for one-time customer &1 not yet created
+VP 112 Please enter sold-to party or ship-to party
+VP 192 Customer & has order block  (&)
+VP 197 Sold-to party & not maintained for sales area & & &
+VP 201 Customer & not maintained for sales area & & &
+VP 212 Ship-to party &1 is not assigned to sold-to party &2
+VP 300 Sold-to party cannot be determined
+VW 004 Transportation planning point & does not exist
+VW 010 Shipment & does not exist
+VW 238 Shipment &1: Status '&2' already set
+VY 120 Shipment &1 is not relevant for shipment costs calculation
+VY 122 Shipment costs already calculated for shipment &1

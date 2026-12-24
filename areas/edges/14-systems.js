@@ -78,7 +78,7 @@ function copy(sys, c, name, path) {
 function change(db, { t, row, other }) { const k = Object.fromEntries(keysOf(t).map(f => [f, row[f]])); if (other) db.update(t, k, other); else { db.delete(t, k); } }
 
 // Tables that every system has for itself: names of systems, connections, current settings
-const OWN = new Set('T000 TBDLS TBDLST RFCDES RFCATTRIB EDPP1 EDP12 EDP13 EDP21 EDIPOA EDIPOD EDIPORT TBD05 TBD06 T001B TCURR NRIV MARV T009Y T093B T093D TVARVC'.split(' '));
+const OWN = new Set('T000 TBDLS TBDLST RFCDES RFCATTRIB EDPP1 EDP12 EDP13 EDP21 EDIPOA EDIPOD EDIPORT TBD05 TBD06 T001B TCURR NRIV MARV T009Y T093B T093D TVARVC ROOSPRMSC ROOSPRMSF RSBASIDOC'.split(' '));
 export function settingDifferences(a, b) {
   const out = [], read = (db, t) => { const cl = t.fields[0]?.type === 'CLNT', ks = keysOf(t.name), st = db.sql.prepare(`SELECT * FROM ${q(t.name)}${cl ? ` WHERE ${q(t.fields[0].name)}=?` : ''}`); return new Map(st.all(...(cl ? [db.mandt] : [])).map(r => { if (cl) delete r[t.fields[0].name]; return [ks.map(k => r[k]).join('\0'), r]; })); };
   for (const t of Object.values(DD)) { if (!'CG'.includes(t.delivery || '-') || isView(t.name) || OWN.has(t.name)) continue; const x = read(a, t), y = read(b, t); for (const [k, r] of x) { const s = y.get(k); if (!s) out.push([t.name, r, 'only in the first']); else { const f = Object.keys(r).filter(f => r[f] !== s[f] && !(typeof r[f] === 'string' && r[f].includes('CLNT'))); if (f.length) out.push([t.name, r, f.map(f => `${f} ${r[f]} here, ${s[f]} there`).join(', ')]); } } for (const [k, r] of y) if (!x.has(k)) out.push([t.name, r, 'only in the second']); }

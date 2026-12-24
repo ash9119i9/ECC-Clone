@@ -3,6 +3,7 @@ import { addDays, pad, daysBetween, r2, weekday } from '../../core/util.js';
 import { lines } from '../kit.js';
 import { ESI_LIMIT, MOLGA, PLVAR, WAGE, isScaled, levels, levelOf, scalePay } from './settings.js';
 import { ctxNumber } from './plant.js';
+import { contract, personal } from '../../modules/habits.js';
 
 export const END = '99991231', NO_POSITION = '99999999', GO = '20140401';
 const MEN = 'Aakash Aditya Akhil Amar Amit Anand Aniket Ankush Arun Ashok Atul Baban Balaji Bharat Chandan Damodar Datta Deepak Devendra Dhananjay Eknath Ganesh Gopal Govind Hanumant Imran Irfan Ishwar Jagdish Javed Kailash Kiran Kishor Laxman Mangesh Manoj Mohan Mukund Nagesh Nitin Pandurang Prashant Rajendra Ramesh Ravindra Sagar Salim Sambhaji Sandeep Santosh Satish Shankar Sharad Shivaji Sudhir Sunil Tanaji Umesh Vijay Vilas Vishal Yusuf'.split(' ');
@@ -72,7 +73,7 @@ const hold = (ctx, plans, pernr, begda, endda = END) => relate(ctx, ['S', plans]
 export function vacate(ctx, plans, pernr, day) { for (const [t, id, sobid] of [['S', plans, pernr], ['P', pernr, plans]]) ctx.db.update('HRP1001', { OTYPE: t, OBJID: id, RELAT: '008', SOBID: sobid, ENDDA: END }, { ENDDA: day, ...admin(ctx) }); }
 
 // ---------- Employees ----------
-const assignment = (p, x = {}) => ({ BUKRS: p.bukrs, WERKS: p.persa, PERSG: p.persg, PERSK: p.persk, VDSK1: p.persa, GSBER: '', BTRTL: p.btrtl, JUPER: p.bukrs, ABKRS: p.bukrs === '2000' ? 'RX' : 'RP', KOSTL: p.kostl, ORGEH: p.orgeh, PLANS: p.plans || NO_POSITION, STELL: p.stell, SACHA: '001', SACHP: '001', SACHZ: '001', SNAME: `${p.last} ${p.first}`.toUpperCase().slice(0, 30), ENAME: fullName(p), OTYPE: 'S', KOKRS: '1000', ...x });
+const assignment = (p, x = {}) => ({ BUKRS: p.bukrs, WERKS: p.persa, PERSG: p.persg, PERSK: p.persk, VDSK1: p.persa, GSBER: '', ANSVH: contract(p.persk), BTRTL: p.btrtl, JUPER: p.bukrs, ABKRS: p.bukrs === '2000' ? 'RX' : 'RP', KOSTL: p.kostl, ORGEH: p.orgeh, PLANS: p.plans || NO_POSITION, STELL: p.stell, SACHA: '001', SACHP: '001', SACHZ: '001', SNAME: `${p.last} ${p.first}`.toUpperCase().slice(0, 30), ENAME: fullName(p), OTYPE: 'S', KOKRS: '1000', ...x });
 export const wages = (persk, basic) => { const hra = Math.round(basic * 0.4 / 10) * 10, conv = persk[0] === 'D' || persk[0] === 'M' ? 3200 : 1600, special = Math.round(basic * { W: 0.22, T: 0.1, S: 0.42, M: 0.62, D: 0.75 }[persk[0]] / 10) * 10; return [['1000', basic], ['1010', hra], ['1020', conv], ['1030', special]]; };
 function basicPay(ctx, p, basic, begda, endda, level = levelOf(p.persk, basic, begda)) {
   const w = wages(p.persk, basic), total = w.reduce((s, x) => s + x[1], 0), row = {}; w.forEach(([l, b], i) => { row['LGA0' + (i + 1)] = l; row['BET0' + (i + 1)] = b; });
@@ -89,14 +90,15 @@ export function hire(ctx, p, { raises = [], moves = [], when = () => ctx } = {})
   add(ctx, 'PA0000', pernr, p.hire, { MASSN: '01', MASSG: p.replaces ? '02' : '01', STAT1: '1', STAT2: '3', STAT3: '1' }, moves.length ? addDays(moves[0].until, 0) : END);
   let start = p.hire; for (const [i, m] of moves.entries()) { add(ctx, 'PA0001', pernr, start, assignment({ ...p, ...m }), m.until); hold(ctx, m.plans, pernr, start, m.until); start = addDays(m.until, 1); add(ctx, 'PA0000', pernr, start, { MASSN: '02', MASSG: '01', STAT1: '1', STAT2: '3', STAT3: '1' }, moves[i + 1]?.until || END); }
   add(ctx, 'PA0001', pernr, start, assignment(p)); if (p.plans && p.plans !== NO_POSITION) hold(ctx, p.plans, pernr, start);
-  add(ctx, 'PA0002', pernr, p.birth, { NACHN: p.last, VORNA: p.first, ANRED: p.sex === 'M' ? '1' : '2', GESCH: p.sex === 'M' ? '1' : '2', GBDAT: p.birth, GBLND: 'IN', NATIO: 'IN', SPRSL: 'E', FAMST: p.married ? '1' : '0', ANZKD: p.kids || 0, KNZNM: '00', GBJHR: p.birth.slice(0, 4), GBMON: p.birth.slice(4, 6), GBTAG: p.birth.slice(6), NCHMC: p.last.toUpperCase().slice(0, 25), VNAMC: p.first.toUpperCase() });
+  const more = personal(ctx, p, { towns: ['Satara', 'Sangli', 'Solapur', 'Nashik', 'Ahmednagar', 'Kolhapur', 'Baramati', 'Latur', 'Mumbai', 'Nagpur'], men: MEN, districts: ['Haveli', 'Mulshi', 'Khed', 'Maval'] });
+  add(ctx, 'PA0002', pernr, p.birth, { ...more.PA0002, NACHN: p.last, VORNA: p.first, ANRED: p.sex === 'M' ? '1' : '2', GESCH: p.sex === 'M' ? '1' : '2', GBDAT: p.birth, GBLND: 'IN', NATIO: 'IN', SPRSL: 'E', FAMST: p.married ? '1' : '0', ANZKD: p.kids || 0, KNZNM: '00', GBJHR: p.birth.slice(0, 4), GBMON: p.birth.slice(4, 6), GBTAG: p.birth.slice(6), NCHMC: p.last.toUpperCase().slice(0, 25), VNAMC: p.first.toUpperCase() });
   ctx.db.insert('PA0003', { PERNR: pernr, ENDDA: END, BEGDA: '18000101', SEQNR: '000', ...admin(ctx), PRDAT: '99991231', RRDAT: '', VIEKN: MOLGA, ABRDT: p.accounted || '' });
-  add(ctx, 'PA0006', pernr, p.hire, { SUBTY: '1', ANSSA: '1', STRAS: p.street, ORT01: p.city, PSTLZ: p.pstlz, LAND1: 'IN', STATE: '13', TELNR: p.phone });
+  add(ctx, 'PA0006', pernr, p.hire, { ...more.PA0006, SUBTY: '1', ANSSA: '1', STRAS: p.street, ORT01: p.city, PSTLZ: p.pstlz, LAND1: 'IN', STATE: '13', TELNR: p.phone });
   add(ctx, 'PA0007', pernr, from, { SCHKZ: p.persk[0] === 'W' || p.persk === 'TR' ? 'SHFT' : 'GENL', ZTERF: p.persk[0] === 'W' ? '1' : '9', ...(h => ({ EMPCT: Math.round(h / 48 * 100), MOSTD: r2(h * 13 / 3), WOSTD: h, ARBST: r2(h / 6), WKWDY: 6, JRSTD: h * 52 }))(p.hours || 48) });
   const steps = raises.length ? raises : [{ day: from, basic: p.basic, level: p.level }]; steps.forEach((x, i) => { const next = steps[i + 1], by = (next || (i ? x : 0)).entered; basicPay(by ? when(by) : ctx, p, x.basic, x.day, next ? addDays(next.day, -1) : END, x.level); });
   bank(ctx, p, p.bank, from); for (const [l, a] of p.recurring || []) add(ctx, 'PA0014', pernr, from, { SUBTY: l, LGART: l, BETRG: a, WAERS: 'INR' });
   for (const [i, f] of (p.family || []).entries()) { const since = f.birth > from ? f.birth : from; add(since > from ? when(since) : ctx, 'PA0021', pernr, since, { SUBTY: f.type, FAMSA: f.type, OBJPS: f.type === '2' ? pad(p.family.slice(0, i + 1).filter(x => x.type === '2').length, 2) : '', FANAM: f.last, FAVOR: f.first, FASEX: f.sex === 'M' ? '1' : '2', FGBDT: f.birth, FGBLD: 'IN', FANAT: 'IN' }); }
-  if (p.school) add(ctx, 'PA0022', pernr, p.school.from, { SUBTY: p.school.type, SLART: p.school.type, INSTI: p.school.name, SLAND: 'IN', ANZKL: p.school.years, ANZEH: '012' }, p.school.to);
+  if (p.school) add(ctx, 'PA0022', pernr, p.school.from, { SUBTY: p.school.type, SLART: p.school.type, INSTI: p.school.name, SLAND: 'IN', ANZKL: p.school.years, ANZEH: '013' }, p.school.to);
   // Tax number, provident fund, and state insurance as long as the monthly pay is within its limit. Some numbers were never entered.
   if (p.ids.pan) add(ctx, 'PA0185', pernr, from, { SUBTY: '02', ICTYP: '02', ICNUM: p.ids.pan }); add(ctx, 'PA0587', pernr, from, { EEPFN: p.ids.pf, EEPNN: p.ids.pf });
   if (insured(ctx, pernr, steps[0].basic, p.persk, from)) { const i = steps.findIndex(x => !insured(ctx, pernr, x.basic, p.persk, x.day)), by = steps[i]?.entered; add(by ? when(by) : ctx, 'PA0588', pernr, from, { SUBTY: '0001', SCHTY: '0001', ESINO: p.ids.esi, TICNO: p.ids.esi ? '' : p.ids.tic }, i < 0 ? END : addDays(steps[i].day, -1)); }
@@ -104,32 +106,32 @@ export function hire(ctx, p, { raises = [], moves = [], when = () => ctx } = {})
   if (p.user) add(ctx, 'PA0105', pernr, p.userFrom || from, { SUBTY: '0001', USRTY: '0001', USRID: p.user }); if (p.email) add(ctx, 'PA0105', pernr, from, { SUBTY: '0010', USRTY: '0010', USRID_LONG: p.email });
   return pernr;
 }
-const current = (ctx, t, pernr) => ctx.db.one(t, { PERNR: pernr, ENDDA: END }) || ctx.error('PG', '001', `No data stored for person ${pernr} in infotype ${t.slice(2)}`);
+const current = (ctx, t, pernr) => ctx.db.one(t, { PERNR: pernr, ENDDA: END }) || ctx.error('PG', '009', `No data stored for Infotype ${t.slice(2)} in the selected period`);
 // Leaving. date is the first day without employment. It may lie in the past, when the papers come late.
 export function leave(ctx, p) {
-  const a = current(ctx, 'PA0000', p.pernr), o = current(ctx, 'PA0001', p.pernr); if (a.STAT2 === '0') ctx.error('PG', '032', `Person ${p.pernr} has already left`); if (p.date <= a.BEGDA) ctx.error('PG', '220', 'The start date is before the last action'); const last = addDays(p.date, -1);
+  const a = current(ctx, 'PA0000', p.pernr), o = current(ctx, 'PA0001', p.pernr); if (a.STAT2 === '0') ctx.error('PG', '474', `The employee left on ${a.BEGDA}`); if (p.date <= a.BEGDA) ctx.error('PG', '220', `Start date before initial entry date (${a.BEGDA})`); const last = addDays(p.date, -1);
   cut(ctx, 'PA0000', { PERNR: p.pernr }, last); add(ctx, 'PA0000', p.pernr, p.date, { MASSN: '10', MASSG: p.reason || '01', STAT1: a.STAT1, STAT2: '0', STAT3: '0' });
   const { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...rest } = o; if (o.BEGDA < p.date) { cut(ctx, 'PA0001', { PERNR: p.pernr }, last); add(ctx, 'PA0001', p.pernr, p.date, { ...rest, PLANS: NO_POSITION }); }
   if (o.PLANS !== NO_POSITION) vacate(ctx, o.PLANS, p.pernr, last); ctx.db.update('PA0014', { PERNR: p.pernr, ENDDA: END }, { ENDDA: last, ...admin(ctx) }); return { pernr: p.pernr };
 }
 export function reenter(ctx, p) {
-  const o = current(ctx, 'PA0001', p.pernr), before = addDays(p.date, -1); if (current(ctx, 'PA0000', p.pernr).STAT2 !== '0') ctx.error('PG', '033', `Person ${p.pernr} is still employed`);
+  const o = current(ctx, 'PA0001', p.pernr), before = addDays(p.date, -1); if (current(ctx, 'PA0000', p.pernr).STAT2 !== '0') ctx.error('PG', '002', 'Person already hired');
   cut(ctx, 'PA0000', { PERNR: p.pernr }, before); add(ctx, 'PA0000', p.pernr, p.date, { MASSN: '12', MASSG: '01', STAT1: '1', STAT2: '3', STAT3: '1' }); const { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...rest } = o; cut(ctx, 'PA0001', { PERNR: p.pernr }, before); add(ctx, 'PA0001', p.pernr, p.date, { ...rest, PLANS: p.plans }); hold(ctx, p.plans, p.pernr, p.date); return { pernr: p.pernr };
 }
 // Organisational change. Without a position the person stays on SAP's default position 99999999.
 export function move(ctx, p) { // seat: a new position is made for the person
   if (p.seat) p.plans = position(ctx, { ...p.seat, begda: p.date });
-  const o = current(ctx, 'PA0001', p.pernr), before = addDays(p.date, -1), { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...rest } = o; if (o.BEGDA >= p.date) ctx.error('PG', '220', 'The start date is before the last action');
+  const o = current(ctx, 'PA0001', p.pernr), before = addDays(p.date, -1), { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...rest } = o; if (o.BEGDA >= p.date) ctx.error('PG', '220', `Start date before initial entry date (${o.BEGDA})`);
   cut(ctx, 'PA0000', { PERNR: p.pernr }, before); add(ctx, 'PA0000', p.pernr, p.date, { MASSN: '02', MASSG: '01', STAT1: '1', STAT2: '3', STAT3: '1' }); if (o.PLANS !== NO_POSITION) vacate(ctx, o.PLANS, p.pernr, before);
   cut(ctx, 'PA0001', { PERNR: p.pernr }, before); add(ctx, 'PA0001', p.pernr, p.date, { ...rest, PLANS: p.plans || NO_POSITION, ...(p.orgeh && { ORGEH: p.orgeh }), ...(p.kostl && { KOSTL: p.kostl }), ...(p.stell && { STELL: p.stell }), ...(p.btrtl && { BTRTL: p.btrtl, WERKS: p.persa, VDSK1: p.persa }) }); if (p.plans) hold(ctx, p.plans, p.pernr, p.date); return { pernr: p.pernr, plans: p.plans };
 }
-const PA40 = (ctx, p) => { const f = { '01': x => ({ pernr: hire(ctx, x.person) }), '02': x => move(ctx, x), 10: x => leave(ctx, x), 12: x => reenter(ctx, x) }[p.massn] || ctx.error('PG', '020', `Action ${p.massn} is not defined`); return f(p); };
+const PA40 = (ctx, p) => { const f = { '01': x => ({ pernr: hire(ctx, x.person) }), '02': x => move(ctx, x), 10: x => leave(ctx, x), 12: x => reenter(ctx, x) }[p.massn] || ctx.error('PG', '311', `Action type ${p.massn} not available`); return f(p); };
 // PA30 { pernr, infty, ... }: 0006 address, 0008 basic pay, 0009 bank, 0014 recurring and 0015 single payment, 0031 other personnel numbers of the same person, 0045 loan, 0105 communication
 function PA30(ctx, p) {
   const before = p.begda && addDays(p.begda, -1), db = ctx.db, o = current(ctx, 'PA0001', p.pernr), who = { pernr: p.pernr, persk: o.PERSK };
-  if (p.infty === '0008') { const old = current(ctx, 'PA0008', p.pernr); if (old.BEGDA >= p.begda) ctx.error('PG', '014', 'The start date is before the last record'); cut(ctx, 'PA0008', { PERNR: p.pernr }, before); const basic = p.basic ?? db.query(`SELECT "BETRG" b FROM "T510" WHERE "MANDT"=? AND "MOLGA"=? AND "TRFGR"=? AND "TRFST"=? AND "BEGDA"<=? AND "ENDDA">=?`, db.mandt, MOLGA, o.PERSK, pad(p.level, 2), p.begda, p.begda)[0]?.b; if (!basic) ctx.error('PG', '626', `No entry in table T510 for ${o.PERSK} ${p.level}`); basicPay(ctx, who, basic, p.begda, END, p.level); if (!insured(ctx, p.pernr, basic, o.PERSK, p.begda)) cut(ctx, 'PA0588', { PERNR: p.pernr, SUBTY: '0001' }, before); retro(ctx, p.pernr, p.begda); if (p.action && current(ctx, 'PA0000', p.pernr).BEGDA < p.begda) { cut(ctx, 'PA0000', { PERNR: p.pernr }, before); add(ctx, 'PA0000', p.pernr, p.begda, { MASSN: '03', MASSG: '01', STAT1: '1', STAT2: '3', STAT3: '1' }); } }
+  if (p.infty === '0008') { const old = current(ctx, 'PA0008', p.pernr); if (old.BEGDA >= p.begda) ctx.error('RP', '154', 'Date is before the start date of the data record'); cut(ctx, 'PA0008', { PERNR: p.pernr }, before); const basic = p.basic ?? db.query(`SELECT "BETRG" b FROM "T510" WHERE "MANDT"=? AND "MOLGA"=? AND "TRFGR"=? AND "TRFST"=? AND "BEGDA"<=? AND "ENDDA">=?`, db.mandt, MOLGA, o.PERSK, pad(p.level, 2), p.begda, p.begda)[0]?.b; if (!basic) ctx.error('PG', '301', `No entry in table T510 for ${o.PERSK} ${p.level}`); basicPay(ctx, who, basic, p.begda, END, p.level); if (!insured(ctx, p.pernr, basic, o.PERSK, p.begda)) cut(ctx, 'PA0588', { PERNR: p.pernr, SUBTY: '0001' }, before); retro(ctx, p.pernr, p.begda); if (p.action && current(ctx, 'PA0000', p.pernr).BEGDA < p.begda) { cut(ctx, 'PA0000', { PERNR: p.pernr }, before); add(ctx, 'PA0000', p.pernr, p.begda, { MASSN: '03', MASSG: '01', STAT1: '1', STAT2: '3', STAT3: '1' }); } }
   else if (p.infty === '0009') { const { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...x } = current(ctx, 'PA0009', p.pernr); cut(ctx, 'PA0009', { PERNR: p.pernr }, before); add(ctx, 'PA0009', p.pernr, p.begda, { ...x, BANKL: p.bankl, BANKN: p.bankn }); }
-  else if (p.infty === '0006') { const { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...x } = current(ctx, 'PA0006', p.pernr); cut(ctx, 'PA0006', { PERNR: p.pernr }, before); add(ctx, 'PA0006', p.pernr, p.begda, { ...x, STRAS: p.street }); }
+  else if (p.infty === '0006') { const { MANDT, PERNR, BEGDA, ENDDA, AEDTM, UNAME, ...x } = current(ctx, 'PA0006', p.pernr); cut(ctx, 'PA0006', { PERNR: p.pernr }, before); add(ctx, 'PA0006', p.pernr, p.begda, { ...x, STRAS: p.street, ORT02: '', ENTKM: 0 }); }
   else if (p.infty === '0014') { if (db.count('PA0014', { PERNR: p.pernr, SUBTY: p.lgart, ENDDA: END })) cut(ctx, 'PA0014', { PERNR: p.pernr, SUBTY: p.lgart }, before); add(ctx, 'PA0014', p.pernr, p.begda, { SUBTY: p.lgart, LGART: p.lgart, BETRG: p.amount, WAERS: 'INR' }); }
   else if (p.infty === '0015') add(ctx, 'PA0015', p.pernr, p.begda, { SUBTY: p.lgart, LGART: p.lgart, BETRG: r2(p.amount), WAERS: 'INR', ANZHL: p.number || 0, ZEINH: p.number ? '010' : '' }, p.begda);
   else if (p.infty === '0031') add(ctx, 'PA0031', p.pernr, p.begda, { SUBTY: '', RFP01: p.other });
@@ -137,7 +139,7 @@ function PA30(ctx, p) {
   else if (p.infty === '0045') { if (!p.amount) ctx.db.update('PA0045', { PERNR: p.pernr, EXTDL: p.number, ENDDA: END }, { ENDDA: before, ...admin(ctx) }); else add(ctx, 'PA0045', p.pernr, p.begda, { SUBTY: p.type, DLART: p.type, EXTDL: p.number, OBJPS: pad(db.count('PA0045', { PERNR: p.pernr, SUBTY: p.type }) + 1, 2), DATBW: p.approved || p.begda, DARBT: p.amount, DBTCU: 'INR', TILBG: p.start, TILBT: p.instalment, TILCU: 'INR', DLEND: p.end }); }
   else if (p.infty === '0105' && p.end) cut(ctx, 'PA0105', { PERNR: p.pernr, SUBTY: '0001' }, before);
   else if (p.infty === '0105') { if (db.count('PA0105', { PERNR: p.pernr, SUBTY: '0001', ENDDA: END })) cut(ctx, 'PA0105', { PERNR: p.pernr, SUBTY: '0001' }, before); add(ctx, 'PA0105', p.pernr, p.begda, { SUBTY: '0001', USRTY: '0001', USRID: p.user }); } // the SAP user of an employee
-  else ctx.error('PG', '329', `Infotype ${p.infty} is not maintained here`); return { pernr: p.pernr };
+  else ctx.error('PG', '329', `Infotype ${p.infty} not supported`); return { pernr: p.pernr };
 }
 
 // ---------- Time ----------
@@ -146,9 +148,9 @@ export const UNPAID = '02'; // valuation rule (T554S-ABKLA) of absences without 
 export function PA61(ctx, { list }) {
   const { db } = ctx, out = []; for (const a of list) {
     if (db.query(`SELECT 1 FROM "PA2001" WHERE "MANDT"=? AND "PERNR"=? AND "BEGDA"<=? AND "ENDDA">=? LIMIT 1`, db.mandt, a.pernr, a.endda, a.begda).length) continue; // SAP refuses a second absence on the same day
-    const type = db.one('T554S', { MOABW: MOLGA, SUBTY: a.awart }) || ctx.error('HRTIM00REC', '075', `Absence type ${a.awart} is not defined`), k = type.KTART.trim();
+    const type = db.one('T554S', { MOABW: MOLGA, SUBTY: a.awart }) || ctx.error('HRTIM00REC', '075', `Absence type ${a.awart} for grouping ${MOLGA} not found on ${a.begda}`), k = type.KTART.trim();
     add(ctx, 'PA2001', a.pernr, a.begda, { SUBTY: a.awart, AWART: a.awart, ABWTG: a.days, ABRTG: a.days, KALTG: daysBetween(a.begda, a.endda) + 1, STDAZ: a.days * 8, ABRST: a.days * 8, ALLDF: 'X' }, a.endda);
-    if (k && k !== '00') { const w = { PERNR: a.pernr, SUBTY: k, BEGDA: { op: '<=', v: a.begda }, ENDDA: { op: '>=', v: a.begda } }, q = db.select('PA2006', w, { fields: ['ANZHL', 'KVERB'], limit: 1 })[0]; if (type.ENDCK && !(q && q.ANZHL - q.KVERB >= a.days)) ctx.error('HRTIM00REC', '014', `Not enough quota ${k} for person ${a.pernr}`); if (q) db.update('PA2006', w, { KVERB: r2(q.KVERB + a.days) }); }
+    if (k && k !== '00') { const w = { PERNR: a.pernr, SUBTY: k, BEGDA: { op: '<=', v: a.begda }, ENDDA: { op: '>=', v: a.begda } }, q = db.select('PA2006', w, { fields: ['ANZHL', 'KVERB'], limit: 1 })[0]; if (type.ENDCK && !(q && q.ANZHL - q.KVERB >= a.days)) ctx.error('HRTIM00REC', '014', `Not enough quota ${k} for attendance/absence ${a.awart} on ${a.begda} for personnel no. ${a.pernr}`); if (q) db.update('PA2006', w, { KVERB: r2(q.KVERB + a.days) }); }
     if (type.ABKLA === UNPAID) retro(ctx, a.pernr, a.begda); out.push(a);
   } return { booked: out.length };
 }

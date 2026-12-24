@@ -5,13 +5,13 @@ import { BUKRS, KOKRS, PLANT } from './settings.js';
 import { element, project, state } from './structure.js';
 import { rule } from './results.js';
 export const PROGRAM = 'RPCAPEX';
-const position = (ctx, gjahr, posid) => ctx.db.select('IMPR', { PRNAM: PROGRAM, GJAHR: gjahr, POSID: posid })[0] || ctx.error('IM', '710', `Program position ${posid} does not exist in program ${PROGRAM}/${gjahr}`);
+const position = (ctx, gjahr, posid) => ctx.db.select('IMPR', { PRNAM: PROGRAM, GJAHR: gjahr, POSID: posid })[0] || ctx.error('IM', '710', `Position ${posid} does not exist`);
 /* IM01 { gjahr, text, vernr }: the programme of a year. IM11 { gjahr, items: [{ posid, text, up, kostl }] }: its positions. */
-function IM01(ctx, p) { const { db } = ctx; if (db.count('IMTP', { PRNAM: PROGRAM, GJAHR: p.gjahr })) ctx.error('AP', '004', `Investment program ${PROGRAM}/${p.gjahr} already exists`); const v = p.vernr && db.one('TCJ04', { VERNR: p.vernr }); db.insert('IMTP', { PRNAM: PROGRAM, GJAHR: p.gjahr, VERNR: p.vernr, VERNA: v?.VERNA, PERIV: 'V3', WAERS: 'INR', PRART: 'ZCAP', UDATU: ctx.date, SPRAS: 'E', KURSTO: 'M' }); return { program: PROGRAM, gjahr: p.gjahr }; }
+function IM01(ctx, p) { const { db } = ctx; if (db.count('IMTP', { PRNAM: PROGRAM, GJAHR: p.gjahr })) ctx.error('AP', '004', `Inv. program ${PROGRAM}/${p.gjahr} already exists`); const v = p.vernr && db.one('TCJ04', { VERNR: p.vernr }); db.insert('IMTP', { PRNAM: PROGRAM, GJAHR: p.gjahr, VERNR: p.vernr, VERNA: v?.VERNA, PERIV: 'V3', WAERS: 'INR', PRART: 'ZCAP', UDATU: ctx.date, SPRAS: 'E', KURSTO: 'M' }); return { program: PROGRAM, gjahr: p.gjahr }; }
 function IM11(ctx, p) {
-  const { db } = ctx, ids = {}, last = {}; if (!db.count('IMTP', { PRNAM: PROGRAM, GJAHR: p.gjahr })) ctx.error('AP', '003', `Investment program ${PROGRAM}/${p.gjahr} does not exist`);
+  const { db } = ctx, ids = {}, last = {}; if (!db.count('IMTP', { PRNAM: PROGRAM, GJAHR: p.gjahr })) ctx.error('AP', '003', `Inv. program ${PROGRAM}/${p.gjahr} does not exist`);
   for (const x of p.items) {
-    const nr = ids[x.posid] = ctx.number('IMPR', '01', { len: 8 }), up = x.up ? ids[x.up] || position(ctx, p.gjahr, x.up).POSNR : '00000000'; if (db.count('IMPR', { PRNAM: PROGRAM, GJAHR: p.gjahr, POSID: x.posid })) ctx.error('AP', '049', `Program position ${x.posid} already exists`);
+    const nr = ids[x.posid] = ctx.number('IMPR', '01', { len: 8 }), up = x.up ? ids[x.up] || position(ctx, p.gjahr, x.up).POSNR : '00000000'; if (db.count('IMPR', { PRNAM: PROGRAM, GJAHR: p.gjahr, POSID: x.posid })) ctx.error('AP', '049', `Program positions already exist for ${PROGRAM}/${p.gjahr}`);
     db.insert('IMPR', { POSNR: nr, GJAHR: p.gjahr, POSID: x.posid, ABJHR: p.gjahr, BIJHR: p.gjahr, PRNAM: PROGRAM, PPRIO: '1', OBJNR: 'IP' + nr, ERNAM: ctx.user, ERDAT: ctx.date, BUKRS, KOKRS, KOSTL: x.kostl, WERKS: PLANT, XPLAN: 'X', XBUDG: 'X', PARNR: up, LEFNR: last[up] || '00000000', OWAERS: 'INR' }); last[up] = nr; db.insert('IMPU', { SPRAS: 'E', POSNR: nr, GJAHR: p.gjahr, POST1: x.text.slice(0, 40), MACOD: x.text.toUpperCase().slice(0, 40) }); state(ctx, 'IP' + nr, ['I0001']);
   } return ids;
 }

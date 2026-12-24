@@ -202,6 +202,71 @@ export class EccClient {
     return out;
   }
 
+  // A BAPI. Gives its structures and tables by name, and the messages of RETURN in one form: { type, id, number, text }. A message of type E or A becomes an exception, unless check is false.
+  // Keys are internal: vendor 0000100001. No password data, whatever the system sends.
+  async bapi(name, importing = {}, { check = true } = {}) {
+    const { EXPORTING, TABLES } = await this.call(name, importing), out = { ...EXPORTING, ...TABLES }, { RETURN: r = [] } = out; delete out.RETURN;
+    for (const s of Object.values(EXPORTING)) if (s && typeof s === 'object') for (const f of ['BCODE', 'PASSCODE', 'BAPIPWD', 'PWDSALTEDHASH']) delete s[f];
+    out.messages = [r].flat().filter(m => m.TYPE || m.MESSAGE).map(m => ({ type: m.TYPE, id: (m.ID || m.CODE?.slice(0, -3) || '').trim(), number: m.NUMBER ?? m.CODE?.slice(-3), text: m.MESSAGE }));
+    const bad = check && out.messages.filter(m => 'EA'.includes(m.type)); if (bad?.length) throw Object.assign(new Error(`${name}: ${bad.map(m => m.text).join(' ')}`), { key: 'BAPI_ERROR', messages: out.messages });
+    return out;
+  }
+
+  // DataSources through the ODP interface (RODPS_REPL_*). SAP permits it to its own programs only, see README.md.
+  async #odp(name, importing) {
+    const { EXPORTING: e, TABLES: t } = await this.call(`RODPS_REPL_${name}`, importing), bad = (t.ET_RETURN ?? []).filter(m => 'EA'.includes(m.TYPE) && m.TYPE);
+    if (bad.length) throw Object.assign(new Error(bad.map(m => m.MESSAGE).join(' ')), { key: 'ODP_ERROR', number: bad[0].NUMBER }); return { ...e, ...t };
+  }
+  async odpList(pattern = '') { return (await this.#odp('ODP_GET_LIST', { I_SUBSCRIBER_TYPE: 'RFC', I_CONTEXT: 'SAPI', I_SEARCH_PATTERN: pattern })).ET_NODES.map(n => ({ name: n.NODENAME, text: n.DESCRIPTION, kind: { F: 'transactions', P: 'attributes', T: 'texts' }[n.SEMANTICS] ?? n.SEMANTICS })); }
+  async odpInfo(name) {
+    const d = await this.#odp('ODP_GET_DETAIL', { I_SUBSCRIBER_TYPE: 'RFC', I_CONTEXT: 'SAPI', I_ODPNAME: name });
+    return { name, delta: d.E_SUPPORTS_DELTA === 'X', fields: d.ET_FIELDS.map(f => ({ name: f.NAME, type: f.TYPE, len: +f.LENGTH, dec: +f.DECIMALS, width: +f.OUTPUTLENG, selectable: f.SEL_EQUAL === 'X', text: f.DESCRIPTION })) };
+  }
+  // mode F: everything, D: what is new since the last time this process asked (the first time everything), R: the last delta again.
+  // where: { FIELD: value | [values] | { between: [a, b] } | { like: 'A*' } }, only for selectable fields. The delta counts as fetched when the last row was taken. If the reader stops before, the next D gives the same rows again.
+  async *readOdp(name, { mode = 'F', fields, where = {}, process = 'DEFAULT', subscriber = 'ECC_CLIENT', info } = {}) {
+    info ??= await this.odpInfo(name); const by = new Map(info.fields.map(f => [f.name, f])), list = fields ? info.fields.filter(f => fields.includes(f.name)) : info.fields; for (const f of fields ?? []) if (!by.has(f)) throw new Error(`${name} has no field ${f}`);
+    const IT_SELECT = Object.entries(where).flatMap(([FIELDNAME, v]) => (Array.isArray(v) ? v : [v]).map(x => ({ FIELDNAME, SIGN: 'I', ...(x?.between ? { OPT: 'BT', LOW: String(x.between[0]), HIGH: String(x.between[1]) } : x?.like ? { OPT: 'CP', LOW: x.like } : { OPT: 'EQ', LOW: String(x) }) })));
+    const { E_POINTER: I_POINTER } = await this.#odp('ODP_OPEN', { I_SUBSCRIBER_TYPE: 'RFC', I_SUBSCRIBER_NAME: subscriber, I_SUBSCRIBER_PROCESS: process, I_CONTEXT: 'SAPI', I_ODPNAME: name, I_EXTRACTION_MODE: mode, I_EXPLICIT_CLOSE: 'X', IT_SELECT, IT_PROJECTION: fields ? list.map(f => ({ FIELDNAME: f.name })) : [] });
+    let at = 0; const cut = list.map(f => [f, at, at += f.width]), size = at; let done = false;
+    const read = s => { if (s.length !== size) throw new Error(`${name}: a record has ${s.length} characters, not ${size}`); const o = {}; for (const [f, a, b] of cut) o[f.name] = this.#odpValue(name, f, s.slice(a, b)); return o; };
+    try {
+      for (let parts = [], last = false; !last;) {
+        const p = await this.#odp('ODP_FETCH', { I_POINTER }); last = p.E_NO_MORE_DATA === 'X';
+        for (const d of p.ET_DATA) { parts.push(Buffer.isBuffer(d.DATA) ? d.DATA : Buffer.from(d.DATA, 'hex')); if (d.CONTINUATION === 'X') continue; yield read(Buffer.concat(parts).toString('utf8')); parts = []; }
+        if (last && parts.length) throw new Error(`${name}: the last record is not complete`);
+      }
+      done = true;
+    } finally { await this.#odp('ODP_CLOSE', { I_POINTER, I_SUBSCRIBER_FAILED: done ? '' : 'X' }); }
+  }
+  async odpReset(name, { process = 'DEFAULT', subscriber = 'ECC_CLIENT' } = {}) { await this.#odp('ODP_RESET', { I_SUBSCRIBER_TYPE: 'RFC', I_SUBSCRIBER_NAME: subscriber, I_SUBSCRIBER_PROCESS: process, I_CONTEXT: 'SAPI', I_ODPNAME: name }); }
+  #odpValue(name, f, s) {
+    if (/^(CURR|QUAN|DEC|INT\d|FLTP)$/.test(f.type)) { const v = s.trim(), t = v.endsWith('-') ? '-' + v.slice(0, -1) : v, n = Number(t); if (t === '' || Number.isNaN(n)) throw new Error(`${name}-${f.name}: "${v}" is not a number`); return t.replace(/\D/g, '').length > 15 && !Number.isSafeInteger(n * 10 ** f.dec) ? t : n; }
+    const v = s.trimEnd(); return f.type === 'DATS' && this.dates === 'iso' ? /^(0*|)$/.test(v) ? null : `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}` : v;
+  }
+
+  // What changed. Only tables whose fields are marked for change documents write them; README.md has the list. since and to are days, both included.
+  async *changes(objectClass, since, { to = '99991231', table } = {}) {
+    const heads = []; for await (const h of this.readTable('CDHDR', { where: { OBJECTCLAS: objectClass, UDATE: { between: [since, to] } } })) heads.push(h);
+    for (let i = 0; i < heads.length; i += 100) {
+      const part = heads.slice(i, i + 100), by = new Map(part.map(h => [`${h.OBJECTID}|${h.CHANGENR}`, []]));
+      for await (const p of this.readTable('CDPOS', { where: { OBJECTCLAS: objectClass, CHANGENR: part.map(h => h.CHANGENR), ...(table && { TABNAME: table }) } })) by.get(`${p.OBJECTID}|${p.CHANGENR}`)?.push({ table: p.TABNAME, key: p.TABKEY, field: p.FNAME, kind: p.CHNGIND, old: p.VALUE_OLD, new: p.VALUE_NEW });
+      for (const h of part) yield { objectClass, id: h.OBJECTID, number: h.CHANGENR, date: h.UDATE, time: h.UTIME, user: h.USERNAME, transaction: h.TCODE, changes: by.get(`${h.OBJECTID}|${h.CHANGENR}`) };
+    }
+  }
+  // Change pointers that no job has turned into IDocs yet. Reading doesn't mark them as done: that would be writing.
+  changePointers(messageType) { return this.readTable('BDCP2', { where: { MESTYPE: messageType, PROCESS: '' } }); }
+
+  // One IDoc with all its segments. RFC_READ_TABLE can't give EDID4-SDATA, it is longer than 512 characters.
+  async readIdoc(number) {
+    const k = { DOCUMENT_NUMBER: String(number).padStart(16, '0') }, control = (await this.call('EDI_DOCUMENT_OPEN_FOR_READ', k)).EXPORTING.IDOC_CONTROL;
+    try { return { control, segments: (await this.call('EDI_SEGMENTS_GET_ALL', k)).TABLES.IDOC_CONTAINERS.map(s => ({ number: s.SEGNUM, parent: s.PSGNUM, level: s.HLEVEL, name: s.SEGNAM, data: s.SDATA })) }; }
+    catch (e) { if (e.key === 'END_OF_DOCUMENT') return { control, segments: [] }; throw e; }
+    finally { await this.call('EDI_DOCUMENT_CLOSE_READ', k); }
+  }
+  // Remote-enabled function modules by name, with * as the wildcard.
+  async findFunctions(pattern) { try { return (await this.call('RFC_FUNCTION_SEARCH', { FUNCNAME: pattern })).TABLES.FUNCTIONS.map(f => ({ name: f.FUNCNAME, group: f.GROUPNAME, text: f.STEXT })); } catch (e) { if (e.key === 'NO_FUNCTION_FOUND') return []; throw e; } }
+
   // Two records of use, each with its own period. callMonitor has no users, workload has users but only the last months.
   async usage() {
     const months = (await this.call('SWNC_COLLECTOR_GET_DIRECTORY', {})).TABLES.DIRECTORY_KEYS.filter(d => d.COMPONENT === 'TOTAL' && d.PERIODTYPE === 'M').map(d => d.PERIODSTRT).sort(), workload = [];

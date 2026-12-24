@@ -19,7 +19,7 @@ PC3100|3000|3000|SERVICE|Workshop manager|Germany, workshop
 PC3200|3000|3000|SERVICE|Service manager|Germany, field service`);
 const SEGMENTS = c => [['PRODUCT', `${c.product[0].toUpperCase() + c.product.slice(1)}s`], ['SERVICE', 'Spares and service'], ['CENTRAL', 'Central functions']];
 // Item categories and business transactions of document splitting are delivered by SAP.
-const CATEGORIES = lines(`01000|Balance sheet account
+export const CATEGORIES = lines(`01000|Balance sheet account
 01001|Zero balance posting (free balancing units)
 01100|Company code clearing
 01300|Cash discount clearing
@@ -87,7 +87,7 @@ export function customizing(sys, c, day) {
   // Ledgers. 0L leads. L1 is for the closing of the group: April to March and leases by Ind AS 116. L2 keeps tax values of the export company.
   const list = [['0L', 'Leading ledger', ['1000', '2000', DE]], ['L1', 'Group closing, Ind AS', [DE]], ...(started ? [] : [['L2', 'Income tax values', ['2000']]])];
   for (const [l, text, cos] of list) {
-    ins('T881', { RLDNR: l, CLASS: 'A', TYP: '0', TRCUR: 'X', LCCUR: 'X', TAB: 'FAGLFLEXT', SHKZ: 'X', GLSIP: 'X', VORTRAG: 'X', CURT1: '10', FIX: '', POST: 'X', APPL: 'FI', SUBAPPL: 'GLF', GLFLEX: 'X', XLEADING: l === '0L' ? 'X' : '', SPLITMETHD: '0000000012' }); ins('T881T', { LANGU: 'E', RLDNR: l, NAME: text });
+    ins('T881', { RLDNR: l, CLASS: 'A', TYP: '0', TRCUR: 'X', LCCUR: 'X', TAB: 'FAGLFLEXT', SHKZ: 'X', GLSIP: 'X', VORTRAG: 'X', CURT1: '10', FIX: '', POST: 'X', APPL: 'FI', SUBAPPL: 'GLF', GLFLEX: '1', XLEADING: l === '0L' ? 'X' : '', SPLITMETHD: '0000000012' }); ins('T881T', { LANGU: 'E', RLDNR: l, NAME: text });
     for (const b of cos) { const t = db.one('T001', { BUKRS: b }); ins('T882G', { RBUKRS: b, RLDNR: l, CURT1: '10', CURR1: t.WAERS, PERIV: l === 'L1' ? 'V3' : t.PERIV, KTOPL: t.KTOPL, OPVAR: t.OPVAR }); }
     for (const s of ['FIN_PCA', 'FIN_SEGM', 'FIN_CONS']) ins('FAGL_LEDGER_SCEN', { RLDNR: l, SCENARIO: s, USNAM: by, UDAT: since < '20230101' ? '20140402' : addDays(since, -75), UTIME: '101500' });
     ins('FAGL_TLDGRP', { LDGRP: l, APPL: 'FI', SUBAPPL: 'GLF' }); ins('FAGL_TLDGRP_MAP', { LDGRP: l, RLDNR: l, REPRESENT: 'X' });

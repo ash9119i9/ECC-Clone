@@ -22,7 +22,7 @@ export function customizing(sys) {
   step(32, 1, 'ZINS', 20, 0, 'FR2'); step(33, 1, 'JCDB', 20, 32, 'FR3'); step(34, 1, 'ZSWS', 33, 33, 'FR3'); step(50, 1, 'GRWR', 20, 32, '', 'X'); db.update('T683S', { KVEWE: 'A', KAPPL: 'M', KALSM: 'RM0000', KSCHL: 'SKTO' }, { KSTAT: 'X' });
 
   // --- Contracts: used beyond their end or quantity the system only warns
-  for (const n of ['041', '042']) put(sys, 'T160M', { MSGVS: '00', ARBGB: '06', MSGNR: n, MSGTP: 'W' });
+  for (const [id, n] of [['06', '041'], ['06', '042'], ['06', '078'], ['ME', '876']]) put(sys, 'T160M', { MSGVS: '00', ARBGB: id, MSGNR: n, MSGTP: 'W' });
   put(sys, 'T163G', { BSTAE: '0001', BLFDN: 1, EBTYP: 'AB', KZDIS: 'X' }, { BSTAE: '0001', BLFDN: 2, EBTYP: 'LA', KZDIS: 'X' });
   // Requisitions for orders and assets above a value are released by the head of the department: group 02, class for CEBAN
   const next = (t, f) => pad(Number(db.select(t, {}, { order: `"${f}" DESC`, limit: 1, fields: [f] })[0]?.[f] || 0) + 1, 10), clint = next('KLAH', 'CLINT'), value = next('CABN', 'ATINN'), knttp = pad(Number(value) + 1, 10);

@@ -84,10 +84,10 @@ function CJ40(ctx, p) {
 // CJ30 original budget, CJ37 supplement, CJ38 return: { items: [{ projk, years }], text }
 const money = vorga => (ctx, p) => {
   const { db } = ctx, s = vorga === 'KBR0' ? -1 : 1, items = load(ctx, p.items).map(i => ({ w: i.w, years: Object.fromEntries(Object.entries(i.years).map(([y, v]) => { if (!(v > 0)) ctx.error('BP', '187', 'Please enter a value > 0'); return [y, s * v]; })) })), change = new Map(items.map(i => [i.w.PSPNR, sum(Object.values(i.years), v => v)]));
-  for (const { w } of items) { const had = db.count('BPGE', { OBJNR: w.OBJNR, WRTTP: '41', VORGA: 'KBUD' }); if (vorga === 'KBUD' ? had : !had) ctx.error('BP', '604', had ? `WBS element ${w.POSID} has an original budget already, enter a supplement` : `WBS element ${w.POSID} has no budget`); }
+  for (const { w } of items) { const had = db.count('BPGE', { OBJNR: w.OBJNR, WRTTP: '41', VORGA: 'KBUD' }); if (vorga === 'KBUD' ? had : !had) ctx.error('00', '398', had ? `WBS element ${w.POSID} has an original budget already, enter a supplement` : `WBS element ${w.POSID} has no budget`); }
   const after = x => r2(budget(db, x) + (change.get(x) || 0)), ups = new Set(items.flatMap(i => { const u = db.one('PRHI', { POSNR: i.w.PSPNR }).UP; return +u ? [i.w.PSPNR, u] : [i.w.PSPNR]; }));
-  for (const u of ups) { const kids = db.select('PRHI', { UP: u }).map(x => x.POSNR), down = r2(sum(kids, after)); if (down > after(u) + 0.01) ctx.error('BP', '227', `Budget of the elements below WBS element ${db.one('PRPS', { PSPNR: u }).POSID} exceeds its own budget: ${down} / ${after(u)}`); }
-  if (s < 0) for (const i of items) { const used = r2(assigned(db, i.w.PSPNR) + sum(db.select('PRHI', { UP: i.w.PSPNR }), x => change.get(x.POSNR) || 0)); if (used > after(i.w.PSPNR)) ctx.error('BP', '607', `Budget of WBS element ${i.w.POSID} cannot be returned: ${used} are assigned`); }
+  for (const u of ups) { const kids = db.select('PRHI', { UP: u }).map(x => x.POSNR), down = r2(sum(kids, after)); if (down > after(u) + 0.01) ctx.error('BP', '227', `Budget less than distribute budget: ${db.one('PRPS', { PSPNR: u }).POSID} ${down} ${after(u)}`); }
+  if (s < 0) for (const i of items) { const used = r2(assigned(db, i.w.PSPNR) + sum(db.select('PRHI', { UP: i.w.PSPNR }), x => change.get(x.POSNR) || 0)); if (used > after(i.w.PSPNR)) ctx.error('BP', '603', `Item ${i.w.POSID} budget exceeded`); }
   return book(ctx, { vorga, wrttp: '41', text: p.text, items });
 };
 // The element whose budget pays for this one: itself or the next one above that has a budget
@@ -104,7 +104,7 @@ function assign(ctx, pspnr) { const { db } = ctx, k = { LEDNR: '0001', OBJNR: 'P
 export function available(ctx, pspnr, amount) {
   const { db } = ctx, c = carrier(db, pspnr); if (!c || !(amount > 0)) return null; const w = db.one('PRPS', { PSPNR: c }), { BPROF } = db.one('PROJ', { PSPNR: w.PSPHI }), limit = budget(db, c), used = r2(assigned(db, c) + amount), over = r2(used - limit);
   const hit = db.select('TBPFC', { PROFIL: BPROF, APPLIK: 'P', AKTIV: 'X' }, { order: 'ACTION' }).filter(t => t.PROZENT ? used > limit * t.PROZENT / 100 : over > t.WKGXXX).at(-1); if (!hit) return null;
-  const text = over > 0 ? `WBS element ${w.POSID} budget exceeded by ${over.toFixed(2)}` : `WBS element ${w.POSID}: ${Math.round(used / limit * 100)} % of the budget used`; if (hit.ACTION === '3') ctx.error('BP', '603', text); return { action: hit.ACTION, text, posid: w.POSID, over };
+  const text = over > 0 ? `WBS element ${w.POSID} budget exceeded by ${over.toFixed(2)}` : `WBS element ${w.POSID}: ${Math.round(used / limit * 100)} % of the budget used`; if (hit.ACTION === '3') ctx.error('BP', '603', `Item ${w.POSID} budget exceeded`); return { action: hit.ACTION, text, posid: w.POSID, over };
 }
 
 // ---------- Accounting: revenue of a project order goes to its WBS element, direct costs are checked against the budget, and the totals follow every posting

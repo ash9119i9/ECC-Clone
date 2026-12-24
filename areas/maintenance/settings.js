@@ -224,7 +224,7 @@ export function settings(sys, c) {
 
   // ---- plant maintenance
   for (const [a, t, q] of [['PM01', 'Breakdown repair', 'M2'], ['PM02', 'Preventive maintenance', ''], ['PM03', 'Inspection', 'M3']]) {
-    P('T003O', { AUART: a, AUTYP: '30', NUMKR: '02', APROF: '40', OBLIGO: '1', AUFKL: 'X' }); P('T003P', { ...E, AUART: a, TXT: t }); P('T350', { AUART: a, ILART: { PM01: '001', PM02: '002', PM03: '003' }[a], PLKNZ: { PM02: '2', PM03: '1' }[a] || '', ARTPR: 'PM', QMART: q, BELAST: 'X' });
+    P('T003O', { AUART: a, AUTYP: '30', NUMKR: '02', APROF: '40', OBLIGO: '1', AUFKL: 'X', SCOPE: 'OC' }); P('T003P', { ...E, AUART: a, TXT: t }); P('T350', { AUART: a, ILART: { PM01: '001', PM02: '002', PM03: '003' }[a], PLKNZ: { PM02: '2', PM03: '1' }[a] || '', ARTPR: 'PM', QMART: q, BELAST: 'X' });
     for (const w of [1010, 1020]) P('T399X', { WERKS: String(w), AUART: a, PLNTY: 'A', AUTYP: '30', KLVARP: 'PPP1', KLVARI: 'PPP2' });
   }
   for (const [q, t, x] of [['M1', 'PM01', 'Maintenance request'], ['M2', 'PM01', 'Malfunction report'], ['M3', 'PM03', 'Activity report']]) { P('TQ80_T', { ...E, QMART: q, QMARTX: x }); P('TQ80', { QMART: q, QMTYP: '01', AUART: t, ARTPR: 'PM', FEKAT: 'C', URKAT: '5', MAKAT: '2', MFKAT: 'A', OTKAT: 'B', SAKAT: 'D', PARVW_VERA: 'VW', HERKZ: '0' + q[1] }); }

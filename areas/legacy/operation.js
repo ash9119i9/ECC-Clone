@@ -130,7 +130,7 @@ PERSA|Personnel area
 PLVAR|Plan version
 ERKRS|Operating concern
 TPLST|Transportation planning point`);
-const CDTEXT = { MATERIAL: 'Material', KRED: 'Vendor', DEBI: 'Customer', EINKBELEG: 'Purchasing document', BANF: 'Purchase requisition', BELEG: 'Accounting document', INCOMINGINVOICE: 'Incoming invoice', VERKBELEG: 'Sales document', LIEFERUNG: 'Delivery', FAKTBELEG: 'Billing document', INFOSATZ: 'Purchasing info record', STUE: 'Bill of material', PLAN: 'Routing', ANLA: 'Asset', EQUI: 'Equipment', ORDER: 'Order', KOSTL: 'Cost centre', KLIM: 'Customer credit limit', PFCG: 'Role' };
+const CDTEXT = { MATERIAL: 'Material', KRED: 'Vendor', DEBI: 'Customer', EINKBELEG: 'Purchasing document', BANF: 'Purchase requisition', BELEG: 'Accounting document', INCOMINGINVOICE: 'Incoming invoice', VERKBELEG: 'Sales document', LIEFERUNG: 'Delivery', FAKTBELEG: 'Billing document', INFOSATZ: 'Purchasing info record', STUE: 'Bill of material', PLAN: 'Routing', ANLA: 'Asset', EQUI: 'Equipment', ORDER: 'Order', KOSTL: 'Cost centre', KLIM: 'Customer credit limit', PFCG: 'Role', ADRESSE: 'Address', COND_A: 'Condition record' };
 const ARCHIVES = lines(`MM_EKKO|MM|RM06EW47|RM06ED70|Purchasing documents
 MM_MATBEL|MM|RM07MARCS|RM07MADES|Material documents
 MM_REBEL|MM|RM08RARC|RM08RADE|Invoice documents, logistics invoice verification
@@ -168,8 +168,8 @@ export function operationSettings(sys, c) {
   for (const [ID, PATH] of [['CONDENSE_MENU', 'YES'], ['DELETE_DOUBLE_TCODES', 'YES']]) put(sys, 'SSM_CUST', { ID, PATH });
   // Transport system: three systems in a row
   const S = [['DEV', 'Development'], ['QAS', 'Quality assurance'], ['PRD', 'Production']], DOMNAM = 'DOMAIN_DEV', D = { MODDAT: '20140303', MODTIM: '093000' };
-  put(sys, 'TMSCDOM', { DOMNAM, CICFG: 'X', DOMCTL: 'DEV', DOMBCK: 'QAS', DOMTXT: `Transport domain ${c.name}`, ...D, DISTMODE: 'A' }); put(sys, 'TCEVERS', { VERSION: 1, ACTIVE: 'A', AUTHOR: basis, CHANGED: '20140303094500', ACTIVATION: '20140303095000', CONTROLER: 'DEV' });
-  for (const [SYSNAM, t] of S) { put(sys, 'TMSCSYS', { DOMNAM, SYSNAM, LIMBO: '', TMSCFG: 'X', TPCFG: 'X', METHOD: 'RFC', NFSGRP: 'GROUP_DEV', COMSYS: SYSNAM, SYSTXT: `${t} ${c.name}`, TMSREL: '750', SAPREL: '750', ...D, MODUSR: basis, SYSTYP: 'R' }); put(sys, 'TCESYST', { VERSION: 1, SYSNAME: SYSNAM, TRANSLAYER: SYSNAM === 'DEV' ? 'ZDEV' : '' }); }
+  put(sys, 'TMSCDOM', { DOMNAM, CICFG: 'O', DOMCTL: 'DEV', DOMBCK: 'QAS', DOMTXT: `Transport domain ${c.name}`, ...D }); put(sys, 'TCEVERS', { VERSION: 1, ACTIVE: 'A', AUTHOR: basis, CHANGED: '20140303094500', ACTIVATION: '20140303095000', CONTROLER: 'DEV' });
+  for (const [SYSNAM, t] of S) { put(sys, 'TMSCSYS', { DOMNAM, SYSNAM, LIMBO: '', TMSCFG: 'A', TPCFG: 'A', METHOD: 'RFC', NFSGRP: 'GROUP_DEV', COMSYS: SYSNAM, SYSTXT: `${t} ${c.name}`, TMSREL: '750', SAPREL: '750', ...D, MODUSR: basis, SYSTYP: 'R' }); put(sys, 'TCESYST', { VERSION: 1, SYSNAME: SYSNAM, TRANSLAYER: SYSNAM === 'DEV' ? 'ZDEV' : '' }); }
   for (const TRANSLAYER of ['SAP', 'ZDEV']) { put(sys, 'TCETRAL', { VERSION: 1, TRANSLAYER }); put(sys, 'TCERELE', { VERSION: 1, TRANSLAYER, INTSYS: 'DEV', CONSYS: 'QAS' }); } put(sys, 'TCEDELI', { VERSION: 1, FROMSYSTEM: 'QAS', FROMCLIENT: '', TOSYSTEM: 'PRD' });
   for (const [OBJECT, APPLIC, REORGA_PRG, DELETE_PRG, t] of ARCHIVES) put(sys, 'ARCH_OBJ', { OBJECT, APPLIC, REORGA_PRG, DELETE_PRG, REORGA_TXT: `Archive: ${t}`, DELETE_TXT: `Delete: ${t}`, ARCH_CLIEN: 'X' });
   // Application log
@@ -206,7 +206,7 @@ export function operation(sys, c) {
     id++; const done = y.m === 'MATMAS' && y.d + y.t < sent; if (done && y.d < kept) continue; const t = y.d + y.t; point.run('800', y.m, pad(id, 10), done ? 'X' : '', y.tab, y.k, y.f, t, t, y.u, y.c, y.o, y.n, y.i);
   }
 
-  // --- Application log
+  // --- Application log: every message has type, class, number and values
   let nr = r.int(20000, 90000); const log = (OBJECT, SUBOBJECT, d, t, user, prog, msgs, x = {}) => {
     const LOG_HANDLE = Array.from({ length: 22 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[r.int(0, 61)]).join(''), n = k => msgs.filter(m => m[0] === k).length, parts = pack(msgs);
     db.insert('BALHDR', { LOGNUMBER: pad(nr += r.int(1, 4), 20), OBJECT, SUBOBJECT, EXTNUMBER: '', ALDATE: d, ALTIME: t, ALUSER: user, ALPROG: prog, ALMODE: 'B', ALDATE_DEL: addDays(d, 90), LOG_HANDLE, MSG_CNT_AL: msgs.length, MSG_CNT_E: n('E'), MSG_CNT_W: n('W'), MSG_CNT_S: n('S'), LAST_MSGNR: msgs.length, CLIENT_CRE: '800', DB_VERSION: '0001', TIM_STMP: +(d + t), ...x });
@@ -214,9 +214,9 @@ export function operation(sys, c) {
     const hex = parts.join(''); for (let i = 0, s = 0; i < hex.length; i += 1024, s++) db.insert('BALDAT', { RELID: 'AL', LOG_HANDLE, BLOCK: 0, SRTF2: s, CLUSTR: Math.min(512, (hex.length - i) / 2), CLUSTD: hex.slice(i, i + 1024) });
   };
   const since = addDays(end, -90), class_ = q("SELECT NAME n FROM TRDIR WHERE NAME LIKE 'Z%APPL_LOG%CP'")[0]?.n;
-  if (class_) for (const j of q("SELECT STRTDATE d, STRTTIME t FROM TBTCO WHERE JOBNAME='ZSD_EINV_RETRY' AND STATUS='F' AND STRTDATE>=? ORDER BY 1,2", since)) { const n = r.weighted([[0, 3], [1, 4], [2, 3], [5, 1]]); if (n) log('ZIF', 'EINV', j.d, j.t, sys.users.batch, class_, Array.from({ length: n }, () => ['W', 'Sent again'])); }
+  if (class_) for (const j of q("SELECT STRTDATE d, STRTTIME t FROM TBTCO WHERE JOBNAME='ZSD_EINV_RETRY' AND STATUS='F' AND STRTDATE>=? ORDER BY 1,2", since)) { const n = r.weighted([[0, 3], [1, 4], [2, 3], [5, 1]]); if (n) log('ZIF', 'EINV', j.d, j.t, sys.users.batch, class_, Array.from({ length: n }, () => ['W', '00', '001', 'Sent again'])); }
   const mats = q("SELECT MATNR m FROM MARA ORDER BY 1").map(y => y.m.replace(/^0+/, '')), who = sys.users.by?.masterdata?.[0] ?? sys.users.masterData ?? sys.users.basisTeam?.[0];
-  for (let i = r.int(4, 11); i > 0 && mats.length; i--) { const d = day(addDays(end, -r.int(1, 88))); if (d > end) continue; const list = r.shuffle(mats).slice(0, r.int(5, 60)); log('MASS', 'BUS1001', d, time(r, r.int(10, 17)), Array.isArray(who) ? who[0] : who, 'SAPLMASS', list.map(m => r.chance(.06) ? ['E', `Material ${m} is locked by user ${sys.users.batch}`] : ['S', `The material ${m} has been changed`]), { ALMODE: 'D', ALTCODE: 'MM17' }); }
+  for (let i = r.int(4, 11); i > 0 && mats.length; i--) { const d = day(addDays(end, -r.int(1, 88))); if (d > end) continue; const list = r.shuffle(mats).slice(0, r.int(5, 60)); log('MASS', 'BUS1001', d, time(r, r.int(10, 17)), Array.isArray(who) ? who[0] : who, 'SAPLMASS', list.map(m => r.chance(.06) ? ['E', 'M3', '020', m, sys.users.batch] : ['S', 'M3', '801', m]), { ALMODE: 'D', ALTCODE: 'MM17' }); }
 
   // --- Transport log of the last 400 days: test system on the same day, production the day after
   const step = db.prep('INSERT OR IGNORE INTO TPALOG (TRTIME,TRKORR,TARSYSTEM,TRCLI,TRSTEP,TRUSER,RETCODE,HOST,ADMIN) VALUES (?,?,?,?,?,?,?,?,?)'), admin = sys.users.basisTeam ?? ['BATCHUSER'], from = addDays(c.end, -400), after = new Map(q("SELECT STRTDATE d, MIN(STRTTIME) t FROM TBTCO WHERE JOBNAME='RDDIMPDP' AND STATUS='F' GROUP BY 1").map(y => [y.d, y.t]));

@@ -5,9 +5,9 @@ import { get, pos } from './document.js';
 
 /* VT01N: { tplst, vstel, route, vsart, lifnr (carrier), vehicle, note (consignment note), deliveries: [vbeln], begda, begti, days }. Without a carrier the customer or we ourselves drive, and nobody sends a bill. */
 export function VT01N(ctx, p) {
-  const { db } = ctx, { TPLST, BUKRS } = db.one('TTDS', { TPLST: p.tplst }) || ctx.error('VW', '004', `Transportation planning point ${p.tplst} is not defined`); if (!p.deliveries?.length) ctx.error('VW', '101', 'Assign at least one delivery to the shipment');
-  if (p.lifnr && !db.count('LFB1', { LIFNR: p.lifnr, BUKRS })) ctx.error('VW', '102', `Service agent ${p.lifnr} is not defined in company code ${BUKRS}`);
-  const tknum = ctx.number('RV_VTTK', '01'), by = { ERNAM: ctx.user, ERDAT: ctx.date, ERZET: ctx.time }, heads = p.deliveries.map(v => { const h = get(db, 'LIKP', { VBELN: v }, 'VBELN', 'VSTEL', 'ROUTE', 'KUNNR', 'INCO1', 'WADAT_IST', 'BTGEW') || ctx.error('VL', '559', `Delivery ${v} does not exist`); if (db.count('VTTP', { VBELN: v })) ctx.error('VL', '164', `Delivery ${v} is already in a shipment`); return h; });
+  const { db } = ctx, { TPLST, BUKRS } = db.one('TTDS', { TPLST: p.tplst }) || ctx.error('VW', '004', `Transportation planning point ${p.tplst} does not exist`); if (!p.deliveries?.length) ctx.error('M7', '900', 'Enter at least one delivery or purchasing document');
+  if (p.lifnr && !db.count('LFB1', { LIFNR: p.lifnr, BUKRS })) ctx.error('F2', '164', `Vendor ${p.lifnr} has not been created for company code ${BUKRS}`);
+  const tknum = ctx.number('RV_VTTK', '01'), by = { ERNAM: ctx.user, ERDAT: ctx.date, ERZET: ctx.time }, heads = p.deliveries.map(v => { const h = get(db, 'LIKP', { VBELN: v }, 'VBELN', 'VSTEL', 'ROUTE', 'KUNNR', 'INCO1', 'WADAT_IST', 'BTGEW') || ctx.error('VL', '559', `Delivery ${v} does not exist in the database or in the archive`); if (db.count('VTTP', { VBELN: v })) ctx.error('VL', '164', 'Delivery already contained in a shipment'); return h; });
   const from = db.one('TVST', { VSTEL: heads[0].VSTEL }), km = r => Number(db.one('TVRO', { ROUTE: r })?.DISTZ) || 0, stops = []; for (const h of heads.sort((a, b) => km(a.ROUTE) - km(b.ROUTE) || (a.KUNNR < b.KUNNR ? -1 : 1))) if (stops.at(-1)?.KUNNR !== h.KUNNR) stops.push(h);
   const far = heads.at(-1), route = p.route || far.ROUTE, dist = km(route), t = db.one('TVRO', { ROUTE: route }), start = p.begda || ctx.date, at = p.begti || ctx.time;
   db.insert('VTTK', { TKNUM: tknum, VBTYP: '8', SHTYP: heads.length > 1 ? '0002' : '0001', TPLST, ...by, STERM: '1', ABFER: '1', ABWST: '1', BFART: '1', VSART: p.vsart || t?.VSART || '01', LAUFK: '1', VSBED: '01', ROUTE: route, SIGNI: p.vehicle || '', EXTI1: p.note || '', TPBEZ: t ? db.one('TVROT', { SPRAS: 'E', ROUTE: route })?.BEZEI.slice(0, 20) : '', STDIS: 'X', DTDIS: ctx.date, UZDIS: ctx.time, STREG: 'X', DAREG: start, UAREG: at, STLBG: 'X', DALBG: start, UALBG: at, STLAD: 'X', DALEN: start, UALEN: at, STABF: 'X', DTABF: start, UZABF: at, STTBG: 'X', DPTBG: start, DATBG: start, UATBG: at, DPTEN: p.endda || start, STTRG: '6',
@@ -22,7 +22,7 @@ export function VT01N(ctx, p) {
 }
 // VT02N: { tknum, endda, endti } the lorry has arrived everywhere
 export function VT02N(ctx, p) {
-  const { db } = ctx, k = get(db, 'VTTK', { TKNUM: p.tknum }, 'STTRG') || ctx.error('VW', '010', `Shipment ${p.tknum} does not exist`); if (k.STTRG === '7') ctx.error('VW', '176', `Shipment ${p.tknum} has already ended`); const end = { DATEN: p.endda || ctx.date, UATEN: p.endti || ctx.time };
+  const { db } = ctx, k = get(db, 'VTTK', { TKNUM: p.tknum }, 'STTRG') || ctx.error('VW', '010', `Shipment ${p.tknum} does not exist`); if (k.STTRG === '7') ctx.error('VW', '238', `Shipment ${p.tknum}: Status 'Shipment end' already set`); const end = { DATEN: p.endda || ctx.date, UATEN: p.endti || ctx.time };
   db.update('VTTK', { TKNUM: p.tknum }, { STTEN: 'X', STTRG: '7', ...end, AENAM: ctx.user, AEDAT: ctx.date, AEZET: ctx.time }); db.update('VTTS', { TKNUM: p.tknum }, end); return { tknum: p.tknum };
 }
 
@@ -30,7 +30,7 @@ export function VT02N(ctx, p) {
 const STEP = { ZFRG: [10, 'F', 'D'], ZFRL: [20, 'F', 'B'], ZFRD: [30, 'F', 'A'], ZFRS: [10, 'F', 'D'] };
 /* VI01: { tknum, budat, ebeln, ebelp, kostl, rates: [{ fkpty, text, kg (rupees per 100 kg), stop (rupees per delivery), diesel (percent), min }] }. One cost item per rate, shared out over the deliveries by weight, and posted to the carrier's order at once. */
 export function VI01(ctx, p) {
-  const { db } = ctx, k = get(db, 'VTTK', { TKNUM: p.tknum }) || ctx.error('VW', '010', `Shipment ${p.tknum} does not exist`); if (!k.FBSTA) ctx.error('VY', '100', `Shipment ${p.tknum} is not relevant for shipment costs`); if (k.FBSTA === 'C') ctx.error('VY', '101', `Shipment costs for ${p.tknum} exist already`);
+  const { db } = ctx, k = get(db, 'VTTK', { TKNUM: p.tknum }) || ctx.error('VW', '010', `Shipment ${p.tknum} does not exist`); if (!k.FBSTA) ctx.error('VY', '120', `Shipment ${p.tknum} is not relevant for shipment costs calculation`); if (k.FBSTA === 'C') ctx.error('VY', '122', `Shipment costs already calculated for shipment ${p.tknum}`);
   const { BUKRS } = db.one('TTDS', { TPLST: k.TPLST }), fknum = ctx.number('RV_VFKP', '01'), budat = p.budat || ctx.date, by = { ERNAM: ctx.user, ERDAT: ctx.date, ERZET: ctx.time }, { MWSKZ: mwskz } = db.one('EKPO', { EBELN: p.ebeln, EBELP: p.ebelp }) || ctx.error('M8', '010', `Purchase order ${p.ebeln} does not exist`), load = db.select('VTTP', { TKNUM: p.tknum }, { order: 'TPNUM' }).map(x => ({ v: x.VBELN, kg: r2(get(db, 'LIKP', { VBELN: x.VBELN }, 'BTGEW').BTGEW) })), done = [];
   const to = db.select('EKKN', { EBELN: p.ebeln, EBELP: p.ebelp }, { limit: 1 })[0]; db.insert('VFKK', { FKNUM: fknum, VBTYP: 'a', FKART: '0001', STERM: '', PRSDT: budat, BUDAT: budat, EXTI1: k.EXTI1, STBER: 'C', STFRE: 'C', STABR: 'C', ...by });
   p.rates.forEach((r, n) => {

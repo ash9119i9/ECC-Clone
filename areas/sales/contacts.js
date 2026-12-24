@@ -8,8 +8,8 @@ export function settings(sys) {
 }
 /* VC01 { kunnr, vkorg, vtweg, date, from, to, text, result, next }: a visit or a call. KTAAR 0001 sales call, 0002 telephone call. */
 export function VC01(ctx, p) {
-  const { db } = ctx, v = db.one('KNVV', { KUNNR: p.kunnr, VKORG: p.vkorg, VTWEG: p.vtweg, SPART: '00' }) || ctx.error('F2', '644', `Customer ${p.kunnr} is not defined in sales area ${p.vkorg} ${p.vtweg}`), vbeln = ctx.number('RV_VBKA', '01'), date = p.date || ctx.date;
-  db.insert('VBKA', { VBELN: vbeln, ERDAT: ctx.date, ERZET: ctx.time, ERNAM: ctx.user, KTAAR: p.phone ? '0002' : '0001', VBTYP: '0', TRVOG: '5', VKORG: p.vkorg, VTWEG: p.vtweg, SPART: '00', VKBUR: v.VKBUR, VKGRP: v.VKGRP, KTABG: date, KTAEN: date, KTABT: p.from, KTAET: p.to, KTAER: p.result, KTAFK: p.next ? '0001' : '', KTADA: p.next, KTAST: p.next && p.next > ctx.date ? '1' : '3', KTEXT: p.text, KTEXT_MC: p.text.toUpperCase(), KTEXT_MC_LANGU: 'E', KUNNR: p.kunnr, PARVW: 'AG', GBSTK: p.next ? 'A' : 'C', VGBEL: p.vgbel, DIRECTION: p.phone === 'in' ? '1' : '' }); return { vbeln };
+  const { db } = ctx, v = db.one('KNVV', { KUNNR: p.kunnr, VKORG: p.vkorg, VTWEG: p.vtweg, SPART: '00' }) || ctx.error('F2', '156', `Customer ${p.kunnr} has not been created for sales area ${p.vkorg} ${p.vtweg} ${p.spart || '00'}`), vbeln = ctx.number('RV_VBKA', '01'), date = p.date || ctx.date;
+  db.insert('VBKA', { VBELN: vbeln, ERDAT: ctx.date, ERZET: ctx.time, ERNAM: ctx.user, KTAAR: p.phone ? '0002' : '0001', VBTYP: '1', TRVOG: '9', VKORG: p.vkorg, VTWEG: p.vtweg, SPART: '00', VKBUR: v.VKBUR, VKGRP: v.VKGRP, KTABG: date, KTAEN: date, KTABT: p.from, KTAET: p.to, KTAER: p.result, KTAFK: p.next ? '0001' : '', KTADA: p.next, KTAST: p.next && p.next > ctx.date ? '1' : '3', KTEXT: p.text, KTEXT_MC: p.text.toUpperCase(), KTEXT_MC_LANGU: 'E', KUNNR: p.kunnr, PARVW: 'AG', GBSTK: p.next ? 'A' : 'C', VGBEL: p.vgbel, DIRECTION: p.phone === 'in' ? '1' : '' }); return { vbeln };
 }
 const known = new WeakMap();
 // The material that is sold now instead of the one the customer asks for

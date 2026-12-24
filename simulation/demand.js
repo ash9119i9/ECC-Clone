@@ -52,6 +52,8 @@ export function demand(sys, c, V, sources) {
       for (const x of rows) { x.have = have.get(x.matnr + x.werks) || 0; if (x.coming.length) x.coming = x.coming.filter(y => y.until >= date && y.left() > 0); x.sure = x.have + sum(x.coming, y => y.left()); }
       return rows;
     },
+    // A material that is new in the stores. From now on it is looked at like the others.
+    add(x) { rows.push(x); byKey.set(x.matnr + x.werks, x); return x; },
     // What is missing up to the maximum stock, once the reorder point is reached. early: 1.5 asks when half as much again is left.
     short(x, early = 1) {
       if (!x?.max) return 0; const have = db.query(`SELECT SUM("LABST"+"INSME") n FROM "MARD" WHERE "MANDT"=? AND "MATNR"=? AND "WERKS"=?`, db.mandt, x.matnr, x.werks)[0].n || 0, sure = have + sum(x.coming, y => Math.max(0, y.left())); return sure > x.min * early ? 0 : round(x.max - sure, x.meins);

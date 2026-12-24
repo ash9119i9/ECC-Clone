@@ -27,9 +27,9 @@ function open(ctx, doc, s) {
 }
 // QE51N { prueflos, results: [{ merknr, mean, min, max }] }. A value outside the limits rejects the characteristic.
 function QE51N(ctx, p) {
-  const { db } = ctx, q = lotOf(ctx, p); if (q.STAT35) ctx.error('QM', '160', `Usage decision for lot ${p.prueflos} has already been made`); let bad = 0;
+  const { db } = ctx, q = lotOf(ctx, p); if (q.STAT35) ctx.error('QM', '160', 'Usage decision for the inspection lot was already made'); let bad = 0;
   for (const r of p.results) {
-    const key = { PRUEFLOS: q.PRUEFLOS, VORGLFNR: 1, MERKNR: r.merknr }, v = db.one('QAMV', key); if (!v) ctx.error('QE', '019', `Characteristic ${r.merknr} does not exist in lot ${p.prueflos}`); const ok = r.min >= v.TOLERANZUN && r.max <= v.TOLERANZOB; if (!ok) bad++;
+    const key = { PRUEFLOS: q.PRUEFLOS, VORGLFNR: 1, MERKNR: r.merknr }, v = db.one('QAMV', key); if (!v) ctx.error('27', '204', `Characteristic ${r.merknr} does not exist`); const ok = r.min >= v.TOLERANZUN && r.max <= v.TOLERANZOB; if (!ok) bad++;
     db.insert('QAMR', { ...key, SATZSTATUS: '5', ERSTELLER: ctx.user, ERSTELLDAT: ctx.date, MBEWERTG: ok ? 'A' : 'R', PRUEFER: ctx.user, PRUEFDATUV: ctx.date, PRUEFDATUB: ctx.date, PRUEFZEITV: ctx.time, PRUEFZEITB: ctx.time, ISTSTPUMF: v.SOLLSTPUMF, ANZWERTG: v.SOLLSTPUMF, ANZFEHLEH: ok ? 0 : 1, MITTELWERT: r.mean, MITTELWNI: 'X', MINWERT: r.min, MINWERTNI: 'X', MAXWERT: r.max, MAXWERTNI: 'X', ZEITERSTL: ctx.time }); db.update('QAMV', key, { SATZSTATUS: '5' });
   }
   db.update('QALS', { PRUEFLOS: q.PRUEFLOS }, { OFFENNLZMK: Math.max(0, q.OFFENNLZMK - p.results.length) }); return { prueflos: q.PRUEFLOS, rejected: bad };
@@ -37,12 +37,12 @@ function QE51N(ctx, p) {
 /* QA11 { prueflos, code (T: QPAC selected set 01), post: { free, blocked, back, scrap } in base units, kostl }: usage decision and stock postings:
    321 to unrestricted, 350 to blocked, 122 back to the supplier, 553 scrap. What is not given stays in inspection stock. */
 function QA11(ctx, p) {
-  const { db } = ctx, q = lotOf(ctx, p), code = db.one('QPAC', { WERKS: q.WERK, KATALOGART: '3', AUSWAHLMGE: '01', CODEGRUPPE: '01', CODE: p.code || 'A' }); if (!code) ctx.error('QV', '004', `Usage decision code ${p.code} does not exist`); if (!q.STAT35 && q.OFFENNLZMK && !p.force) ctx.error('QV', '017', `Lot ${q.PRUEFLOS}: ${q.OFFENNLZMK} characteristics are still open`);
+  const { db } = ctx, q = lotOf(ctx, p), code = db.one('QPAC', { WERKS: q.WERK, KATALOGART: '3', AUSWAHLMGE: '01', CODEGRUPPE: '01', CODE: p.code || 'A' }); if (!code) ctx.error('IM', '108', `Code ${p.code} does not exist`); if (!q.STAT35 && q.OFFENNLZMK && !p.force) ctx.error('QV', '126', 'Inspections are still open');
   if (!q.STAT35) status(ctx, q.OBJNR, ['I0218']); // usage decision made
   if (!q.STAT35) db.insert('QAVE', { PRUEFLOS: q.PRUEFLOS, KZART: 'L', ZAEHLER: '000001', VKATART: '3', VWERKS: q.WERK, VAUSWAHLMG: '01', VCODEGRP: '01', VCODE: code.CODE, VERSIONAM: code.VERSIONAM, VERSIONCD: code.VERSIONCD, VBEWERTUNG: code.BEWERTUNG, DBEWERTUNG: code.BEWERTUNG, QKENNZAHL: code.QKENNZAHL, VNAME: ctx.user, VDATUM: ctx.date, VEZEITERF: ctx.time });
   const same = { matnr: q.MATNR, werks: q.WERK, lgort: q.LAGORTVORG, charg: q.CHARG, ...(q.SOBKZ === 'E' ? { sobkz: 'E', vbeln: q.KDAUF, posnr: q.KDPOS } : q.SOBKZ === 'Q' && { sobkz: 'Q', projk: q.PS_PSP_PNR }) }, set = { STAT35: 'X' }; let left = q.LMENGEZUB;
   for (const [k, field, bwart, typ, more] of [['free', 'LMENGE01', '321', '3', {}], ['blocked', 'LMENGE04', '350', '3', {}], ['scrap', 'LMENGE02', '553', '3', { kostl: p.kostl }], ['back', 'LMENGE07', '122', '', {}]]) {
-    const n = r3(p.post?.[k] || 0); if (!n) continue; if (n > left) ctx.error('QV', '111', `Lot ${q.PRUEFLOS}: only ${left} ${q.MENGENEINH} left to post`); left = r3(left - n);
+    const n = r3(p.post?.[k] || 0); if (!n) continue; if (n > left) ctx.error('QV', '118', `The sum of the quantities that still must be posted is ${left}`); left = r3(left - n);
     if (k === 'back') { const po = db.one('EKPO', { EBELN: q.EBELN, EBELP: q.EBELP }); goodsMovement(ctx, { bwart, xblnr: p.xblnr, items: [{ ebeln: q.EBELN, ebelp: q.EBELP, menge: n, meins: po.LMEIN, lgort: q.LAGORTVORG, charg: q.CHARG, insmk: 'X', lfbnr: q.MBLNR, lfgja: q.MJAHR, lfpos: q.ZEILE, grund: '0002' }] }); continue; } // the follower above takes it off the lot
     const d = goodsMovement(ctx, { bwart, items: [{ ...same, menge: n, ...more }] }); link(ctx, q.PRUEFLOS, typ, d.mblnr, d.mjahr, d.lines[0][0]); const now = db.one('QALS', { PRUEFLOS: q.PRUEFLOS }); db.update('QALS', { PRUEFLOS: q.PRUEFLOS }, { [field]: r3(now[field] + n), LMENGEZUB: r3(now.LMENGEZUB - n) });
   }

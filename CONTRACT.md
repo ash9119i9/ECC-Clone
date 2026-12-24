@@ -154,3 +154,17 @@ New table definitions are in `dictionary/third-tables.json` (427 tables). Tables
 - **Shared modules** may be changed only by the owner named in the task. Keep the tree working after every single edit: others run it at the same time. A change must leave results for all existing callers as they were.
 - **Test** with `node areas/edges/check.js ravi NN` (thin mode: full settings and master data, two years with only finance and the hard cases, about 90 seconds), then with seeds `nova` (new general ledger) and `zed`. Run independent checks at the same time, at most four per person. `ECC_AREAS=... node checks/area.js` is for the interplay with normal work.
 - Speed: a real build has 200,000 steps. Nothing slow per posting line, no query without an index inside a loop.
+
+## Round 6: as close to a real ECC as we can get (from 24 December 2026)
+This system is the source system for the tool, because there is no real one. Round 6 closed the gaps between it and what a tool finds in a real ECC. Rules that stay:
+
+| Part | Files | What everybody has to keep |
+| --- | --- | --- |
+| Everyday transactions | `areas/office/*` | New master data, prices, reservations and cancellations are written by transactions, with change documents |
+| How people fill fields | `areas/habits/*`, `modules/habits.js` | The day of the last change is set where the change document is written (`changedOn` and `CHANGED_ON` in `core/system.js`), so change master data and documents with `ctx.changeDoc` |
+| What every SAP system delivers | `areas/delivered/*` | A new value of a coded field has to be in the domain's list or in `KNOWN` of `values.js`, with the reason. `sorting.json` says why a table is empty |
+| Messages | `landscape/messages.txt`, `checks/messages.js` | Every `ctx.error` uses a number and text of that list |
+| Getting data out | `connector/{bapi,odp,readers,interfaces}.js`, `landscape/extractors.js` | Function modules have SAP's names, parameters and exceptions |
+| Fields | `dictionary/fifth-fields.json` | Comes from `dictionary/fetch_fields.py`, not edited by hand |
+
+`delivered` is always the last area, because it derives check tables from the data of all others.

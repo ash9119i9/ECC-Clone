@@ -74,7 +74,7 @@ export function landscape(sys, c) {
     for (const [g, list] of groups) {
       const n = i => `L${g}${i}`, units = list.map(f => where.get(f.id).inc); list.forEach((f, i) => sys.sources.set(units[i], f.text)); sys.sources.set(n('TOP'), `FUNCTION-POOL ${g.toLowerCase()}.\n`); sys.sources.set(n('UXX'), units.map(u => `INCLUDE ${u}.\n`).join('')); sys.sources.set('SAPL' + g, `  INCLUDE ${n('TOP')}.\n  INCLUDE ${n('UXX')}.\n`); }
     for (const o of objects) if (o.t === 'C') { const parts = classParts(o); sys.sources.set(o.name.padEnd(30, '=') + 'CP', `CLASS-POOL.\n${parts.map(y => `  INCLUDE ${y.inc}.\n`).join('')}`); for (const y of parts) sys.sources.set(y.inc, y.text); }
-    put('T100', { SPRSL: 'E', ARBGB: '00', MSGNR: '001', TEXT: '&1&2&3&4&5&6&7&8' });
+    for (const l of readFileSync(new URL('./messages.txt', import.meta.url), 'utf8').split('\n')) { const m = l.match(/^(\w+) (\d{3}) (.*)$/); if (m) put('T100', { SPRSL: 'E', ARBGB: m[1], MSGNR: m[2], TEXT: m[3] }); }
     // The duplicate invoice check is set to an error, online and in batch input.
     for (const [ARBGB, MSGNR] of [['F5', '117'], ['M8', '462']]) put('T100C', { ARBGB, MSGNR, UNAME: '', MSGTS: 'E', MSGTB: 'E' });
 
@@ -150,7 +150,7 @@ function settings(sys, c, cat, r, put, truth) {
   put('TNAPR', { KSCHL: 'NEU', NACHA: '1', KAPPL: 'EF', PGNAM: id('ZMM_PO_PRINT').name, RONAM: 'ENTRY_NEU', FONAM: 'ZMEDRUCK', FORMTYPE: '' }); put('TNAPR', { KSCHL: 'NEU', NACHA: '6', KAPPL: 'EF', PGNAM: 'RSNASTED', RONAM: 'EDI_PROCESSING' }); put('TNAPR', { KSCHL: 'MAHN', NACHA: '1', KAPPL: 'EF', PGNAM: 'SAPFM06P', RONAM: 'ENTRY_MAHN', FONAM: 'MEDRUCK' });
   // The own print programs took over standard output types. The slips of the stores have types of their own.
   for (const o of cat.objects.filter(o => o.kind === 'form' && o.kschl && o.use)) {
-    const key = { KSCHL: o.kschl, NACHA: '1', KAPPL: o.kappl }, set = { PGNAM: o.name, RONAM: 'ENTRY', FONAM: o.script === 'F' ? '' : o.form.slice(0, 16), SFORM: o.script === 'F' ? o.form : '', FORMTYPE: o.script === 'F' ? '2' : '' }; if (db.one('TNAPR', key)) db.update('TNAPR', key, set); else put('TNAPR', { ...key, ...set });
+    const key = { KSCHL: o.kschl, NACHA: '1', KAPPL: o.kappl }, set = { PGNAM: o.name, RONAM: 'ENTRY', FONAM: o.script === 'F' ? '' : o.form.slice(0, 16), SFORM: o.script === 'F' ? o.form : '', FORMTYPE: o.script === 'F' ? '1' : '' }; if (db.one('TNAPR', key)) db.update('TNAPR', key, set); else put('TNAPR', { ...key, ...set });
     if (o.kappl === 'ME') { const k = { KAPPL: 'ME', KSCHL: o.kschl }; put('T685', { KVEWE: 'B', ...k, KOZGF: '' }); put('T685T', { SPRAS: 'E', KVEWE: 'B', ...k, VTEXT: o.title.slice(0, 20) }); put('T685B', { ...k, VSZTP: '4', NACHA: '1' }); }
   }
   // Documents still carry the names of the old transactions, which start the same programs.
@@ -359,7 +359,7 @@ function messages(sys, c, r, cat) {
   for (let i = 0; i < nOpen + nClosed; i++) {
     const o = r.pick(orders), earliest = addDays(o.BEDAT, 3), old = i < nOpen && r.chance(.7), last = i < nOpen ? addDays(c.end, -r.int(old ? 0 : 60, old ? 45 : 200)) : addDays(c.end, -r.int(30, 500)), d = last > earliest ? last : earliest <= c.end ? earliest : c.end; if (weekday(d) === 0 && addDays(d, -1) >= earliest) o.d = addDays(d, -1); else o.d = d;
     let ref; do ref = like.replace(/\d+$/, m => pad(r.int(1, 10 ** Math.min(m.length, 9) - 1), m.length)); while (taken.has(ref)); taken.add(ref); const mat = o.MATNR.replace(/^0+/, ''), [y, m] = [o.d.slice(0, 4), o.d.slice(4, 6)];
-    const [mid, mno, text] = r.weighted([[['M7', '022', `PO Ordered quantity exceeded by ${r.int(5, 400)} ${o.MEINS} : ${mat} ${o.WERKS} ${o.LGORT}`], 4], [['M3', '351', `Material ${mat} not maintained in plant ${o.WERKS}`], 2], [['M7', '053', `Posting only possible in periods ${addDays(`${y}${m}01`, -1).slice(0, 4)}/${addDays(`${y}${m}01`, -1).slice(4, 6)} and ${y}/${m} in company code ${o.BUKRS}`], 2], [['M7', '036', `PO ${o.EBELN} ${o.EBELP} not contained in purchasing data`], 1], [['M3', '022', `Material ${mat} is locked by user ${sys.users?.masterData?.[0] ?? 'MASTER1'}`], 1]]);
+    const [mid, mno, text] = r.weighted([[['M7', '022', `PO Ordered quantity exceeded by ${r.int(5, 400)} ${o.MEINS} : ${mat} ${o.WERKS} ${o.LGORT}`], 4], [['M3', '351', `Material ${mat} not maintained in plant ${o.WERKS}`], 2], [['M7', '053', `Posting only possible in periods ${addDays(`${y}${m}01`, -1).slice(0, 4)}/${addDays(`${y}${m}01`, -1).slice(4, 6)} and ${y}/${m} in company code ${o.BUKRS}`], 2], [['M7', '036', `No goods receipt possible for purchase order ${o.EBELN} ${o.EBELP}`], 1], [['M3', '020', `Material ${mat} is locked by the user ${sys.users?.masterData?.[0] ?? 'MASTER1'}`], 1]]);
     const f = { o, d: o.d, t: `${pad(r.int(8, 18), 2)}${pad(r.int(0, 59), 2)}${pad(r.int(0, 59), 2)}`, ref, mid, mno, text: text.slice(0, 70), closed: i >= nOpen, qty: Math.max(1, Math.round(o.MENGE * r.pick([.25, .5, 1]))), a: 'F' + i }; failed.push(f);
     db.prep('INSERT INTO temp.msg VALUES (?,?,?,?,?,?,?,?,?)').run('', 'BAD', f.d, f.t, f.a, '', ref, '', f.closed ? 1 : 0);
   }
@@ -379,7 +379,7 @@ function messages(sys, c, r, cat) {
   // Status records. COUNTR gives the order within one second.
   const st = (n, status, text, from, y = {}) => x(`INSERT INTO EDIDS (MANDT,DOCNUM,LOGDAT,LOGTIM,COUNTR,CREDAT,CRETIM,STATUS,UNAME,REPID,STATXT,STATYP,STAMID,STAMNO,STAPA1) SELECT '800',docnum,d,t,'${pad(n, 16)}',d,t,'${status}',${q(y.user ?? wms)},${q(y.prog ?? 'SAPLEDI1')},${q(text)},'${y.typ ?? ''}',${q(y.id ?? '')},'${y.no ?? '000'}',${y.p1 ?? "''"} FROM temp.msg WHERE ${from}`);
   const inn = "kind IN ('GR','BAD')", ale = 'SAPLSED1'; st(1, '50', 'IDoc added', inn); st(2, '64', 'IDoc ready to be transferred to application', inn, { prog: ale }); st(3, '62', 'IDoc passed to application', inn, { prog: ale });
-  st(4, '51', 'Material & is locked by user &', "kind='GR' AND hist=1", { typ: 'E', id: 'M3', no: '022', prog: ale }); st(5, '64', 'IDoc ready to be transferred to application', "kind='GR' AND hist=1", { prog: 'RBDMANI2', user: BATCH }); st(6, '62', 'IDoc passed to application', "kind='GR' AND hist=1", { prog: ale, user: BATCH });
+  st(4, '51', 'Material & is locked by the user &', "kind='GR' AND hist=1", { typ: 'E', id: 'M3', no: '020', prog: ale }); st(5, '64', 'IDoc ready to be transferred to application', "kind='GR' AND hist=1", { prog: 'RBDMANI2', user: BATCH }); st(6, '62', 'IDoc passed to application', "kind='GR' AND hist=1", { prog: ale, user: BATCH });
   st(7, '53', 'Document & posted', "kind='GR'", { typ: 'S', id: 'M7', no: '060', p1: 'a', prog: ale });
   const out = "kind IN ('PO','PAY')"; st(1, '01', 'IDoc generated', out, { user: BATCH }); st(2, '30', 'IDoc ready for dispatch (ALE service)', out, { user: BATCH }); st(3, '02', 'Error passing data to port', "kind='PO' AND hist=1", { user: BATCH, typ: 'E' }); st(4, '30', 'IDoc ready for dispatch (ALE service)', "kind='PO' AND hist=1", { user: BATCH }); st(5, '03', 'Data passed to port OK', out, { user: BATCH });
   // Content. Fixed-width segments, field order as in SE11 for the segments, lengths of rarely used fields left out.

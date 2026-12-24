@@ -24,7 +24,7 @@ Two things to know when reading the tables:
 | --- | --- | --- | --- |
 | FORM_OLD_IN_USE | settings | A setting names a form although a newer version of it is there and active, and something was printed with the setting since the newer one was made. Newer version: same name with `_V` and a number at the end. Active: STXFCONT has content (Smart Form), FPCONTEXT-STATE is A (Adobe form), or the definition is there (SAPscript, STXH FORM with TDID DEF). Settings: TNAPR (form SFORM, or else FONAM, last print NAST-DATVR) and T042E-ZFORN (last print PAYR-PRIDT). Made: TADIR-CREATED_ON | `TNAPR/KAPPL/KSCHL/NACHA` or `T042E/ZBUKR/ZLSCH` |
 | OUTPUT_LANGUAGE_WRONG | settings | Papers of an output type (NAST of applications EF, V1, V2, V3, processed) came out in another language (NAST-SPRAS) than the partner had in the master data on that day (KNA1-SPRAS or LFA1-SPRAS, with the change documents) | `KAPPL/KSCHL/PARNR` |
-| ORIGINAL_PRINTED_TWICE | transactions | The same document was printed two times or more with the same output type for the same partner (NAST with VSTAT 1, NACHA 1, applications EF, V1, V2, V3, without change messages) and at least two of them are not marked as a repetition (NAST-REPET) | `KAPPL/KSCHL/OBJKY` |
+| ORIGINAL_PRINTED_TWICE | transactions | The same document was printed two times or more with the same output type for the same partner (NAST with VSTAT 1, NACHA 1, applications EF, V1, V2, V3, without change messages and without reminders, type MAHN) and at least two of them are not marked as a repetition (NAST-REPET) | `KAPPL/KSCHL/OBJKY` |
 | CHEQUE_PRINTED_TWICE | transactions | A payment document has two or more cheques in the cheque register (PAYR) that are not void (VOIDR 00) | `ZBUKR/VBLNR/GJAHR` |
 
 ## 03 Company structure

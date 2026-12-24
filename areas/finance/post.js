@@ -11,7 +11,7 @@ export function FB01(ctx, p) {
   need(ctx, p, 'bukrs', 'budat', 'items');
   const { db } = ctx, lead = companyCode(ctx, p.bukrs), waers = p.waers || lead.WAERS, by = Map.groupBy(p.items, i => i.bukrs || p.bukrs), documents = [], line = i => i.lifnr ? { koart: 'K', bschl: i.shkzg === 'H' ? '31' : '21' } : i.kunnr ? { koart: 'D', bschl: i.shkzg === 'S' ? '01' : '11' } : { koart: 'S', bschl: i.shkzg === 'S' ? '40' : '50' };
   const others = [...by.keys()].filter(b => b !== p.bukrs), sets = new Map([[p.bukrs, (by.get(p.bukrs) || []).map(i => ({ ...i, ...line(i) }))]]);
-  const between = (a, b, v) => { const u = db.one('T001U', { VBUKR: a, ABUKR: b, KOMOK: '' }) || ctx.error('F5', '597', `Clearing accounts for company codes ${a} and ${b} do not exist`), s = v > 0; return { koart: 'S', shkzg: s ? 'S' : 'H', bschl: s ? u.BSCHS || '40' : u.BSCHH || '50', hkont: s ? u.KONTS : u.KONTH, wrbtr: Math.abs(v), XAUTO: 'X', zuonr: (p.xblnr || '').slice(0, 16) || undefined, sgtxt: p.text, VBUND: companyCode(ctx, b).RCOMP }; };
+  const between = (a, b, v) => { const u = db.one('T001U', { VBUKR: a, ABUKR: b, KOMOK: '' }) || ctx.error('F5', '123', `Define posting key for company code clearing ${a}, ${b}`), s = v > 0; return { koart: 'S', shkzg: s ? 'S' : 'H', bschl: s ? u.BSCHS || '40' : u.BSCHH || '50', hkont: s ? u.KONTS : u.KONTH, wrbtr: Math.abs(v), XAUTO: 'X', zuonr: (p.xblnr || '').slice(0, 16) || undefined, sgtxt: p.text, VBUND: companyCode(ctx, b).RCOMP }; };
   for (const b of others) {
     const its = by.get(b).map(i => ({ ...i, ...line(i) })), bal = r2(sum(its, i => i.shkzg === 'S' ? i.wrbtr : -i.wrbtr)); sets.set(b, its);
     if (bal) { its.push(between(b, p.bukrs, -bal)); sets.get(p.bukrs).push(between(p.bukrs, b, bal)); }
@@ -25,13 +25,13 @@ export function FB01(ctx, p) {
 }
 // FBU8: reverses all documents of a cross-company posting together.
 function FBU8(ctx, p) {
-  need(ctx, p, 'bvorg', 'stgrd'); const list = ctx.db.select('BKPF', { BVORG: p.bvorg }, { fields: ['BUKRS', 'BELNR', 'GJAHR'] }); if (!list.length) ctx.error('F5', '276', `Cross-company document ${p.bvorg} does not exist`);
+  need(ctx, p, 'bvorg', 'stgrd'); const list = ctx.db.select('BKPF', { BVORG: p.bvorg }, { fields: ['BUKRS', 'BELNR', 'GJAHR'] }); if (!list.length) ctx.error('F5', '497', `Intercompany transaction ${p.bvorg} does not exist`);
   const lead = p.bvorg.slice(10, 14); list.sort((a, b) => (b.BUKRS === lead) - (a.BUKRS === lead)); let bvorg = true;
   return { documents: list.map(k => { const d = FB08(ctx, { bukrs: k.BUKRS, belnr: k.BELNR, gjahr: k.GJAHR, stgrd: p.stgrd, budat: p.budat, bvorg }); if (bvorg === true) bvorg = d.belnr + d.bukrs + d.gjahr.slice(2); return d; }), bvorg };
 }
 
 // ---------- Down payments ----------
-const poOf = (ctx, p) => { if (!p.ebeln) return; const k = ctx.db.one('EKKO', { EBELN: p.ebeln }); if (!k) ctx.error('ME', '701', `Document ${p.ebeln} does not exist`); if (k.LIFNR !== p.lifnr) ctx.error('F5', '805', `Purchase order ${p.ebeln} belongs to vendor ${k.LIFNR}`); };
+const poOf = (ctx, p) => { if (!p.ebeln) return; const k = ctx.db.one('EKKO', { EBELN: p.ebeln }); if (!k) ctx.error('ME', '701', `Purchasing document ${p.ebeln} does not exist`); if (k.LIFNR !== p.lifnr) ctx.error('F5', '371', 'Purchasing document belongs to another supplier'); };
 // F-47: asks for a down payment. Only a noted item, nothing is posted.
 function F47(ctx, p) {
   need(ctx, p, 'bukrs', 'lifnr', 'budat', 'wrbtr'); poOf(ctx, p);
@@ -39,7 +39,7 @@ function F47(ctx, p) {
 }
 // F-48: pays a down payment, with or without a request. It stands on the account for down payments (special G/L A), apart from the vendor's normal balance.
 function F48(ctx, p) {
-  need(ctx, p, 'bukrs', 'lifnr', 'budat'); const { db } = ctx, req = p.request && (openItem(db, 'BSIK', { bukrs: p.bukrs, buzei: '001', ...p.request }) || ctx.error('F5', '189', `Request ${p.request.belnr} is not open or was cleared in the meantime`));
+  need(ctx, p, 'bukrs', 'lifnr', 'budat'); const { db } = ctx, req = p.request && (openItem(db, 'BSIK', { bukrs: p.bukrs, buzei: '001', ...p.request }) || ctx.error('F5', '189', `No changes saved - line item ${p.request.belnr} was cleared in the meantime`));
   if (req && (req.LIFNR !== p.lifnr || req.BSTAT !== 'S')) ctx.error('F5', '059', 'No items with the requested properties found'); if (!req) { need(ctx, p, 'wrbtr'); poOf(ctx, p); }
   const b = db.one('LFB1', { LIFNR: p.lifnr, BUKRS: p.bukrs }) || ctx.error('F5', '104', `Vendor ${p.lifnr} is not defined in company code ${p.bukrs}`), zlsch = p.zlsch || b.ZWELS?.[0] || '', bank = houseBank(ctx, p.bukrs, b.HBKID, zlsch), wrbtr = r2(p.wrbtr || req.WRBTR), line = req && db.one('BSEG', { BUKRS: p.bukrs, BELNR: req.BELNR, GJAHR: req.GJAHR, BUZEI: req.BUZEI }), sgtxt = p.text || req?.SGTXT;
   const d = post(ctx, { bukrs: p.bukrs, blart: 'KZ', bldat: p.budat, budat: p.budat, waers: p.waers || req?.WAERS, xblnr: p.xblnr || req?.XBLNR, bktxt: p.text, lines: [
@@ -52,10 +52,10 @@ function F48(ctx, p) {
 // F-54 and F-39: moves a down payment to the normal account, where it reduces the invoice. The next payment run pays the rest.
 function settleDown(ctx, p, koart) {
   const P = PARTNER[koart], nr = p[P.given]; need(ctx, p, 'bukrs', P.given, 'budat', 'items', 'invoice');
-  const items = p.items.map(i => { const r = openItem(ctx.db, P.open, { bukrs: p.bukrs, buzei: '001', ...i }); if (!r || r[P.field] !== nr || r.UMSKZ !== 'A') ctx.error('F5', '005', `No down payment found: ${i.belnr} ${i.gjahr}`); return r; });
-  const inv = openItem(ctx.db, P.open, { bukrs: p.bukrs, buzei: '001', ...p.invoice }), side = koart === 'K' ? 'H' : 'S', back = side === 'H' ? 'S' : 'H'; if (!inv || inv[P.field] !== nr || inv.UMSKZ || inv.SHKZG !== side) ctx.error('F5', '170', `No open invoice found: ${p.invoice.belnr} ${p.invoice.gjahr}`);
-  if (items.some(i => i.WAERS !== inv.WAERS)) ctx.error('F5', '608', 'Clear items of different currencies separately');
-  const wrbtr = r2(sum(items, i => i.WRBTR)), dmbtr = r2(sum(items, i => i.DMBTR)); if (wrbtr > inv.WRBTR) ctx.error('F5', '263', `The down payments are higher than the invoice: ${r2(wrbtr - inv.WRBTR)}`);
+  const items = p.items.map(i => { const r = openItem(ctx.db, P.open, { bukrs: p.bukrs, buzei: '001', ...i }); if (!r || r[P.field] !== nr || r.UMSKZ !== 'A') ctx.error('F5', '005', 'No down payments exist'); return r; });
+  const inv = openItem(ctx.db, P.open, { bukrs: p.bukrs, buzei: '001', ...p.invoice }), side = koart === 'K' ? 'H' : 'S', back = side === 'H' ? 'S' : 'H'; if (!inv || inv[P.field] !== nr || inv.UMSKZ || inv.SHKZG !== side) ctx.error('F5', '170', 'No open items were found');
+  if (items.some(i => i.WAERS !== inv.WAERS)) ctx.error('00', '398', 'Clear items of different currencies separately');
+  const wrbtr = r2(sum(items, i => i.WRBTR)), dmbtr = r2(sum(items, i => i.DMBTR)); if (wrbtr > inv.WRBTR) ctx.error('F5', '263', 'The difference is too large for clearing');
   const d = post(ctx, { bukrs: p.bukrs, blart: koart === 'K' ? 'KA' : 'DA', bldat: p.budat, budat: p.budat, waers: inv.WAERS, kursf: Math.round(dmbtr / wrbtr * 1e5) / 1e5, xblnr: inv.XBLNR, bktxt: p.text, lines: [
     { bschl: koart === 'K' ? '39' : '09', shkzg: side, koart, [P.given]: nr, umskz: 'A', wrbtr, dmbtr, zuonr: items[0].ZUONR, sgtxt: p.text },
     { bschl: koart === 'K' ? '26' : '16', shkzg: back, koart, [P.given]: nr, wrbtr, dmbtr, zuonr: inv.ZUONR, zterm: inv.ZTERM, zfbdt: inv.ZFBDT, zbd1t: inv.ZBD1T, zbd2t: inv.ZBD2T, zbd3t: inv.ZBD3T, zbd1p: 0, rebzg: inv.BELNR, rebzj: inv.GJAHR, rebzz: inv.BUZEI, sgtxt: p.text }] });
@@ -73,9 +73,9 @@ function F29(ctx, p) {
 // items: open items of any account { table, belnr, gjahr, buzei }. lines: what is posted besides { hkont, shkzg, wrbtr, kostl, sgtxt }. Together they must be zero.
 export function clearing(ctx, p) {
   need(ctx, p, 'bukrs', 'budat', 'items'); const { db } = ctx, { WAERS: local } = companyCode(ctx, p.bukrs), t = db.select('T041A', { AUGLV: p.auglv || 'UMBUCHNG' })[0];
-  const rows = p.items.map(i => ({ table: i.table, r: openItem(db, i.table, { bukrs: p.bukrs, belnr: i.belnr, gjahr: i.gjahr, buzei: i.buzei || '001' }) || ctx.error('F5', '189', `Line item ${i.belnr}/${i.buzei || '001'} is not open or was cleared in the meantime`) }));
-  for (const { r } of rows) { if (r.BSTAT === 'S') ctx.error('F5', '260', 'Noted items cannot be cleared here'); if (r.BUDAT > p.budat) ctx.error('F5', '362', `Posting date must not be smaller than ${r.BUDAT}`); }
-  const waers = rows[0].r.WAERS; if (rows.some(x => x.r.WAERS !== waers)) ctx.error('F5', '608', 'Clear items of different currencies separately');
+  const rows = p.items.map(i => ({ table: i.table, r: openItem(db, i.table, { bukrs: p.bukrs, belnr: i.belnr, gjahr: i.gjahr, buzei: i.buzei || '001' }) || ctx.error('F5', '189', `No changes saved - line item ${i.belnr} was cleared in the meantime`) }));
+  for (const { r } of rows) { if (r.BSTAT === 'S') ctx.error('F5', '170', 'No open items were found'); if (r.BUDAT > p.budat) ctx.error('F5', '362', `Posting date must not be smaller than ${r.BUDAT}`); }
+  const waers = rows[0].r.WAERS; if (rows.some(x => x.r.WAERS !== waers)) ctx.error('00', '398', 'Clear items of different currencies separately');
   const groups = Map.groupBy(rows, x => [x.table, x.r.LIFNR || x.r.KUNNR || x.r.HKONT, x.r.UMSKZ || ''].join('|')), lines = [], list = rows.map(x => itemOf(x.table, x.r));
   if (!p.lines?.length && [...groups.values()].every(g => !r2(sum(g, x => plusMinus(x.r) * x.r.DMBTR)) && !r2(sum(g, x => plusMinus(x.r) * x.r.WRBTR)))) { const d = clearingDoc(ctx, { bukrs: p.bukrs, budat: p.budat }); clear(ctx, list, { augbl: d.belnr, augdt: p.budat }); return d; }
   for (const g of groups.values()) {
@@ -84,7 +84,7 @@ export function clearing(ctx, p) {
     lines.push({ bschl, shkzg: s ? 'S' : 'H', koart: k ? (table === 'BSIK' ? 'K' : 'D') : 'S', ...(k ? { lifnr: r.LIFNR || undefined, kunnr: r.KUNNR || undefined, umskz: r.UMSKZ || undefined } : { hkont: r.HKONT }), wrbtr: Math.abs(w), dmbtr: Math.abs(l), zuonr: r.ZUONR, sgtxt: p.text, own: table, ...(!k && p.valut && { VALUT: p.valut }) });
   }
   const rate = waers === local ? 1 : p.kursf || exchangeRate(ctx, waers, local, p.budat); for (const x of p.lines || []) { const { vbund, valut, ...i } = x; lines.push({ koart: 'S', bschl: i.shkzg === 'S' ? '40' : '50', sgtxt: p.text, ...i, dmbtr: i.dmbtr ?? r2(i.wrbtr * rate), ...(vbund && { VBUND: vbund }), ...(valut && { VALUT: valut }) }); }
-  const open = r2(sum(lines, l => l.shkzg === 'S' ? l.wrbtr : -l.wrbtr)); if (open) ctx.error('F5', '263', `The difference is too large for clearing: ${open}`);
+  const open = r2(sum(lines, l => l.shkzg === 'S' ? l.wrbtr : -l.wrbtr)); if (open) ctx.error('F5', '263', 'The difference is too large for clearing');
   const kdf = r2(sum(lines, signed)); if (kdf) lines.push({ koart: 'S', bschl: kdf > 0 ? '50' : '40', shkzg: kdf > 0 ? 'H' : 'S', hkont: account(ctx, p.bukrs, 'KDF', kdf > 0 ? 'H' : 'S'), ktosl: 'KDF', wrbtr: 0, dmbtr: Math.abs(kdf), XAUTO: 'X', sgtxt: p.text });
   const d = post(ctx, { bukrs: p.bukrs, blart: p.blart || 'AB', bldat: p.bldat || p.budat, budat: p.budat, waers, kursf: rate, xblnr: p.xblnr, bktxt: p.text, lines: lines.map(({ own, ...l }) => l) });
   clear(ctx, [...list, ...lines.flatMap((l, i) => l.own ? [{ table: l.own, ...d, buzei: pad(i + 1, 3) }] : [])], { augbl: d.belnr, augdt: p.budat }); return d;
@@ -105,16 +105,16 @@ function park(ctx, p) {
 // FBV0: posts a parked document under the number it has. The parked copy goes away.
 function FBV0(ctx, p) {
   need(ctx, p, 'bukrs', 'belnr', 'gjahr'); const { db } = ctx, key = { AUSBK: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, h = db.one('VBKPF', { ...key, BUKRS: p.bukrs }) || ctx.error('FP', '076', `Parked document ${p.belnr} ${p.bukrs} ${p.gjahr} does not exist`), [k] = db.select('VBSEGK', key), s = db.select('VBSEGS', key, { order: 'BZKEY' }), budat = p.budat || h.BUDAT;
-  if (ctx.fiscal(p.bukrs, budat).gjahr !== p.gjahr) ctx.error('FP', '003', `Posting date ${budat} is not in fiscal year ${p.gjahr} of the parked document`);
+  if (ctx.fiscal(p.bukrs, budat).gjahr !== p.gjahr) ctx.error('FP', '003', 'Document date and posting date are in different fiscal years');
   const common = { bukrs: p.bukrs, blart: h.BLART, bldat: h.BLDAT, budat, waers: h.WAERS, xblnr: h.XBLNR, parked: { belnr: p.belnr }, items: s.map(i => ({ hkont: i.SAKNR, shkzg: i.SHKZG, wrbtr: i.WRBTR, mwskz: i.MWSKZ || undefined, kostl: i.KOSTL || undefined, zuonr: i.ZUONR || undefined, sgtxt: i.SGTXT })) };
   const d = k ? invoice(ctx, { ...common, lifnr: k.LIFNR, zterm: k.ZTERM, bktxt: h.BKTXT, sgtxt: k.SGTXT }) : FB50(ctx, { ...common, text: h.BKTXT }); for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) db.delete(t, key); return d;
 }
 // FBD1: a template that F.14 posts again and again. every: months between two postings, day: day of the month.
 function FBD1(ctx, p) {
-  need(ctx, p, 'bukrs', 'first', 'last', 'items'); const vendor = !!p.lifnr, base = new Map(); for (const i of p.items) if (i.mwskz) base.set(i.mwskz, r2((base.get(i.mwskz) || 0) + i.wrbtr)); if (p.first > p.last) ctx.error('F5', '315', 'The last run is before the first run');
+  need(ctx, p, 'bukrs', 'first', 'last', 'items'); const vendor = !!p.lifnr, base = new Map(); for (const i of p.items) if (i.mwskz) base.set(i.mwskz, r2((base.get(i.mwskz) || 0) + i.wrbtr)); if (p.first > p.last) ctx.error('F5', '315', 'Last run is before the first run; correct');
   const tax = vendor ? [...base].flatMap(([k, v]) => taxLines(ctx, p.bukrs, k, v, p.first)) : [], lines = [...p.items.map(i => ({ koart: 'S', shkzg: vendor ? 'S' : i.shkzg, ...i })), ...tax.map(t => ({ koart: 'S', shkzg: 'S', hkont: t.hkont, ktosl: t.ktosl, wrbtr: t.hwste, mwskz: t.mwskz, tax: true }))].map(l => ({ ...l, bschl: l.shkzg === 'S' ? '40' : '50', sgtxt: l.sgtxt || p.text }));
   if (vendor) lines.unshift({ koart: 'K', bschl: '31', shkzg: 'H', lifnr: p.lifnr, wrbtr: r2(sum(lines, l => l.wrbtr)), zterm: p.zterm ?? ctx.db.one('LFB1', { LIFNR: p.lifnr, BUKRS: p.bukrs })?.ZTERM, sgtxt: p.text, mwskz: base.size === 1 ? [...base.keys()][0] : '' });
-  else { const o = r2(sum(lines, l => l.shkzg === 'S' ? l.wrbtr : -l.wrbtr)); if (o) ctx.error('F5', '702', `Balance in transaction currency ${o}`); }
+  else { const o = r2(sum(lines, l => l.shkzg === 'S' ? l.wrbtr : -l.wrbtr)); if (o) ctx.error('F5', '702', 'Balance in transaction currency'); }
   const d = specialDoc(ctx, 'D', { bukrs: p.bukrs, blart: vendor ? 'KR' : 'SA', bldat: p.budat || ctx.date, budat: p.budat || ctx.date, waers: p.waers, xblnr: p.xblnr, bktxt: p.text, lines });
   ctx.db.insert('BKDF', { BUKRS: d.bukrs, BELNR: d.belnr, GJAHR: d.gjahr, DBMON: pad(p.every || 1, 2), DBTAG: pad(p.day || +p.first.slice(6), 2), DBBDT: p.first, DBATR: p.first, DBEDT: p.last, DBZHL: 0 }); return d;
 }
@@ -129,7 +129,7 @@ function F14(ctx, p) {
   return { posted, failed };
 }
 function FBD5(ctx, p) {
-  const { db } = ctx, id = { BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, k = db.one('BKDF', id) || noDoc(ctx, p), h = head(ctx, p), all = db.select('BSEG', id, { order: 'BUZEI' }), v = all.find(l => l.KOART === 'K'), date = k.DBATR; if (k.XDELT || date > k.DBEDT) ctx.error('F5', '318', `Recurring entry ${p.belnr} has ended`);
+  const { db } = ctx, id = { BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, k = db.one('BKDF', id) || noDoc(ctx, p), h = head(ctx, p), all = db.select('BSEG', id, { order: 'BUZEI' }), v = all.find(l => l.KOART === 'K'), date = k.DBATR; if (k.XDELT || date > k.DBEDT) ctx.error('F5', '317', 'Next run is after the last run; correct');
   const common = { bukrs: p.bukrs, blart: h.BLART, bldat: date, budat: date, waers: h.WAERS, xblnr: h.XBLNR, dbblg: p.belnr, grpid: 'SAPF120', items: all.filter(l => l !== v && l.BUZID !== 'T').map(l => ({ hkont: l.HKONT, shkzg: l.SHKZG, wrbtr: l.WRBTR, kostl: l.KOSTL || undefined, mwskz: l.MWSKZ || undefined, sgtxt: l.SGTXT })) };
   const d = v ? invoice(ctx, { ...common, lifnr: v.LIFNR, zterm: v.ZTERM, bktxt: h.BKTXT, sgtxt: v.SGTXT }) : FB50(ctx, { ...common, text: h.BKTXT });
   db.update('BKDF', id, { DBATR: nextRun(date, +k.DBMON, +k.DBTAG), DBZHL: +k.DBZHL + 1 }); return d;
@@ -148,7 +148,7 @@ function F05(ctx, p) {
   for (const [waers, list] of Map.groupBy(rows, r => r.WAERS)) {
     const rate = exchangeRate(ctx, waers, local, p.date), acc = new Map();
     for (const r of list) { const d = r2(plusMinus(r) * (r2(r.WRBTR * rate) - r.DMBTR)); if (d) acc.set(r.HKONT + (d > 0 ? '+' : '-'), r2((acc.get(r.HKONT + (d > 0 ? '+' : '-')) || 0) + d)); const k = { BUKRS: p.bukrs, BELNR: r.BELNR, GJAHR: r.GJAHR, BUZEI: r.BUZEI, CURTP: '10', BWBER: '', METHD: '1' }, v = { DATUM: p.date, BWSHB: r2(plusMinus(r) * r2(r.WRBTR * rate)), KUNNR: r.LIFNR || r.KUNNR, KOART: r.LIFNR ? 'K' : 'D' }; if (!db.update('BSBW', k, v)) db.insert('BSBW', { ...k, ...v }); }
-    const lines = [...acc].flatMap(([k, d]) => { const a = db.one('T030H', { KTOPL, HKONT: k.slice(0, 10), WAERS: '', CURTP: '' }) || ctx.error('FR', '020', `No accounts for valuation of account ${k.slice(0, 10)}`), v = { wrbtr: 0, dmbtr: Math.abs(d), sgtxt: `Valuation on ${p.date}` }; return d > 0 ? [{ ...v, shkzg: 'S', hkont: a.LKORR }, { ...v, shkzg: 'H', hkont: a.LHBEW }] : [{ ...v, shkzg: 'S', hkont: a.LSBEW }, { ...v, shkzg: 'H', hkont: a.LKORR }]; });
+    const lines = [...acc].flatMap(([k, d]) => { const a = db.one('T030H', { KTOPL, HKONT: k.slice(0, 10), WAERS: '', CURTP: '' }) || ctx.error('FR', '005', `Account determination for transaction KDB is missing for account ${k.slice(0, 10)}`), v = { wrbtr: 0, dmbtr: Math.abs(d), sgtxt: `Valuation on ${p.date}` }; return d > 0 ? [{ ...v, shkzg: 'S', hkont: a.LKORR }, { ...v, shkzg: 'H', hkont: a.LHBEW }] : [{ ...v, shkzg: 'S', hkont: a.LSBEW }, { ...v, shkzg: 'H', hkont: a.LKORR }]; });
     if (!lines.length) continue;
     for (const [budat, turn, bktxt] of [[p.date, false, 'FC valuation'], [back, true, 'Reversal FC valuation']]) documents.push(post(ctx, { bukrs: p.bukrs, blart: 'SA', bldat: p.date, budat, waers, kursf: rate, tcode: 'FBB1', grpid: 'SAPF100', bktxt, lines: turn ? lines.map(l => ({ ...l, shkzg: l.shkzg === 'S' ? 'H' : 'S' })) : lines }));
   }
@@ -168,19 +168,19 @@ function F19(ctx, p) {
 // FBZ5 prints a cheque for a payment that is posted already, FCH5 enters one written by hand.
 function chequeFor(ctx, p, manual) {
   need(ctx, p, 'bukrs', 'belnr', 'gjahr'); const { db } = ctx, h = head(ctx, p), lines = db.select('BSEG', { BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }), v = lines.find(l => l.KOART === 'K' && l.SHKZG === 'S'), b = lines.find(l => l.KOART === 'S' && l.SHKZG === 'H' && l.HBKID); if (!v || !b || h.STBLG) ctx.error('FS', '565', `Document ${p.belnr} is not a payment document`);
-  if (db.select('PAYR', { ZBUKR: p.bukrs, HBKID: b.HBKID, HKTID: b.HKTID, VBLNR: p.belnr, GJAHR: p.gjahr }).some(x => !x.VOIDR || !+x.VOIDR)) ctx.error('FS', '551', `Payment document ${p.belnr} already has a check`); if (manual) need(ctx, p, 'chect');
+  if (db.select('PAYR', { ZBUKR: p.bukrs, HBKID: b.HBKID, HKTID: b.HKTID, VBLNR: p.belnr, GJAHR: p.gjahr }).some(x => !x.VOIDR || !+x.VOIDR)) ctx.error('FS', '551', `Document ${p.bukrs} ${p.belnr} ${p.gjahr} already exists in the check file`); if (manual) need(ctx, p, 'chect');
   return { chect: cheque(ctx, { bukrs: p.bukrs, hbkid: b.HBKID, hktid: b.HKTID, belnr: p.belnr, gjahr: p.gjahr, lifnr: v.LIFNR, waers: h.WAERS, amount: b.WRBTR, budat: h.BUDAT, hkont: b.HKONT, manual, chect: p.chect }) };
 }
-const chequeRow = (ctx, p) => { need(ctx, p, 'bukrs', 'chect'); const bank = p.hbkid ? { HBKID: p.hbkid, HKTID: p.hktid } : houseBank(ctx, p.bukrs), key = { ZBUKR: p.bukrs, HBKID: bank.HBKID, HKTID: bank.HKTID, RZAWE: chequeMethod(ctx.db, p.bukrs), CHECT: p.chect }, row = ctx.db.one('PAYR', key) || ctx.error('FS', '561', `Check ${p.chect} does not exist`); return { key, row }; };
+const chequeRow = (ctx, p) => { need(ctx, p, 'bukrs', 'chect'); const bank = p.hbkid ? { HBKID: p.hbkid, HKTID: p.hktid } : houseBank(ctx, p.bukrs), key = { ZBUKR: p.bukrs, HBKID: bank.HBKID, HKTID: bank.HKTID, RZAWE: chequeMethod(ctx.db, p.bukrs), CHECT: p.chect }, row = ctx.db.one('PAYR', key) || ctx.error('FS', '641', `Check the entered check number ${p.chect}`); return { key, row }; };
 // FCH9 marks a cheque as void: lost, misprinted, stopped. FCH8 also takes the payment back, so the invoice is open again.
-function FCH9(ctx, p) { const { key, row } = chequeRow(ctx, p); if (row.XBANC) ctx.error('FS', '566', `Check ${p.chect} has already been cashed`); if (+row.VOIDR) ctx.error('FS', '553', `Check ${p.chect} is already void`); ctx.db.update('PAYR', key, { VOIDR: p.voidr || '02', VOIDD: ctx.date, VOIDU: ctx.user }); return { chect: p.chect }; }
+function FCH9(ctx, p) { const { key, row } = chequeRow(ctx, p); if (row.XBANC) ctx.error('FS', '584', 'Cashed checks cannot be processed'); if (+row.VOIDR) ctx.error('FS', '585', 'Voided checks cannot be processed'); ctx.db.update('PAYR', key, { VOIDR: p.voidr || '02', VOIDD: ctx.date, VOIDU: ctx.user }); return { chect: p.chect }; }
 function FCH8(ctx, p) { const { row } = chequeRow(ctx, p); FCH9(ctx, p); return FBRA(ctx, { bukrs: p.bukrs, augbl: row.VBLNR, gjahr: row.GJAHR, stgrd: p.stgrd || '01', budat: p.budat || ctx.date }); }
 // FBRA takes a clearing back. With a reason the clearing document is reversed as well.
 function FBRA(ctx, p) { need(ctx, p, 'bukrs', 'augbl', 'gjahr'); const r = resetClearing(ctx, p); return p.stgrd ? { ...r, reversal: FB08(ctx, { bukrs: p.bukrs, belnr: p.augbl, gjahr: p.gjahr, stgrd: p.stgrd, budat: p.budat }) } : r; }
 // The cheque went through at the bank: from cheques issued to the bank account, and marked as cashed.
 export function cashed(ctx, { bukrs, chect, hbkid, hktid, date, budat, bank, xblnr }) {
-  const { key, row } = chequeRow(ctx, { bukrs, chect, hbkid, hktid }); if (row.XBANC) ctx.error('FS', '566', `Check ${chect} has already been cashed`); if (+row.VOIDR) ctx.error('FS', '553', `Check ${chect} is already void`);
-  const b = ctx.db.select('BSEG', { BUKRS: bukrs, BELNR: row.VBLNR, GJAHR: row.GJAHR, HKONT: row.UBHKT }, { fields: ['BUZEI', 'WRBTR', 'AUGBL'] })[0]; if (!b || b.AUGBL) ctx.error('F5', '189', `The payment of check ${chect} is not open`);
+  const { key, row } = chequeRow(ctx, { bukrs, chect, hbkid, hktid }); if (row.XBANC) ctx.error('FS', '584', 'Cashed checks cannot be processed'); if (+row.VOIDR) ctx.error('FS', '585', 'Voided checks cannot be processed');
+  const b = ctx.db.select('BSEG', { BUKRS: bukrs, BELNR: row.VBLNR, GJAHR: row.GJAHR, HKONT: row.UBHKT }, { fields: ['BUZEI', 'WRBTR', 'AUGBL'] })[0]; if (!b || b.AUGBL) ctx.error('F5', '189', `No changes saved - line item ${chect} was cleared in the meantime`);
   const d = clearing(ctx, { bukrs, budat, blart: 'SA', xblnr, valut: date, text: `Check ${chect}`, items: [{ table: 'BSIS', belnr: row.VBLNR, gjahr: row.GJAHR, buzei: b.BUZEI }], lines: [{ hkont: bank, shkzg: 'H', wrbtr: b.WRBTR, valut: date }] }); ctx.db.update('PAYR', key, { XBANC: 'X', BANCD: date }); return { ...d, amount: b.WRBTR };
 }
 function FCHR(ctx, p) { need(ctx, p, 'bukrs', 'budat', 'cheques'); const h = houseBank(ctx, p.bukrs); return { documents: p.cheques.map(x => cashed(ctx, { bukrs: p.bukrs, chect: x.chect, date: x.date || p.budat, budat: p.budat, bank: h.bank, xblnr: p.xblnr })) }; }
@@ -188,8 +188,8 @@ function FCHR(ctx, p) { need(ctx, p, 'bukrs', 'budat', 'cheques'); const h = hou
 // ---------- Cash journal ----------
 // FBCJ: money from the bank into the cash box (receipt: true), or an expense paid in cash. The transaction number is a line of TCJ_TRANSACTIONS and brings the account. The box can never be negative.
 function FBCJ(ctx, p) {
-  need(ctx, p, 'bukrs', 'cajo', 'budat', 'transaction', 'amount'); const { db } = ctx, j = db.one('TCJ_C_JOURNALS', { COMP_CODE: p.bukrs, CAJO_NUMBER: p.cajo }) || ctx.error('F5A', '011', `Cash journal ${p.cajo} does not exist in company code ${p.bukrs}`), t = db.one('TCJ_TRANSACTIONS', { COMP_CODE: p.bukrs, TRANSACT_NUMBER: p.transaction }) || ctx.error('FCJ', '051', `Business transaction ${p.transaction} does not exist`), inn = t.TRANSACT_TYPE === 'C', gjahr = ctx.fiscal(p.bukrs, p.budat).gjahr, wrbtr = r2(p.amount);
-  const box = db.select('GLT0', { BUKRS: p.bukrs, RYEAR: gjahr, RACCT: j.GL_ACCOUNT }), rest = r2(sum(box, g => sum(['HSLVT', ...MONTHS.map(m => 'HSL' + m)], f => g[f])) + (inn ? wrbtr : -wrbtr)); if (rest < 0) ctx.error('FCJ', '064', 'Cash journal balance is negative');
+  need(ctx, p, 'bukrs', 'cajo', 'budat', 'transaction', 'amount'); const { db } = ctx, j = db.one('TCJ_C_JOURNALS', { COMP_CODE: p.bukrs, CAJO_NUMBER: p.cajo }) || ctx.error('F5A', '011', `Cash journal ${p.cajo} does not exist in company code ${p.bukrs}`), t = db.one('TCJ_TRANSACTIONS', { COMP_CODE: p.bukrs, TRANSACT_NUMBER: p.transaction }) || ctx.error('F5A', '333', `Create business transaction ${p.transaction} in Customizing for cash journal`), inn = t.TRANSACT_TYPE === 'C', gjahr = ctx.fiscal(p.bukrs, p.budat).gjahr, wrbtr = r2(p.amount);
+  const box = db.select('GLT0', { BUKRS: p.bukrs, RYEAR: gjahr, RACCT: j.GL_ACCOUNT }), rest = r2(sum(box, g => sum(['HSLVT', ...MONTHS.map(m => 'HSL' + m)], f => g[f])) + (inn ? wrbtr : -wrbtr)); if (rest < 0) ctx.error('F5A', '055', 'Payment amount is larger than cash on hand. Change amount');
   const nr = ctx.number('CAJO_DOC2', '01', { sub: p.bukrs }), key = { COMP_CODE: p.bukrs, CAJO_NUMBER: p.cajo, FISC_YEAR: gjahr, POSTING_NUMBER: nr }, sgtxt = (p.text || '').slice(0, 50), kokrs = p.kostl && db.one('TKA02', { BUKRS: p.bukrs })?.KOKRS;
   db.insert('TCJ_DOCUMENTS', { ...key, CURRENCY: j.CURRENCY, [inn ? 'H_RECEIPTS' : 'H_PAYMENTS']: wrbtr, H_NET_AMOUNT: wrbtr, BP_NAME: p.name || '', DOCUMENT_DATE: p.bldat || p.budat, DOCUMENT_NUMBER: p.xblnr || '', POSTING_DATE: p.budat, DOCUMENT_STATUS: 'P', ACCOUNTANT: ctx.user, D_POSTING_NUMB: nr, TEXT1: sgtxt });
   db.insert('TCJ_POSITIONS', { ...key, POSITION_NUMBER: '001', TRANSACT_NUMBER: p.transaction, TRANSACT_TYPE: t.TRANSACT_TYPE, POSTING_DATE: p.budat, CURRENCY: j.CURRENCY, [inn ? 'P_RECEIPTS' : 'P_PAYMENTS']: wrbtr, P_NET_AMOUNT: wrbtr, TAX_CODE: inn ? '' : t.TAX_CODE, GL_ACCOUNT: t.GL_ACCOUNT, POSITION_TEXT: sgtxt, KOKRS: kokrs || '', KOSTL: p.kostl || '' });

@@ -94,7 +94,7 @@ export function settings(sys, c) {
 
   // Control keys and BOM settings. Application P of the task lists is production.
   for (const [k, t, x] of [['PP01', 'In-house production', { KAPA: 'X' }], ['PP02', 'External processing', { LIEF: '+' }], ['PP03', 'In-house production, milestone', { KAPA: 'X', RUEK: '1' }], ['PP04', 'No confirmation', { KAPA: 'X', RUEK: '3', RUDR: '' }]]) { add('T430', { PLNAW: 'P', STEUS: k, TERM: 'X', KALKZ: 'X', RUEK: '2', RUDR: 'X', LODR: 'X', VRGD: 'X', ...x }); add('T430T', { ...E, PLNAW: 'P', STEUS: k, TXT: t }); }
-  for (const [k, x] of [['L', { MATIN: '+', KZBSF: '+' }], ['N', { MATIN: '.', KZBSF: '-' }], ['R', { MATIN: '+', KZBSF: '+', RTPOS: 'X' }], ['T', { MATIN: '-', TXPOS: 'X' }], ['D', { MATIN: '-', DKPOS: 'X' }], ['K', { MATIN: '-', KLPOS: 'X' }]]) add('T418', { POSTP: k, MNGVZ: k === 'L' || k === 'N' ? '.' : '+', ...x });
+  for (const [k, x] of [['L', { MATIN: '+', KZBSF: 'X' }], ['N', { MATIN: '.' }], ['R', { MATIN: '+', KZBSF: 'X', RTPOS: 'X' }], ['T', { MATIN: '-', TXPOS: 'X' }], ['D', { MATIN: '-', DKPOS: 'X' }], ['K', { MATIN: '-', KLPOS: 'X' }]]) add('T418', { POSTP: k, MNGVZ: k === 'L' || k === 'N' ? '.' : '+', ...x });
   for (const [k, x] of [['1', { PMPFE: '+', PMPKA: '.', PMPKO: '-' }], ['2', { PMPKO: '+', PMPFE: '.' }], ['3', { PMPFE: '.', PMPKO: '.', PMPKA: '.' }], ['4', { PMPIN: '+', PMPER: '.' }], ['5', { PMPRV: '+' }], ['6', { PMPKA: '+' }]]) add('T416', { STLAN: k, ...x });
   for (const [k, x] of [['1', {}], ['2', { FREIF: 'X' }], ['3', { PKLP: 'X' }], ['4', { FREIF: 'X', PKLP: 'X' }]]) add('T412', { PLNST: k, FLG_CHK: 'X', ...x });
   for (const v of ['1', '3', '5', '009']) add('TC23', { PLANV: v }); add('TC24', { WERKS: PLANT, VERAN: '001', KTEXT: 'Factory foremen' });
@@ -105,7 +105,7 @@ export function settings(sys, c) {
 
   // Costing: variants, valuation, costing sheet with two overheads
   add('TCK03', { KLVAR: 'PPC1', KALKA: '01', BWVAR: '001', TERID: 'PC01', FEHLST: 3, KPROF: '' }, { KLVAR: 'PPC2', KALKA: '10', BWVAR: '007', TERID: 'PC05', FEHLST: 3 }, { KLVAR: 'PPC4', KALKA: '20', BWVAR: '009', TERID: 'PC01', FEHLST: 3 }); // PPC4: sales order costing, from memory
-  add('TCK01', { KALKA: '01', BZOBJ: '0', UPDTM: '1', DTKEY: '1', ANWER: 'X', TERID: 'PC01', BVKEY: 'X' }, { KALKA: '10', BZOBJ: '1', UPDTO: '1', ANWER: 'X', TERID: 'PC05' }, { KALKA: '20', BZOBJ: '0', UPDTO: '1', ANWER: 'X', TERID: 'PC01' }); for (const [k, t] of [['0', 'Material'], ['1', 'Order']]) add('TCK23', { ...E, BZOBJ: k, TXKLA: t });
+  add('TCK01', { KALKA: '01', BZOBJ: '0', UPDTM: '1', DTKEY: '1', ANWER: '+', TERID: 'PC01', BVKEY: 'X' }, { KALKA: '10', BZOBJ: '5', UPDTO: '1', ANWER: '+', TERID: 'PC05' }, { KALKA: '20', BZOBJ: '0', UPDTO: '1', ANWER: '+', TERID: 'PC01' }); for (const [k, t] of [['0', 'Material'], ['5', 'Production order']]) add('TCK23', { ...E, BZOBJ: k, TXKLA: t });
   add('TCK05', { BWVAR: '001', BWSM1: '3', BWSM2: '2', BWSE1: '1', KALSM: COSTED.kalsm, VERSN: '000' }, { BWVAR: '007', BWSM1: '7', BWSE1: '7', KALSM: COSTED.kalsm, VERSN: '000' }, { BWVAR: '009', BWSM1: '7', BWSE1: '7', KALSM: COSTED.kalsm, VERSN: '000' });
   add('T683', { KVEWE: 'A', KAPPL: 'KA', KALSM: COSTED.kalsm });
   for (const [k, t] of [['B000', 'Material'], ['B100', 'Activities'], ['C000', 'Material overhead'], ['C100', 'Production overhead']]) { add('T685', { KVEWE: 'A', KAPPL: 'KA', KSCHL: k }); add('T685T', { ...E, KVEWE: 'A', KAPPL: 'KA', KSCHL: k, VTEXT: t }); }

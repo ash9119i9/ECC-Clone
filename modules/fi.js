@@ -1,12 +1,13 @@
 // Finance transactions: vendor invoices, G/L postings, reversal, payment, clearing, vendor master, year end.
 import { r2, sum, pad, addDays } from '../core/util.js';
+import { bill, taxed } from './habits.js';
 import { post, clear, clearingDoc, changeDocument, PARTNER, carryForwardGl, carryForwardVendors, exchangeRate, openItem, storedRate } from './fi-post.js';
 
 // Indexes the handlers rely on. Everything else goes through primary keys.
 export const indexes = [['BSIK', 'MANDT', 'BUKRS', 'LIFNR', 'XBLNR'], ['BSAK', 'MANDT', 'BUKRS', 'LIFNR', 'XBLNR'], ['KONH', 'MANDT', 'VAKEY'], ['COBK', 'MANDT', 'REFBN']];
 
 export const companyCode = (ctx, bukrs) => ctx.db.one('T001', { BUKRS: bukrs }) || ctx.error('F5', '165', `Company code ${bukrs} is not defined`);
-export const need = (ctx, p, ...names) => { for (const n of names) if (p[n] === undefined || p[n] === '' || (Array.isArray(p[n]) && !p[n].length)) ctx.error('00', '055', `Fill in all required entry fields: ${n}`); };
+export const need = (ctx, p, ...names) => { for (const n of names) if (p[n] === undefined || p[n] === '' || (Array.isArray(p[n]) && !p[n].length)) ctx.error('00', '055', 'Fill in all required entry fields'); };
 const docKey = p => ({ BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr });
 const noDoc = (ctx, p) => ctx.error('F5A', '397', `Document ${p.belnr} ${p.bukrs} does not exist in fiscal year ${p.gjahr}`);
 export const itemOf = (table, r) => ({ table, bukrs: r.BUKRS, belnr: r.BELNR, gjahr: r.GJAHR, buzei: r.BUZEI });
@@ -22,13 +23,13 @@ export function account(ctx, bukrs, ktosl, shkzg = 'S', mwskz) {
 // Without a method it is the account for transfers, not the one for cheques. Without any entry, it is the open item account that carries the same house bank in SKB1.
 export function houseBank(ctx, bukrs, hbkid, zlsch) {
   const k = ctx.db.select('T012K', { BUKRS: bukrs, ...(hbkid && { HBKID: hbkid }) }, { order: 'HBKID, HKTID', limit: 1 })[0]; if (!k) ctx.error('FZ', '017', `${hbkid || ''} is not a house bank for company code ${bukrs}; correct`);
-  const sub = ctx.db.select('T042I', { ZBUKR: bukrs, HBKID: k.HBKID, HKTID: k.HKTID }), own = !sub.length && ctx.db.select('SKB1', { BUKRS: bukrs, HBKID: k.HBKID, HKTID: k.HKTID, XOPVW: 'X' }, { fields: ['SAKNR'] }).find(x => x.SAKNR !== k.HKONT)?.SAKNR, out = own || (sub.find(x => x.ZLSCH === zlsch) || (sub.length > 1 && sub.find(x => !ctx.db.one('T042Z', { LAND1: companyCode(ctx, bukrs).LAND1, ZLSCH: x.ZLSCH })?.XSCHK)) || sub[0])?.UKONT || ctx.error('F5', '459', `No G/L accounts are defined for bank ${k.HBKID}`);
+  const sub = ctx.db.select('T042I', { ZBUKR: bukrs, HBKID: k.HBKID, HKTID: k.HKTID }), own = !sub.length && ctx.db.select('SKB1', { BUKRS: bukrs, HBKID: k.HBKID, HKTID: k.HKTID, XOPVW: 'X' }, { fields: ['SAKNR'] }).find(x => x.SAKNR !== k.HKONT)?.SAKNR, out = own || (sub.find(x => x.ZLSCH === zlsch) || (sub.length > 1 && sub.find(x => !ctx.db.one('T042Z', { LAND1: companyCode(ctx, bukrs).LAND1, ZLSCH: x.ZLSCH })?.XSCHK)) || sub[0])?.UKONT || ctx.error('F5', '459', `No G/L accounts are defined for bank ${k.HBKID} and payment method ${zlsch}`);
   return { ...k, bank: k.HKONT, out, all: own ? [own] : [...new Set(sub.map(x => x.UKONT))], t012: ctx.db.one('T012', { BUKRS: bukrs, HBKID: k.HBKID }) || {} };
 }
 // Terms of payment from T052, as fields for a vendor line.
 export function terms(ctx, zterm, { bldat, budat }) {
   if (!zterm) return { zfbdt: bldat };
-  const day = +(bldat.slice(6)), t = ctx.db.select('T052', { ZTERM: zterm }, { order: 'ZTAGG' }).find(x => !+x.ZTAGG || day <= +x.ZTAGG) || ctx.error('F5', '502', `Payment terms ${zterm} are missing`);
+  const day = +(bldat.slice(6)), t = ctx.db.select('T052', { ZTERM: zterm }, { order: 'ZTAGG' }).find(x => !+x.ZTAGG || day <= +x.ZTAGG) || ctx.error('F5', '502', 'Payment terms are missing');
   let zfbdt = t.ZDART === 'D' ? budat : t.ZDART === 'C' ? ctx.date : bldat;
   if (+t.ZMONA || +t.ZFAEL) { const m = +zfbdt.slice(0, 4) * 12 + +zfbdt.slice(4, 6) - 1 + +t.ZMONA, first = `${Math.floor(m / 12)}${pad(m % 12 + 1, 2)}01`, last = +addDays(`${Math.floor((m + 1) / 12)}${pad((m + 1) % 12 + 1, 2)}01`, -1).slice(6); zfbdt = first.slice(0, 6) + pad(Math.min(+t.ZFAEL || +zfbdt.slice(6), last), 2); }
   return { zterm, zfbdt, zbd1t: +t.ZTAG1, zbd1p: t.ZPRZ1, zbd2t: +t.ZTAG2, zbd2p: t.ZPRZ2, zbd3t: +t.ZTAG3, zlspr: t.ZSCHF, zlsch: t.ZLSCH };
@@ -60,13 +61,13 @@ export function invoice(ctx, p, koart = 'K', credit = false) {
   if (p.wmwst !== undefined && tax.length) { const all = sum(tax, t => t.hwste); let left = r2(p.wmwst); tax.forEach((t, i) => { t.hwste = i === tax.length - 1 ? left : r2(p.wmwst * t.hwste / all); left = r2(left - t.hwste); }); }
   for (const t of tax) lines.push({ bschl: key, shkzg: other, koart: 'S', hkont: t.hkont, ktosl: t.ktosl, wrbtr: t.hwste, mwskz: t.mwskz, XAUTO: 'X' });
   const wrbtr = r2(sum(lines, l => l.wrbtr)), xblnr = (p.xblnr || '').slice(0, 16), codes = [...base.keys()];
-  if (p.gross !== undefined && r2(p.gross) !== wrbtr) ctx.error('F5', '702', `Balance in transaction currency ${r2(p.gross - wrbtr)}`);
+  if (p.gross !== undefined && r2(p.gross) !== wrbtr) ctx.error('F5', '702', 'Balance in transaction currency');
   // Double entry check (LFB1-REPRF): company, vendor, currency, reference, date and amount (before withholding tax) all the same. Reversed documents don't count. Customers have no such check.
   if (koart === 'K' && b.REPRF && xblnr) for (const t of ['BSIK', 'BSAK']) for (const d of db.select(t, { BUKRS: p.bukrs, LIFNR: nr, XBLNR: xblnr, WAERS: waers, BLDAT: p.bldat, SHKZG: side }, { fields: ['BUKRS', 'BELNR', 'GJAHR', 'WRBTR', 'QBSHB'] }))
     if (r2(d.WRBTR + d.QBSHB) === wrbtr && !db.one('BKPF', docKey({ bukrs: d.BUKRS, belnr: d.BELNR, gjahr: d.GJAHR })).STBLG) ctx.error('F5', '117', `Check whether document has already been entered under number ${d.BUKRS} ${d.BELNR} ${d.GJAHR}`);
-  const due = credit && !p.zterm ? { zfbdt: p.bldat } : terms(ctx, p.zterm ?? b.ZTERM, p);
-  const doc = post(ctx, { bukrs: p.bukrs, blart: p.blart || blart, bldat: p.bldat, budat: p.budat, waers, kursf, xblnr, bktxt: p.bktxt, opening: p.opening, withhold: p.withhold, parked: p.parked, tcode: p.tcode, dbblg: p.dbblg, grpid: p.grpid, stodt: p.stodt, monat: p.monat, txdat: p.txdat, ...(p.awkey && { awtyp: p.awtyp, awkey: p.awkey }),
-    lines: [{ bschl, shkzg: side, koart, [P.given]: nr, wrbtr, mwskz: codes.length > 1 ? '**' : codes[0], ...due, ...(p.zfbdt && { zfbdt: p.zfbdt }), zlspr: p.zlspr ?? due.zlspr, sgtxt: p.sgtxt || p.bktxt, zuonr: p.zuonr, rebzg: p.rebzg, rebzj: p.rebzj, rebzz: p.rebzz }, ...lines],
+  const due = credit && !p.zterm ? { zfbdt: p.bldat } : terms(ctx, p.zterm ?? b.ZTERM, p), own = !p.opening && !p.tcode, { REINDAT, SGTXT, ...note } = koart === 'K' && own ? bill(ctx, { bukrs: p.bukrs, lifnr: nr, bldat: p.bldat, xblnr, land: t001.LAND1 }) : {};
+  const doc = post(ctx, { reindat: REINDAT, xmwst: own && tax.length && p.wmwst === undefined ? taxed(ctx, nr + xblnr) : '', bukrs: p.bukrs, blart: p.blart || blart, bldat: p.bldat, budat: p.budat, waers, kursf, xblnr, bktxt: p.bktxt, opening: p.opening, withhold: p.withhold, parked: p.parked, tcode: p.tcode, dbblg: p.dbblg, grpid: p.grpid, stodt: p.stodt, monat: p.monat, txdat: p.txdat, ...(p.awkey && { awtyp: p.awtyp, awkey: p.awkey, glvor: p.glvor }),
+    lines: [{ bschl, shkzg: side, koart, [P.given]: nr, wrbtr, mwskz: codes.length > 1 ? '**' : codes[0], ...due, ...(p.zfbdt && { zfbdt: p.zfbdt }), zlspr: p.zlspr ?? due.zlspr, sgtxt: p.sgtxt || p.bktxt, zuonr: p.zuonr, rebzg: p.rebzg, rebzj: p.rebzj, rebzz: p.rebzz, ...note }, ...lines],
     taxes: tax.map(t => ({ ...t, shkzg: other, hwbas: r2(t.hwbas * kursf), hwste: r2(t.hwste * kursf) })) });
   return { ...doc, gross: wrbtr };
 }
@@ -94,10 +95,10 @@ export function FB08(ctx, p) {
   need(ctx, p, 'bukrs', 'belnr', 'gjahr', 'stgrd');
   const { db } = ctx, h = db.one('BKPF', docKey(p)) || noDoc(ctx, p), lines = db.select('BSEG', docKey(p), { order: 'BUZEI' }), budat = p.budat || h.BUDAT;
   if (h.STBLG) ctx.error('F5', '361', 'Document was already reversed');
-  if (h.AWTYP !== 'BKPF') ctx.error('F5', '673', `Not possible to reverse the document in financial accounting (${h.AWTYP} ${h.AWKEY})`);
-  if (h.BVORG && !p.bvorg) ctx.error('F5', '675', `Cross-company document ${h.BVORG}: reverse all its parts together (FBU8)`);
+  if (h.AWTYP !== 'BKPF') ctx.error('F5', '673', 'Not possible to reverse the document in financial accounting');
+  if (h.BVORG && !p.bvorg) ctx.error('F5', '634', `Reverse entire transaction ${h.BVORG}`);
   if (h.BSTAT || !lines.length) ctx.error('F5', '360', 'Special documents are not reversible');
-  if (lines.some(l => l.KOART === 'A') && !p.asset) ctx.error('F5', '674', 'Reverse asset postings in Asset Accounting (AB08)');
+  if (lines.some(l => l.KOART === 'A') && !p.asset) ctx.error('F5', '673', 'Not possible to reverse the document in financial accounting');
   if (lines.some(l => l.AUGBL)) ctx.error('F5', '308', 'Document includes already cleared items - reversal not possible');
   if (budat < h.BUDAT) ctx.error('F5', '601', 'Reversal date is before posting date');
   // Some reasons (T041C-XNEGP) post negative, if the company code allows it (T001-XNEGP): the totals go down on the side where they went up.
@@ -126,7 +127,7 @@ function payNow(i, budat, next, grace) {
 function pay(ctx, { bukrs, lifnr, budat, blart, hkont, items, zlsch, hbkid, hktid, bktxt, sgtxt }) {
   const { WAERS: local } = companyCode(ctx, bukrs), waers = items[0].WAERS, disc = i => r2((i.SKFBT || i.WRBTR) * (i.pct || 0) / 100);
   const gross = r2(sum(items, i => plus(i) * i.WRBTR)), dmbtr = r2(sum(items, i => plus(i) * i.DMBTR)), skonto = r2(sum(items, i => plus(i) * disc(i))), sknto = r2(sum(items, i => plus(i) * r2(disc(i) * i.DMBTR / i.WRBTR)));
-  if (gross <= 0 || dmbtr <= 0) ctx.error('F5', '263', `The difference is too large for clearing: nothing to pay to vendor ${lifnr}`);
+  if (gross <= 0 || dmbtr <= 0) ctx.error('F5', '170', 'No open items were found');
   // Foreign currency: today's rate for the bank, the invoices' rate for the vendor, the rest is a realised exchange difference (T030 KDF).
   const rate = waers === local ? 1 : exchangeRate(ctx, waers, local, budat, true), net = r2(gross - skonto), cash = waers === local ? net : rate ? r2(net * rate) : r2(dmbtr - sknto), kdf = r2(dmbtr - sknto - cash);
   const side = v => v > 0 ? { bschl: '50', shkzg: 'H' } : { bschl: '40', shkzg: 'S' }, lines = [
@@ -151,7 +152,7 @@ export const chequeMethod = (db, bukrs) => { const m = db.select('T042Z', { LAND
 // The next cheque for a payment: an entry in the cheque register. The number comes from the lot in PCEC, or is the highest one plus one.
 export function cheque(ctx, { bukrs, hbkid, hktid, belnr, gjahr, lifnr, waers, amount, budat, laufd, laufi, hkont, manual, chect }) {
   const { db } = ctx, key = { ZBUKR: bukrs, HBKID: hbkid, HKTID: hktid, RZAWE: chequeMethod(db, bukrs) }, a = db.one('LFA1', { LIFNR: lifnr }) || {}, last = db.select('PAYR', key, { order: 'CHECT DESC', limit: 1, fields: ['CHECT'] })[0]?.CHECT || pad(+bukrs * 100, 6), id = { ZBUKR: bukrs, HBKID: hbkid, HKTID: hktid }, lot = db.select('PCEC', id, { order: 'STAPL' }).find(x => chect ? x.CHECF <= chect && chect <= x.CHECT : (x.CHECL || '') < x.CHECT), nr = chect || pad(lot ? (+lot.CHECL || +lot.CHECF - 1) + 1 : +last + 1, 6);
-  if (db.one('PAYR', { ...key, CHECT: nr })) ctx.error('FS', '542', `Check number ${nr} has already been used`); if (lot && nr > (lot.CHECL || '')) db.update('PCEC', { ...id, STAPL: lot.STAPL }, { CHECL: nr });
+  if (db.one('PAYR', { ...key, CHECT: nr })) ctx.error('FS', '542', `Inconsistency: Check number ${nr} has already been allocated`); if (lot && nr > (lot.CHECL || '')) db.update('PCEC', { ...id, STAPL: lot.STAPL }, { CHECL: nr });
   db.insert('PAYR', { ...key, CHECT: nr, LAUFD: laufd, LAUFI: laufi, LIFNR: lifnr, UBHKT: hkont, VBLNR: belnr, GJAHR: gjahr, ZALDT: budat, WAERS: waers, RWBTR: -amount, PRIDT: manual ? '' : ctx.date, PRITI: manual ? '' : ctx.time, PRIUS: ctx.user, XMANU: manual ? 'X' : '', ZNME1: a.NAME1, ZORT1: a.ORT01, ZPSTL: a.PSTLZ, ZSTRA: a.STRAS, ZLAND: a.LAND1, ZREGI: a.REGIO });
   return nr;
 }
@@ -215,17 +216,17 @@ function chosen(ctx, p) {
   need(ctx, p, 'bukrs', 'lifnr', 'budat', 'items');
   return p.items.map(i => {
     const r = openItem(ctx.db, 'BSIK', { bukrs: p.bukrs, belnr: i.belnr, gjahr: i.gjahr, buzei: i.buzei || '001' });
-    if (!r || r.LIFNR !== p.lifnr) ctx.error('F5', '059', `No items with the requested properties found: ${i.belnr} ${i.gjahr} ${i.buzei || '001'}`);
+    if (!r || r.LIFNR !== p.lifnr) ctx.error('F5', '059', 'No items with the requested properties found');
     if (r.BUDAT > p.budat) ctx.error('F5', '362', `Posting date must not be smaller than ${r.BUDAT}`);
     return r;
   });
 }
 function F53(ctx, p) {
   const items = chosen(ctx, p), b = ctx.db.one('LFB1', { LIFNR: p.lifnr, BUKRS: p.bukrs });
-  if (new Set(items.map(i => i.WAERS)).size > 1) ctx.error('F5', '608', 'Pay items of different currencies separately');
+  if (new Set(items.map(i => i.WAERS)).size > 1) ctx.error('00', '398', 'Pay items of different currencies separately');
   for (const i of items) {
-    if (i.BSTAT === 'S') ctx.error('F5', '263', `Item ${i.BELNR} is a request, not an open item to pay`);
-    if (i.ZLSPR && ctx.db.one('T008', { ZAHLS: i.ZLSPR })?.XOZSP) ctx.error('FZ', '072', `Item ${i.BELNR} is blocked against payment (${i.ZLSPR})`);
+    if (i.BSTAT === 'S') ctx.error('F5', '059', 'No items with the requested properties found');
+    if (i.ZLSPR && ctx.db.one('T008', { ZAHLS: i.ZLSPR })?.XOZSP) ctx.error('FZ', '503', 'Item is blocked for payment');
     i.pct = dueDate(i).steps.find(([d, pct]) => !pct || d >= p.budat)[1];
   }
   const bank = p.hkont ? null : houseBank(ctx, p.bukrs, b.HBKID, p.zlsch), d = pay(ctx, { bukrs: p.bukrs, lifnr: p.lifnr, budat: p.budat, blart: 'KZ', hkont: p.hkont || bank.out, items, hbkid: bank?.HBKID, hktid: bank?.HKTID, zlsch: p.zlsch, bktxt: p.text, sgtxt: p.text });
@@ -235,10 +236,10 @@ function F53(ctx, p) {
 // Clears vendor items against each other, usually a credit memo against an invoice. If they don't cancel out, residual: true posts the rest as a new item.
 function F44(ctx, p) {
   const items = chosen(ctx, p); if (items.length < 2) ctx.error('F5', '260', 'There are no items active');
-  if (new Set(items.map(i => i.WAERS)).size > 1) ctx.error('F5', '608', 'Clear items of different currencies separately');
+  if (new Set(items.map(i => i.WAERS)).size > 1) ctx.error('00', '398', 'Clear items of different currencies separately');
   const dmbtr = r2(sum(items, i => plus(i) * i.DMBTR)), wrbtr = r2(sum(items, i => plus(i) * i.WRBTR)), list = items.map(i => itemOf('BSIK', i));
   if (!dmbtr && !wrbtr) { const d = clearingDoc(ctx, { bukrs: p.bukrs, budat: p.budat }); clear(ctx, list, { augbl: d.belnr, augdt: p.budat }); return d; }
-  if (!p.residual || dmbtr * wrbtr <= 0) ctx.error('F5', '263', `The difference is too large for clearing: ${dmbtr}`);
+  if (!p.residual || dmbtr * wrbtr <= 0) ctx.error('F5', '263', 'The difference is too large for clearing');
   const owe = dmbtr > 0, main = items.filter(i => i.SHKZG === (owe ? 'H' : 'S')).sort((a, b) => b.DMBTR - a.DMBTR)[0], amount = { wrbtr: Math.abs(wrbtr), dmbtr: Math.abs(dmbtr) };
   const d = post(ctx, { bukrs: p.bukrs, blart: 'AB', bldat: p.budat, budat: p.budat, waers: main.WAERS, kursf: Math.round(dmbtr / wrbtr * 1e5) / 1e5, lines: [
     { bschl: owe ? '27' : '37', shkzg: owe ? 'S' : 'H', koart: 'K', lifnr: p.lifnr, ...amount },
@@ -303,7 +304,7 @@ function OB52(ctx, p) {
   if (![p.from, p.to].every(x => /^\d{4}0(0[1-9]|1[0-6])$/.test(x)) || p.from > p.to) ctx.error('F5', '275', `For the ${companyCode(ctx, p.bukrs).PERIV} fiscal year variant, no period is defined for ${p.from} to ${p.to}`);
   const second = p.from2 && { FRYE2: p.from2.slice(0, 4), FRPE2: p.from2.slice(4), TOYE2: p.to2.slice(0, 4), TOPE2: p.to2.slice(4) };
   const at = { RRCTY: '0', BUKRS: companyCode(ctx, p.bukrs).OPVAR || p.bukrs, ...(p.mkoar && { MKOAR: [p.mkoar].flat() }) }, set = { FRYE1: p.from.slice(0, 4), FRPE1: p.from.slice(4), TOYE1: p.to.slice(0, 4), TOPE1: p.to.slice(4), ...second };
-  const was = ctx.db.select('T001B', at, { order: 'MKOAR' }); if (!was.length) ctx.error('F5', '201', `No posting period variant for company code ${p.bukrs}`);
+  const was = ctx.db.select('T001B', at, { order: 'MKOAR' }); if (!was.length) ctx.error('SV', '004', 'No entries found that match selection criteria');
   ctx.db.update('T001B', at, set); tableLog(ctx, 'T001B', was.filter(r => Object.keys(set).some(f => +r[f] !== +set[f])));
   return { rows: was.length };
 }
@@ -334,7 +335,7 @@ function create(ctx, lifnr, table, row) {
   }
   if (table === 'LFM1' && db.one('LFM1', { LIFNR: lifnr, EKORG: row.EKORG })) ctx.error('F2', '166', `Vendor ${lifnr} already exists for purchasing organization ${row.EKORG}`);
   if (table === 'LFBK') { if (!row.BANKS) ctx.error('F2', '126', 'Enter bank country'); if (!row.BANKL) ctx.error('F2', '098', 'Complete bank key field'); if (!row.BANKN) ctx.error('F2', '099', 'Complete bank account number field'); if (db.one('LFBK', { LIFNR: lifnr, BANKS: row.BANKS, BANKL: row.BANKL, BANKN: row.BANKN })) ctx.error('F2', '049', 'Bank details have been duplicated'); }
-  db.insert(table, row); logRow(ctx, lifnr, table, row, 'I');
+  db.insert(table, row); logRow(ctx, lifnr, table, row, 'I'); if (table === 'LFA1' && row.ADRNR) ctx.newAddress(row.ADRNR);
 }
 function FK01(ctx, p) {
   const { db } = ctx, a = upper(p.lfa1), ktokk = p.ktokk || a.KTOKK, group = db.one('T077K', { KTOKK: ktokk || '' }); if (!group) ctx.error('F2', '002', `Account group ${ktokk} does not exist`);
@@ -346,7 +347,7 @@ function FK01(ctx, p) {
 }
 function FK02(ctx, p) {
   need(ctx, p, 'lifnr'); const { db } = ctx, { lifnr } = p; if (!db.one('LFA1', { LIFNR: lifnr })) ctx.error('F2', '163', `Vendor ${lifnr} has not been created`);
-  const a = upper(p.lfa1); if (p.lfa1) ctx.updateLogged('KRED', lifnr, 'LFA1', { LIFNR: lifnr }, { ...a, ...match(a) });
+  const a = upper(p.lfa1); ctx.adrc = p.adrc; /* what the address has beyond LFA1, such as a longer name */ if (p.lfa1) ctx.updateLogged('KRED', lifnr, 'LFA1', { LIFNR: lifnr }, { ...a, ...match(a) });
   for (const [t, f, v] of [['LFB1', 'BUKRS', p.bukrs], ['LFM1', 'EKORG', p.ekorg]]) {
     const row = p[t.toLowerCase()]; if (!row) continue; need(ctx, p, f.toLowerCase()); const set = upper(row), key = { LIFNR: lifnr, [f]: v };
     if (set.AKONT && db.one('SKB1', { BUKRS: v, SAKNR: set.AKONT })?.MITKZ !== 'K') ctx.error('F2', '068', `Account ${set.AKONT} is an invalid reconciliation account in company code ${v}`);

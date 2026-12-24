@@ -27,7 +27,7 @@ export function oldVendors(sys, c) {
 }
 function vendorRows(sys, v) {
   const { db } = sys, up = v.NAME1.toUpperCase(); db.insert('LFA1', { LIFNR: v.LIFNR, KTOKK: 'ZOLD', LAND1: 'IN', NAME1: v.NAME1, ORT01: v.ORT01, REGIO: v.REGIO, SORTL: v.old, SPRAS: 'E', ADRNR: v.adr, MCOD1: up.slice(0, 25), MCOD3: v.ORT01, STCD3: v.gst, ERDAT: v.d, ERNAM: sys.users.batch, SPERR: v.stop ? 'X' : '', LOEVM: v.del ? 'X' : '', ZZOLDNR: v.old });
-  db.insert('LFB1', { LIFNR: v.LIFNR, BUKRS: '1000', AKONT: '0000160000', ZTERM: 'Z030', ERDAT: v.d, ERNAM: sys.users.batch, ALTKN: v.old, SPERR: v.stop ? 'X' : '' }); put(sys, 'ADRC', { ADDRNUMBER: v.adr, DATE_FROM: '00010101', DATE_TO: '99991231', NAME1: v.NAME1, CITY1: v.ORT01, COUNTRY: 'IN', REGION: v.REGIO, LANGU: 'E', SORT1: v.old });
+  db.insert('LFB1', { LIFNR: v.LIFNR, BUKRS: '1000', AKONT: '0000160000', ZTERM: 'Z030', FDGRV: 'A1', ERDAT: v.d, ERNAM: sys.users.batch, ALTKN: v.old, SPERR: v.stop ? 'X' : '' }); put(sys, 'ADRC', { ADDRNUMBER: v.adr, DATE_FROM: '00010101', DATE_TO: '99991231', NAME1: v.NAME1, CITY1: v.ORT01, COUNTRY: 'IN', REGION: v.REGIO, LANGU: 'E', SORT1: v.old });
 }
 export function oldOpenItems(sys, c) {
   const { db } = sys, L = sys.legacy, r = sys.rng.fork('legacy/openitems'), eve = addDays(c.start, -1), retained = db.one('T030', { KTOPL: c.ktopl, KTOSL: 'BIL' }).KONTS;

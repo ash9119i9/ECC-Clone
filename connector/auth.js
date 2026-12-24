@@ -11,7 +11,8 @@ export const TABLES = {
     WITH_ITEM RESB RKWA ESSR ESLL ESLH MHND NAST CDHDR CDPOS STXH VBUK VBUP VBFA VBAK VBAP`),
   software: t(`TADIR TRDIR TRDIRT TSTC TSTCT TFDIR TFTIT ENLFDIR E070 E071 E07T SMODILOG MODACT CVERS DD02L DD02T DD03L DD04T DD07L DD07T DD08L D010TAB D010INC CROSS WBCROSSGT TDEVC`),
   access: t('USR02 USR21 ADRP AGR_DEFINE AGR_USERS AGR_1251 AGR_1252 AGR_TCODES AGR_TEXTS UST04 TOBJ USOBT_C'),
-  jobsAndInterfaces: t('TBTCO TBTCP TBTCS VARID VARI EDIDC EDIDS EDID4 EDP13 EDP21 EDPP1 RFCDES EDIMSG'),
+  jobsAndInterfaces: t('TBTCO TBTCP TBTCS VARID VARI EDIDC EDIDS EDID4 EDP13 EDP21 EDPP1 RFCDES EDIMSG BDCP2 BDCPV BDCP BDCPS TBDA1 TBDA2 TBD62'),
+  extraction: t('ROOSOURCE ROOSOURCET ROOSFIELD ROOSATTR ROOSGEN ROOSGENDLM ROOSPRMSC ROOSPRMSF ROIS RODELTAM RODELTAMT RSBASIDOC RSOSFIELDMAP TMCEXACT TMCEXUPD BWOM2_TIMEST BWOM_SETTINGS'),
   own: Object.keys(custom.tables), // the company's own, Z and Y
 };
 // Pay is not for this user. Whole tables: payroll results and pay (not in any list above) and loans to workers.
@@ -25,3 +26,6 @@ export const ALLOWED_TABLES = [...new Set([...Object.values(TABLES).flat(), ...A
 // Password hashes. S_TABU_NAM works per table, not per field, so the client refuses these too and never asks for them.
 const HASH = t('BCODE PASSCODE PWDSALTEDHASH OCOD1 OCOD2 OCOD3 OCOD4 OCOD5');
 export const isSecret = (table, field) => /^(USR02|USH02|USRPWDHISTORY)$/.test(table) && HASH.includes(field);
+
+// The objects that BAPIs and DataSources check. The role may display everything, unless rights says otherwise: { M_BEST_EKO: { EKORG: ['1000'] }, S_USER_GRP: false }. transport-real.md has the list.
+export const grants = (rights = {}) => (object, fields = {}) => { const r = rights[object]; return r === undefined || r === true || r !== false && Object.entries(r).every(([f, l]) => fields[f] === undefined || l.includes('*') || l.includes(fields[f])); };

@@ -183,7 +183,7 @@ hooks.before.push(assign); hooks.after.push(follow); hooks.cleared.push(cleared)
 // ---------- Year end, plan and postings to one ledger ----------
 /* FAGLGVTR { bukrs, gjahr, rldnr = all }: carries the balances per profit centre and segment into gjahr. P&L goes to retained earnings of the same profit centre. Can be repeated. */
 export function carryForward(ctx, { bukrs, gjahr, rldnr }) {
-  const { db } = ctx; if (!active(db)) ctx.error('FAGL_LEDGER_CUST', '080', 'The new general ledger is not active'); const list = ledgers(db, bukrs).filter(l => !rldnr || l.rldnr === rldnr); if (!list.length) ctx.error('FAGL_LEDGER_CUST', '069', `Ledger ${rldnr || ''} is not assigned to company code ${bukrs}`); const year = String(gjahr), T = t001(db, bukrs), out = {};
+  const { db } = ctx; if (!active(db)) ctx.error('FAGL_LEDGER_CUST', '080', 'New General Ledger Accounting is not active'); const list = ledgers(db, bukrs).filter(l => !rldnr || l.rldnr === rldnr); if (!list.length) ctx.error('FAGL_LEDGER_CUST', '069', `Ledger ${rldnr || ''} is not active in company code ${bukrs}`); const year = String(gjahr), T = t001(db, bukrs), out = {};
   for (const l of list) {
     const rows = db.query(`SELECT "RACCT" a,"RTCUR" w,"PRCTR" p,"SEGMENT" s,"RASSC" r,"RBUSA" u,ROUND(SUM(${VT.map(m => `"TSL${m}"`).join('+')}),2) t,ROUND(SUM(${VT.map(m => `"HSL${m}"`).join('+')}),2) h FROM "FAGLFLEXT" WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='0' GROUP BY 1,2,3,4,5,6 ORDER BY 1,2,3,4,5,6`, String(year - 1), l.rldnr, bukrs), bal = new Map();
     db.query(`UPDATE "FAGLFLEXT" SET "TSLVT"=0,"HSLVT"=0 WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='0' AND ("TSLVT"<>0 OR "HSLVT"<>0)`, year, l.rldnr, bukrs);
@@ -195,14 +195,14 @@ export function carryForward(ctx, { bukrs, gjahr, rldnr }) {
 }
 /* FB50L { bukrs, ldgrp, budat, bldat, text, blart, items: [{ hkont, shkzg, wrbtr, kostl, prctr, sgtxt }] }: posts only into the ledgers of the group. The entry has status L, its lines are in BSEG_ADD, not in BSEG, and the classic ledger stays as it is. */
 export function postLedger(ctx, p) {
-  const { db } = ctx, { bukrs, ldgrp, budat } = p, T = db.one('T001', { BUKRS: bukrs }) || ctx.error('F5', '165', `Company code ${bukrs} is not defined`), map = db.select('FAGL_TLDGRP_MAP', { LDGRP: ldgrp || '' }), main = map.find(m => m.REPRESENT === 'X') || map[0]; if (!main) ctx.error('FAGL_LEDGER_CUST', '003', `Ledger group ${ldgrp || ''} is not defined`);
-  const l = ledgers(db, bukrs).find(x => x.rldnr === main.RLDNR) || ctx.error('FAGL_LEDGER_CUST', '069', `Ledger ${main.RLDNR} is not assigned to company code ${bukrs}`); if (l.leading) ctx.error('FAGL_LEDGER_CUST', '013', 'Use FB50 for the leading ledger');
+  const { db } = ctx, { bukrs, ldgrp, budat } = p, T = db.one('T001', { BUKRS: bukrs }) || ctx.error('F5', '165', `Company code ${bukrs} is not defined`), map = db.select('FAGL_TLDGRP_MAP', { LDGRP: ldgrp || '' }), main = map.find(m => m.REPRESENT === 'X') || map[0]; if (!main) ctx.error('FAGL_LEDGER_CUST', '003', `Ledger group ${ldgrp || ''} not found`);
+  const l = ledgers(db, bukrs).find(x => x.rldnr === main.RLDNR) || ctx.error('FAGL_LEDGER_CUST', '069', `Ledger ${main.RLDNR} is not active in company code ${bukrs}`); if (l.leading) ctx.error('FAGL_LEDGER_CUST', '013', 'Changes cannot be made to leading ledger');
   const blart = p.blart || 'SL', t003 = db.one('T003', { BLART: blart }) || ctx.error('F5', '814', `Document type ${blart} not defined`), { gjahr, monat } = byVariant(budat, l.periv), local = T.WAERS, kokrs = area(db, bukrs); if (!periodOpen(db, bukrs, '+', byVariant(budat, T.PERIV).gjahr, byVariant(budat, T.PERIV).monat)) ctx.error('F5', '201', `Posting period ${monat} ${gjahr} is not open`);
   const lines = p.items.map((i, n) => {
     const skb1 = db.one('SKB1', { BUKRS: bukrs, SAKNR: i.hkont }), ska1 = db.one('SKA1', { KTOPL: T.KTOPL, SAKNR: i.hkont }); if (!skb1 || !ska1) ctx.error('F5', '506', `G/L account ${i.hkont} is not defined in company code ${bukrs}`); if (skb1.MITKZ) ctx.error('F5', '354', `Account ${i.hkont} in company code ${bukrs} cannot be directly posted to`);
     const prctr = i.prctr || centreOfCost(db, kokrs, i.kostl) || central(db, bukrs), s = i.shkzg === 'S' ? 1 : -1, v = r2(i.wrbtr); return { buzei: pad(n + 1, 3), koart: 'S', shkzg: i.shkzg, h: s * v, t: s * v, hkont: i.hkont, prctr, bschl: i.shkzg === 'S' ? '40' : '50', gvtyp: ska1.GVTYP, xbilk: ska1.XBILK, kostl: i.kostl, sgtxt: i.sgtxt || p.text, localOnly: false };
   });
-  const diff = r2(sum(lines, x => x.h)); if (diff || lines.length < 2) ctx.error('F5', '702', `Balance in transaction currency ${diff}`);
+  const diff = r2(sum(lines, x => x.h)); if (diff || lines.length < 2) ctx.error('F5', '702', 'Balance in transaction currency');
   const belnr = ctx.number('RF_BELEG', t003.NUMKR, { sub: bukrs, year: gjahr }), id = { BUKRS: bukrs, BELNR: belnr, GJAHR: gjahr };
   db.insert('BKPF', { ...id, BLART: blart, BLDAT: p.bldat || budat, BUDAT: budat, MONAT: monat, CPUDT: ctx.date, CPUTM: ctx.time, WWERT: budat, USNAM: ctx.user, TCODE: ctx.tcode, BKTXT: (p.text || '').slice(0, 25), XBLNR: (p.xblnr || '').slice(0, 16), WAERS: local, HWAER: local, GLVOR: 'RFBU', AWTYP: 'BKPF', AWKEY: belnr + bukrs + gjahr, BSTAT: 'L', LDGRP: ldgrp });
   for (const x of lines) db.insert('BSEG_ADD', { ...id, BUZEI: x.buzei, BSTAT: 'L', BSCHL: x.bschl, KOART: 'S', SHKZG: x.shkzg, DMBTR: Math.abs(x.h), WRBTR: Math.abs(x.t), PSWSL: local, PSWBT: Math.abs(x.t), SGTXT: (x.sgtxt || '').slice(0, 50), VORGN: 'RFBU', KOKRS: kokrs, KOSTL: x.kostl, HKONT: x.hkont, XBILK: x.xbilk, GVTYP: x.gvtyp, PRCTR: x.prctr, SEGMENT: segmentOf(db, bukrs, x.prctr) });
@@ -212,7 +212,7 @@ export function postLedger(ctx, p) {
 /* GP12N { bukrs, gjahr, rldnr, version, text, items: [{ racct, prctr, months: [12 values] }] }: plan of a year. Plan line items in FAGLFLEXP, totals in FAGLFLEXT with record type 1. A new plan replaces the old one of the same account. */
 export function plan(ctx, p) {
   const { db } = ctx, { bukrs } = p, rldnr = p.rldnr || '0L', year = String(p.gjahr), local = t001(db, bukrs)?.WAERS || ctx.error('F5', '165', `Company code ${bukrs} is not defined`), docnr = ctx.number('FAGL_PL', '01', { year: '0000' }), kokrs = area(db, bukrs); let n = 0;
-  if (!active(db)) ctx.error('FAGL_LEDGER_CUST', '080', 'The new general ledger is not active');
+  if (!active(db)) ctx.error('FAGL_LEDGER_CUST', '080', 'New General Ledger Accounting is not active');
   for (const i of p.items) {
     if (!db.count('SKB1', { BUKRS: bukrs, SAKNR: i.racct })) ctx.error('F5', '506', `G/L account ${i.racct} is not defined in company code ${bukrs}`);
     const seg = segmentOf(db, bukrs, i.prctr), months = i.months.map(r2), side = sum(months, m => m) < 0 ? 'H' : 'S', was = MONTHS.slice(0, 12).map(m => r2(db.query(`SELECT COALESCE(SUM("HSL${m}"),0) v FROM "FAGLFLEXT" WHERE "RYEAR"=? AND "RLDNR"=? AND "RBUKRS"=? AND "RRCTY"='1' AND "RVERS"=? AND "RACCT"=? AND "PRCTR"=?`, year, rldnr, bukrs, p.version || '001', i.racct, i.prctr)[0].v)), delta = months.map((m, x) => r2(m - was[x])); if (!delta.some(Boolean)) continue;

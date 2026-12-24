@@ -1,6 +1,7 @@
 // Inventory management and valuation: goods movements (MIGO), plus the helpers that purchasing and invoice verification share.
 import { r2, r3, sum, pad, addDays, daysBetween } from '../core/util.js';
 import { post, periodOpen, exchangeRate } from './fi-post.js';
+import { receipt, remark } from './habits.js';
 
 export const indexes = [
   ['MSEG', 'MANDT', 'MATNR', 'WERKS', 'SOBKZ'], ['MSEG', 'MANDT', 'SOBKZ', 'BUKRS', 'LIFNR'], ['RSEG', 'MANDT', 'LFBNR'], ['RESB', 'MANDT', 'EBELN', 'EBELP'], ['BKPF', 'MANDT', 'AWTYP', 'AWKEY'], ['EINA', 'MANDT', 'LIFNR', 'MATNR'], ['KONH', 'MANDT', 'VAKEY'],
@@ -38,15 +39,15 @@ export function line(ktosl, hkont, v, w, more = {}) {
 // Material postings are possible in the current MM period (MARV) and, when allowed, in the one before. FI must have the period open as well.
 export function checkPeriod(ctx, bukrs, budat) {
   const { gjahr, monat } = ctx.fiscal(bukrs, budat), m = ctx.db.one('MARV', { BUKRS: bukrs }), per = gjahr + monat;
-  if (m && per !== m.LFGJA + m.LFMON && !(m.XRUEM && per === m.VMGJA + m.VMMON)) ctx.error('M7', '053', `Posting only possible in periods ${m.LFGJA}/${m.LFMON}${m.XRUEM ? ` and ${m.VMGJA}/${m.VMMON}` : ''} in company code ${bukrs}`);
+  if (m && per !== m.LFGJA + m.LFMON && !(m.XRUEM && per === m.VMGJA + m.VMMON)) ctx.error('M7', '053', `Posting only possible in periods ${m.LFGJA}/${m.LFMON} and ${m.VMGJA}/${m.VMMON} in company code ${bukrs}`);
   if (!periodOpen(ctx.db, bukrs, '+', gjahr, monat)) ctx.error('F5', '201', `Posting period ${monat} ${gjahr} is not open`);
-  if (!periodOpen(ctx.db, bukrs, 'M', gjahr, monat)) ctx.error('F5', '286', `Period ${monat}/${gjahr} is not open for account type M`);
+  if (!periodOpen(ctx.db, bukrs, 'M', gjahr, monat)) ctx.error('F5', '286', `Period ${monat}/${gjahr} is not open for account type M and G/L`);
 }
 
 export function costCentre(ctx, bukrs, kostl, date) {
   const kokrs = controllingArea(ctx, bukrs);
   const r = ctx.db.one('CSKS', { KOKRS: kokrs, KOSTL: kostl, DATBI: { op: '>=', v: date }, DATAB: { op: '<=', v: date } });
-  if (!r) ctx.error('KI', '161', `Cost center ${kokrs}/${kostl} does not exist on ${date}`);
+  if (!r) ctx.error('KI', '161', `Cost center ${kokrs}/${kostl} does not exist on ${date}.`);
   if (r.BKZKP) ctx.error('KI', '170', `Cost center ${kokrs}/${kostl} locked for primary postings at this time`);
   if (r.BUKRS && r.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${r.BUKRS}, not ${bukrs}`);
   return r;
@@ -58,8 +59,8 @@ export function purchaseOrder(ctx, ebeln, ebelp, { released = true, any = false 
   const ko = ctx.db.one('EKKO', { EBELN: ebeln }); if (!ko || !(any || ko.BSTYP === 'F' || ko.BSTYP === 'L')) ctx.error('M8', '010', `Purchase order ${ebeln} does not exist`);
   if (released && ko.FRGRL) ctx.error('ME', '390', `Purchasing document ${ebeln} not yet released`);
   if (ebelp === undefined) return { ko };
-  const po = ctx.db.one('EKPO', { EBELN: ebeln, EBELP: pos5(ebelp) }); if (!po) ctx.error('ME', '706', `Purchasing document ${ebeln} does not contain item ${ebelp}`);
-  if (po.LOEKZ) ctx.error('ME', '037', `Item ${ebelp} of purchasing document ${ebeln} is ${po.LOEKZ === 'L' ? 'deleted' : 'blocked'}`);
+  const po = ctx.db.one('EKPO', { EBELN: ebeln, EBELP: pos5(ebelp) }); if (!po) ctx.error('ME', '706', `Item ${ebelp} of purchasing document ${ebeln} does not exist`);
+  if (po.LOEKZ) ctx.error('ME', '713', `Item ${ebelp} for purchasing document ${ebeln} has deletion indicator ${po.LOEKZ}`);
   return { ko, po };
 }
 export const history = (ctx, ebeln, ebelp) => ctx.db.select('EKBE', { EBELN: ebeln, EBELP: ebelp });
@@ -87,7 +88,7 @@ export const orderValue = (po, q) => r2(q * (po.BPUMZ || 1) / (po.BPUMN || 1) * 
 export const toBase = (po, q) => r3(q * (po.UMREZ || 1) / (po.UMREN || 1));
 // The line of an item with account assignment. K, F: cost. A: the asset itself, on its balance sheet account (posting keys 70 and 75, transaction type 100 external acquisition).
 export const assigned = (ass, v, w) => ass.ANLN1 ? { ...line('KBS', ass.SAKTO, v, w), bschl: (v ? v > 0 : w > 0) ? '70' : '75', koart: 'A', ktosl: 'ANL', anln1: ass.ANLN1, anln2: ass.ANLN2 || '0000', ANBWA: '100' } : { ...line('KBS', ass.SAKTO, v, w), kostl: ass.KOSTL, prctr: ass.PRCTR, ...(ass.NPLNR ? { aufnr: ass.NPLNR, aufpl: ass.AUFPL, aplzl: ass.APLZL } : { aufnr: ass.AUFNR }), ...(+ass.PS_PSP_PNR && { projk: ass.PS_PSP_PNR }) };
-export function assignment(ctx, po) { const k = ctx.db.one('EKKN', { EBELN: po.EBELN, EBELP: po.EBELP }); if (!k) ctx.error('ME', '062', `Account assignment missing for item ${po.EBELP}`); return k; }
+export function assignment(ctx, po) { const k = ctx.db.one('EKKN', { EBELN: po.EBELN, EBELP: po.EBELP }); if (!k) ctx.error('M7', '081', `No account assignment for purchase order ${po.EBELN} item ${po.EBELP}`); return k; }
 
 // Info record and valid price for vendor and material. The plant record goes before the one for the whole purchasing organisation.
 export function infoRecord(ctx, { lifnr, matnr, ekorg, werks, esokz = '0', date }) {
@@ -112,7 +113,7 @@ const SPECIAL = {
 export const ownerKey = o => o.sobkz === 'E' ? { SOBKZ: 'E', VBELN: o.vbeln, POSNR: pad(o.posnr, 6) } : { SOBKZ: 'Q', PSPNR: pad(o.projk, 8) };
 export function ownerOf(ctx, sobkz, it) {
   if (!SPECIAL[sobkz]) return null;
-  if (sobkz === 'E' && !(it.vbeln && +it.posnr)) ctx.error('CO', '527', 'Enter Sales order and item'); if (sobkz === 'Q' && !+it.projk) ctx.error('M8', '316', 'Enter WBS element');
+  if (sobkz === 'E' && !(it.vbeln && +it.posnr)) ctx.error('CO', '527', 'Enter sales order item'); if (sobkz === 'Q' && !+it.projk) ctx.error('M8', '316', 'Enter a WBS element');
   return sobkz === 'E' ? { sobkz, vbeln: it.vbeln, posnr: pad(it.posnr, 6) } : { sobkz, projk: pad(it.projk, 8) };
 }
 // What an order buys for a sales order or a project, by its account assignment category (T163K-SOBKZ). Null when the goods are ours or are consumed at once.
@@ -127,7 +128,7 @@ const VENDOR_KINDS = { '': ['SLABS', 'SVMLA', 'LBLAB', 'LBVLA'], X: ['SINSM', 'S
 // Adds dq to one kind of stock: own stock of a storage location in MARD (and MCHB for a batch), a vendor's consignment stock in MKOL, our stock at a subcontractor in MSLB (there).
 // SAP refuses a posting that would make it negative, unless plant (T001K), storage location (T001L) and material (MARC) all allow that.
 function stock(ctx, matnr, werks, lgort, dq, meins, period, { vendor, there, owner, insmk = '', charg = '' } = {}) {
-  const { db } = ctx; if (!lgort && !there) ctx.error('M7', '039', 'Enter Storage Location');
+  const { db } = ctx; if (!lgort && !there) ctx.error('M7', '039', 'Enter a storage location');
   if (!charg && !owner && (!vendor || there) && splitValued(ctx, matnr, werks)) ctx.error('M7', '018', `Enter a valuation type for material ${matnr} ${werks}`); // also where no value moves: transfers, stock in quality inspection, returns
   if (owner) return ownedStock(ctx, matnr, werks, lgort, dq, meins, period, owner, insmk, charg);
   const k = KINDS[insmk], [t, f, old, text] = there ? ['MSLB', 'LBLAB', 'LBVLA', 'SC Stock with subcontractor'] : vendor ? ['MKOL', VENDOR_KINDS[insmk][0], VENDOR_KINDS[insmk][1], 'Consignment'] : ['MARD', k[0], k[1], k[4]];
@@ -146,7 +147,7 @@ function stock(ctx, matnr, werks, lgort, dq, meins, period, { vendor, there, own
   book(t, key, f, old, there ? {} : vendor ? { ERNAM: ctx.user } : { PSTAT: 'L' }, negative);
 }
 function ownedStock(ctx, matnr, werks, lgort, dq, meins, period, owner, insmk, charg) {
-  const { db } = ctx, S = SPECIAL[owner.sobkz], [f, old] = S.kinds[insmk] || ctx.error('M7', '157', `${S.text} has no such stock type`), key = { MATNR: matnr, WERKS: werks, LGORT: lgort, CHARG: charg, ...ownerKey(owner) }, r = db.one(S.table, key), n = r3((r?.[f] || 0) + dq), now = { LFGJA: period.gjahr, LFMON: period.monat }; if (!r && owner.sobkz === 'E' && !db.count('VBAP', { VBELN: owner.vbeln, POSNR: owner.posnr })) ctx.error('V1', '331', `Item ${owner.posnr} does not exist in document ${owner.vbeln}`);
+  const { db } = ctx, S = SPECIAL[owner.sobkz], [f, old] = S.kinds[insmk] || ctx.error('M7', '157', `Stock type ${insmk} not supported`), key = { MATNR: matnr, WERKS: werks, LGORT: lgort, CHARG: charg, ...ownerKey(owner) }, r = db.one(S.table, key), n = r3((r?.[f] || 0) + dq), now = { LFGJA: period.gjahr, LFMON: period.monat }; if (!r && owner.sobkz === 'E' && !db.count('VBAP', { VBELN: owner.vbeln, POSNR: owner.posnr })) ctx.error('V1', '331', `Item ${owner.posnr} does not exist`);
   if (n < 0) ctx.error('M7', '021', `Deficit of ${S.text} ${-n} ${meins} : ${matnr} ${werks} ${lgort} ${owner.vbeln ? owner.vbeln + ' ' + owner.posnr : owner.projk}`);
   if (!r) { if (!db.count('MARC', { MATNR: matnr, WERKS: werks })) ctx.error('M3', '351', `Material ${matnr} not maintained in plant ${werks}`); db.insert(S.table, { ...key, ...now, [f]: n, ERSDA: ctx.date }); }
   else { const set = { [f]: n }, cur = r.LFGJA + r.LFMON, per = perOf(period); if (per > cur) Object.assign(set, now, Object.fromEntries(Object.values(S.kinds).map(([a, b]) => [b, r[a]]))); else if (per < cur) set[old] = r3(r[old] + dq); db.update(S.table, key, set); }
@@ -169,7 +170,7 @@ function batch(ctx, matnr, werks, it, more = {}) {
   const charg = it.charg || (db.one('NRIV', { OBJECT: 'BATCH_CLT', SUBOBJECT: '', NRRANGENR: '01', TOYEAR: '0000' }) ? ctx.number('BATCH_CLT', '01') : pad(db.count('MCH1') + 1, 10));
   if (!old) {
     const hsdat = it.hsdat || '', vfdat = it.vfdat || (hsdat && m.MHDHB ? addDays(hsdat, m.MHDHB) : '');
-    if (m.MHDRZ && vfdat && it.fresh && daysBetween(it.fresh, vfdat) < m.MHDRZ) ctx.error('12', '006', `Shelf life expiration date ${vfdat}: remaining shelf life is shorter than ${m.MHDRZ} days`);
+    if (m.MHDRZ && vfdat && it.fresh && daysBetween(it.fresh, vfdat) < m.MHDRZ) ctx.error('12', '007', `Shortfall of ${m.MHDRZ - daysBetween(it.fresh, vfdat)} days against remaining shelf life in current item (${it.matnr} ${it.charg || ''})`);
     old = { MATNR: matnr, CHARG: charg, ERSDA: ctx.date, ERNAM: ctx.user, HSDAT: hsdat, VFDAT: vfdat, LICHA: it.licha, LWEDT: it.fresh || '', ...more }; db.insert('MCH1', old);
   }
   if (!db.count('MCHA', { MATNR: matnr, WERKS: werks, CHARG: charg })) { const f = db.table('MCHA').byName; db.insert('MCHA', { ...Object.fromEntries(Object.entries(old).filter(([k]) => f[k] && k !== 'MANDT')), WERKS: werks, ERSDA: ctx.date, ERNAM: ctx.user }); }
@@ -269,7 +270,7 @@ export const followers = [];
 
 export function goodsMovement(ctx, p) {
   const { db } = ctx, budat = p.budat || ctx.date, bldat = p.bldat || budat, items = p.items || [];
-  if (!items.length) ctx.error('VL', '323', 'Enter at least one item');
+  if (!items.length) ctx.error('VL', '323', 'Select at least one item');
   const doc = { ctx, budat, bldat, period: null, segs: [], fi: [], companies: new Map() };
   const first = db.one('T001K', { BWKEY: items[0].werks || '' })?.BUKRS || (items[0].ebeln && db.one('EKKO', { EBELN: items[0].ebeln })?.BUKRS); doc.period = ctx.fiscal(first || '', budat); // all plants of one document share a fiscal year variant
   doc.plant = werks => {
@@ -286,9 +287,9 @@ export function goodsMovement(ctx, p) {
   const parts = [], lines = items.map(() => []); // which lines of the material document belong to which item
   items.forEach((it, i) => {
     const bw = String(it.bwart || p.bwart), bwart = bw.slice(0, 3), sobkz = it.sobkz || bw.slice(3);
-    if (!db.one('T156', { BWART: bwart })) ctx.error('M7', '220', `Movement type ${bwart} is not defined`);
-    if (bwart in PO_MOVES !== goodsReceipt) ctx.error('M7', '012', `Movement type ${bwart} cannot be combined with ${p.bwart} in one document`);
-    if (it.menge !== undefined && !(it.menge > 0)) ctx.error('M7', '040', 'Enter a quantity greater than zero');
+    if (!db.one('T156', { BWART: bwart })) ctx.error('M7', '220', 'Movement type does not exist');
+    if (bwart in PO_MOVES !== goodsReceipt) ctx.error('M7', '019', `Combination of movement type ${bwart} and function selected not possible`);
+    if (it.menge !== undefined && !(it.menge > 0)) ctx.error('M7', '040', 'Enter a quantity');
     const work = x => { const n = doc.segs.length; single(doc, bwart, sobkz, x); for (const s of doc.segs.slice(n)) lines[i].push(s.ZEILE); }, [first, ...more] = withBatches(doc, bwart, sobkz, it); work(first); for (const x of more) parts.push(() => work(x));
   });
   for (const f of parts) f();
@@ -297,9 +298,9 @@ export function goodsMovement(ctx, p) {
     if (bwart in MOVES) { const seg = plainItem(doc, bwart, sobkz, it); if (it.ebeln && ['643', '644', '645', '646'].includes(bwart)) sent(doc, bwart, it, seg); if (bwart === '645') orderItem(doc, '101', { ebeln: it.ebeln, ebelp: it.ebelp, menge: it.menge, meins: it.meins, lgort: it.umlgo, XAUTO: 'X' }); return; }
     if (bwart in TRANSFERS) return transferItem(doc, bwart, sobkz, it);
     if (bwart in PLANT_MOVES) return plantItem(doc, bwart, it);
-    ctx.error('M7', '013', `Movement type ${bwart} is not supported here`);
+    ctx.error('M7', '873', `Movement type ${bwart} is not allowed`);
   }
-  db.insert('MKPF', { MBLNR: doc.mblnr, MJAHR: doc.mjahr, VGART: doc.vgart, BLART: blart, BLDAT: bldat, BUDAT: budat, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, TCODE: doc.tcode.slice(0, 4), TCODE2: doc.tcode, XBLNR: doc.xblnr, BKTXT: p.bktxt });
+  db.insert('MKPF', { MBLNR: doc.mblnr, MJAHR: doc.mjahr, VGART: doc.vgart, BLART: blart, BLDAT: bldat, BUDAT: budat, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, TCODE: doc.tcode.slice(0, 4), TCODE2: doc.tcode, XBLNR: doc.xblnr, BKTXT: p.bktxt, LE_VBELN: items[0].VBELN_IM, ...(goodsReceipt && !made && ctx.tcode === 'MIGO' && receipt(ctx, doc.mblnr)) });
   // One accounting document per company code, currency and rate. Lines carry the number of their material document line.
   const groups = new Map(); for (const l of doc.fi) if (l.dmbtr || l.wrbtr) { const k = `${l.bukrs}|${l.waers}|${l.kursf}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l); }
   for (const ls of groups.values()) {
@@ -337,26 +338,26 @@ function orderItem(doc, bwart, it) {
   const { ctx, budat, period } = doc, { db } = ctx;
   let ref = null, src = null;
   if (bwart === '102' && it.smbln) {
-    src = db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!src) ctx.error('M7', '061', `Material document ${it.smbln} does not contain item ${it.smblp || 1}`);
+    src = db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!src) ctx.error('M7', '061', 'Document does not contain any items');
     it = { ebeln: src.EBELN, ebelp: src.EBELP, menge: src.ERFMG, ...it };
   }
   const { ko, po } = purchaseOrder(ctx, it.ebeln, it.ebelp), dir = PO_MOVES[bwart], service = po.PSTYP === '9', werks = po.WERKS, c = doc.plant(werks);
-  if (!po.WEPOS) ctx.error('M7', '036', `Purchase order ${po.EBELN} item ${po.EBELP} is not intended for goods receipt`);
-  if (service && !it.lblni && bwart !== '102') ctx.error('SE', '390', `Item ${po.EBELP} is a service item. Use the service entry sheet`);
+  if (!po.WEPOS) ctx.error('M7', '036', `No goods receipt possible for purchase order ${po.EBELN} ${po.EBELP}`);
+  if (service && !it.lblni && bwart !== '102') ctx.error('M7', '036', `No goods receipt possible for purchase order ${po.EBELN} ${po.EBELP}`);
   if (po.PSTYP === '7') return transportReceipt(doc, bwart, it, ko, po, src);
-  if (!!po.RETPO !== ['161', '162'].includes(bwart)) ctx.error('M7', '873', `Movement type ${bwart} is not allowed for item ${po.EBELP}`);
+  if (!!po.RETPO !== ['161', '162'].includes(bwart)) ctx.error('M7', '873', `Movement type ${bwart} is not allowed`);
   const rows = history(ctx, po.EBELN, po.EBELP), all = position(rows);
   const q = r3(it.meins && it.meins !== po.MEINS && it.meins === po.LMEIN ? it.menge * po.UMREN / po.UMREZ : it.menge), base = toBase(po, q);
-  if (!(q > 0)) ctx.error('M7', '040', 'Enter a quantity greater than zero');
+  if (!(q > 0)) ctx.error('M7', '040', 'Enter a quantity');
 
   // The goods receipt this one refers to. A goods receipt refers to itself.
   if (['102', '122', '123'].includes(bwart)) {
     const nr = it.smbln || it.lfbnr, yr = it.sjahr || it.lfgja, ln = it.smblp || it.lfpos;
-    if (nr) { ref = rows.find(r => r.VGABE === '1' && ((r.BELNR === nr && (!ln || r.BUZEI === pad(ln, 4))) || (r.LFBNR === nr && (!ln || r.LFPOS === pad(ln, 4)))) && (!yr || r.GJAHR === yr)); if (!ref) ctx.error('M7', '036', `Goods receipt ${nr} does not belong to purchase order ${po.EBELN} item ${po.EBELP}`); }
-    else if (po.WEBRE) ctx.error('M7', '063', 'Enter the reference document (GR-based invoice verification)');
+    if (nr) { ref = rows.find(r => r.VGABE === '1' && ((r.BELNR === nr && (!ln || r.BUZEI === pad(ln, 4))) || (r.LFBNR === nr && (!ln || r.LFPOS === pad(ln, 4)))) && (!yr || r.GJAHR === yr)); if (!ref) ctx.error('M7', '036', `No goods receipt possible for purchase order ${po.EBELN} ${po.EBELP}`); }
+    else if (po.WEBRE) ctx.error('M7', '018', 'Enter Reference Document');
     const own = ref ? position(rows, ref) : all;
     if (bwart !== '123' && q > own.grq) ctx.error('M7', '022', `PU GR quantity exceeded by ${r3(q - own.grq)} ${po.MEINS}`);
-    if (bwart === '102' && po.WEBRE && q > own.q && !db.one('T156', { BWART: bwart }).XWSBR) ctx.error('M7', '049', `Invoice already entered for goods receipt ${ref.LFBNR}. Reverse the invoice first`);
+    if (bwart === '102' && po.WEBRE && q > own.q && !db.one('T156', { BWART: bwart }).XWSBR) ctx.error('M7', '464', `A provisional/final invoice already exists for material document ${ref.LFBNR}`);
   } else {
     const after = Math.abs(r3(all.grq + dir * q)), max = r3(po.MENGE * (1 + po.UEBTO / 100)), over = r3(after - max);
     if (over > 0 && !po.UEBTK && !service && dir * (po.RETPO ? -1 : 1) > 0) ctx.error('M7', '022', `PU Ordered quantity exceeded by ${over} ${po.MEINS} : ${po.MATNR} ${werks}`);
@@ -376,8 +377,8 @@ function orderItem(doc, bwart, it) {
   const kn = po.KNTTP ? assignment(ctx, po) : null, owner = orderOwner(ctx, po, kn), ass = owner ? null : kn, own = !ass && po.PSTYP !== '2', fc = { bukrs: c.bukrs, waers: free ? c.waers : ko.WAERS, kursf };
   const consigned = po.PSTYP === '2', toStock = !ass && po.MATNR, was = toStock && (src || ref && db.one('MSEG', { MBLNR: ref.BELNR, MJAHR: ref.GJAHR, ZEILE: ref.BUZEI })), lgort = toStock ? it.lgort || was?.LGORT || po.LGORT : '', insmk = toStock ? it.insmk ?? (was ? kindNow(ctx, was, base, lgort) : dir > 0 && !consigned && inspected(ctx, po.MATNR, werks) ? 'X' : po.INSMK) : '';
   let charg = toStock ? it.charg || it.bwtar || was?.CHARG || po.BWTAR || '' : ''; if (toStock && !was && batchManaged(ctx, po.MATNR, werks)) charg = batch(ctx, po.MATNR, werks, { hsdat: doc.bldat, ...it, fresh: budat }, { LIFNR: ko.LIFNR });
-  const seg = segment(doc, { BWART: bwart, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: werks, LGORT: lgort, CHARG: charg, INSMK: insmk, VFDAT: charg && db.one('MCH1', { MATNR: po.MATNR, CHARG: charg })?.VFDAT, SOBKZ: po.PSTYP === '2' ? 'K' : '', ...marked(owner), LIFNR: ko.LIFNR, SHKZG: dir > 0 ? 'S' : 'H', DMBTR: v, MENGE: base, MEINS: po.LMEIN || po.MEINS, ERFMG: q, ERFME: po.MEINS, BPMNG: priceQty(po, q), BPRME: po.BPRME, BSTMG: q, BSTME: po.MEINS,
-    EBELN: po.EBELN, EBELP: po.EBELP, KZBEW: 'B', KZVBR: ass ? po.KZVBR : '', SGTXT: it.text, GRUND: it.grund || 0, WEUNB: po.WEUNB, KOKRS: ass?.KOSTL ? ass.KOKRS : '', KOSTL: ass?.KOSTL, SAKTO: ass?.SAKTO, PRCTR: ass?.PRCTR, AUFNR: ass?.AUFNR, ANLN1: ass?.ANLN1, ANLN2: ass?.ANLN2, ...(ass && +ass.PS_PSP_PNR && { PS_PSP_PNR: ass.PS_PSP_PNR }), ...(ass?.NPLNR && { NPLNR: ass.NPLNR, AUFPL: ass.AUFPL, APLZL: ass.APLZL }), ZEKKN: kn?.ZEKKN || 0,
+  const seg = segment(doc, { BWART: bwart, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: werks, LGORT: lgort, CHARG: charg, INSMK: insmk, VFDAT: charg && db.one('MCH1', { MATNR: po.MATNR, CHARG: charg })?.VFDAT, SOBKZ: po.PSTYP === '2' ? 'K' : '', ...marked(owner), LIFNR: ko.LIFNR, SHKZG: dir > 0 ? 'S' : 'H', DMBTR: v, MENGE: base, MEINS: po.LMEIN || po.MEINS, ERFMG: q, ERFME: po.MEINS, BPMNG: priceQty(po, q), BPRME: po.BPRME, BSTMG: q, BSTME: po.MEINS, LSMNG: q, LSMEH: po.MEINS, ABLAD: kn?.ABLAD,
+    EBELN: po.EBELN, EBELP: po.EBELP, KZBEW: 'B', KZVBR: ass ? po.KZVBR : '', SGTXT: it.text ?? (bwart === '101' && !service ? remark(ctx, doc.mblnr + po.EBELP) : undefined), GRUND: it.grund || 0, WEUNB: po.WEUNB, KOKRS: ass?.KOSTL ? ass.KOKRS : '', KOSTL: ass?.KOSTL, SAKTO: ass?.SAKTO, PRCTR: ass?.PRCTR, AUFNR: ass?.AUFNR, ANLN1: ass?.ANLN1, ANLN2: ass?.ANLN2, ...(ass && +ass.PS_PSP_PNR && { PS_PSP_PNR: ass.PS_PSP_PNR }), ...(ass?.NPLNR && { NPLNR: ass.NPLNR, AUFPL: ass.AUFPL, APLZL: ass.APLZL }), ZEKKN: kn?.ZEKKN || 0,
     BUSTM: toStock && own ? 'ME01' : '', BUSTW: free ? '' : ass ? 'WE06' : 'WE01', MENGU: toStock ? 'X' : '', MWSKZ: po.MWSKZ, ...given(it) });
   const refKey = ref ? { LFBNR: ref.LFBNR, LFGJA: ref.LFGJA, LFPOS: ref.LFPOS } : { LFBNR: it.lblni || doc.mblnr, LFGJA: doc.mjahr, LFPOS: it.lblni ? '0001' : seg.ZEILE };
   Object.assign(seg, { LFBNR: refKey.LFBNR, LFBJA: refKey.LFGJA, LFPOS: refKey.LFPOS }); if (bwart === '102' && ref) Object.assign(seg, { SMBLN: it.smbln || ref.BELNR, SJAHR: it.smbln ? it.sjahr || doc.mjahr : ref.GJAHR, SMBLP: pad(it.smblp || ref.BUZEI, 4) });
@@ -386,7 +387,7 @@ function orderItem(doc, bwart, it) {
   if (consigned) stock(ctx, po.MATNR, werks, lgort, dir * base, seg.MEINS, period, { vendor: ko.LIFNR, insmk, charg });
   if (ass) { if (!free) doc.fi.push({ ...assigned(ass, s * r2(v + more), s * r2(w + moreW)), ...x }); }
   else if (own) {
-    if (!po.MATNR) ctx.error('ME', '062', `Item ${po.EBELP} has neither a material nor an account assignment`);
+    if (!po.MATNR) ctx.error('M7', '081', `No account assignment for purchase order ${po.EBELN} item ${po.EBELP}`);
     // Subcontracting: the vendor used up our components. Their value becomes part of the finished material.
     let parts = 0; if (po.PSTYP === '3') parts = components(doc, bwart, it, ko, po, ref, q, seg, fc);
     stock(ctx, po.MATNR, werks, lgort, dir * base, seg.MEINS, period, { owner, insmk, charg });
@@ -396,7 +397,7 @@ function orderItem(doc, bwart, it) {
     if (diff) doc.fi.push({ ...line('PRD', account(ctx, c.ktopl, 'PRD', { ...bk, shkzg: diff > 0 ? 'S' : 'H' }), diff, r2(dw - bw)), ...y });
     if (parts) seg.BUALT = Math.abs(r2(s * v)); if (more) seg.BNBTR = more;
   }
-  if (!free) doc.fi.push({ ...line('WRX', account(ctx, c.ktopl, 'WRX', { bwkey: werks, shkzg: s > 0 ? 'H' : 'S' }), -s * v, -s * w), ...x });
+  if (!free) doc.fi.push({ ...line('WRX', account(ctx, c.ktopl, 'WRX', { bwkey: werks, shkzg: s > 0 ? 'H' : 'S' }), -s * v, -s * w), ...x, ...perPrice(po, q) });
 
   for (const k of extra) {
     doc.fi.push({ ...line(k.key, account(ctx, c.ktopl, k.key, { bwkey: werks, shkzg: s > 0 ? 'H' : 'S' }), -s * k.v, -s * k.w), ...x });
@@ -440,13 +441,13 @@ function components(doc, bwart, it, ko, po, ref, q, parent, fc) {
 // Goods issue, scrap, first stock, count differences, returns from customers.
 function plainItem(doc, bwart, sobkz, it) {
   const { ctx, budat, period } = doc; let [dir, komok, insmk = ''] = fromOrder(it) && ORDER_MOVES[bwart] || MOVES[bwart], src = null;
-  if (it.smbln) { src = ctx.db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!src) ctx.error('M7', '061', `Material document ${it.smbln} does not contain item ${it.smblp || 1}`); it = { matnr: src.MATNR, werks: src.WERKS, lgort: src.LGORT, charg: src.CHARG, menge: src.MENGE, kostl: src.KOSTL, aufnr: src.NPLNR || src.AUFNR, ...(src.NPLNR && { aufpl: src.AUFPL, aplzl: src.APLZL }), lifnr: src.LIFNR, ...ownerIn(src), insmk: insmk ? undefined : src.INSMK, ...it }; sobkz = src.SOBKZ; }
+  if (it.smbln) { src = ctx.db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!src) ctx.error('M7', '061', 'Document does not contain any items'); it = { matnr: src.MATNR, werks: src.WERKS, lgort: src.LGORT, charg: src.CHARG, menge: src.MENGE, kostl: src.KOSTL, aufnr: src.NPLNR || src.AUFNR, ...(src.NPLNR && { aufpl: src.AUFPL, aplzl: src.APLZL }), lifnr: src.LIFNR, ...ownerIn(src), insmk: insmk ? undefined : src.INSMK, ...it }; sobkz = src.SOBKZ; }
   if (!insmk && it.insmk && goodsKind(bwart)) insmk = it.insmk; // receipts from production may go into quality inspection
   const m = material(ctx, it.matnr), c = doc.plant(it.werks), use = komok === 'VBR' || komok === 'VNG', charg = it.charg || '';
-  if (['201', '202'].includes(bwart) && !it.kostl) ctx.error('M7', '095', 'Enter a cost center');
-  if (['261', '262'].includes(bwart) && !it.aufnr && !it.kostl) ctx.error('KD', '006', 'Enter an order');
-  if (['221', '222'].includes(bwart) && !+it.projk) ctx.error('M8', '316', 'Enter a WBS element'); if (['281', '282'].includes(bwart) && !(it.aufnr && it.aufpl)) ctx.error('M7', '098', 'Enter a network and activity');
-  if (!(it.menge > 0)) ctx.error('M7', '040', 'Enter a quantity greater than zero');
+  if (['201', '202'].includes(bwart) && !it.kostl) ctx.error('M7', '018', 'Enter Cost Center');
+  if (['261', '262'].includes(bwart) && !it.aufnr && !it.kostl) ctx.error('KD', '006', 'Enter an existing order');
+  if (['221', '222'].includes(bwart) && !+it.projk) ctx.error('M8', '316', 'Enter a WBS element'); if (['281', '282'].includes(bwart) && !(it.aufnr && it.aufpl)) ctx.error('M7', '294', 'Enter a network');
+  if (!(it.menge > 0)) ctx.error('M7', '040', 'Enter a quantity');
   if (charg && dir > 0) batch(ctx, it.matnr, it.werks, { hsdat: budat, ...it });
   const cc = it.kostl && use ? costCentre(ctx, c.bukrs, it.kostl, budat) : null; const owner = ownerOf(ctx, sobkz, it), wbs = ['221', '222'].includes(bwart) ? pad(it.projk, 8) : undefined, net = it.aufpl ? { aufpl: it.aufpl, aplzl: it.aplzl } : null; if (sobkz && !owner) return withdrawal(doc, bwart, sobkz, it, { m, c, cc, src, dir, komok, use });
   stock(ctx, it.matnr, it.werks, it.lgort, dir * it.menge, m.MEINS, period, { owner, insmk, charg });
@@ -465,7 +466,7 @@ const goodsKind = bwart => ['101', '102', '531', '532'].includes(bwart);
 const gbb = (ctx, ktopl, o) => account(ctx, ktopl, 'GBB', { ...o, optional: o.komok in KOMOK_ELSE }) || account(ctx, ktopl, 'GBB', { ...o, komok: KOMOK_ELSE[o.komok] });
 // Goods issue from a vendor's consignment stock. The goods were never ours: MBEW stays as it is, and the consumption is owed to the vendor at the consignment price until MRKO settles it.
 function withdrawal(doc, bwart, sobkz, it, { m, c, cc, src, dir, komok, use }) {
-  const { ctx, period } = doc, q = r3(it.menge); if (sobkz !== 'K' || !use || !it.lifnr) ctx.error('M7', '071', 'Special stock K needs the vendor and a goods issue for consumption');
+  const { ctx, period } = doc, q = r3(it.menge); if (sobkz !== 'K' || !use || !it.lifnr) ctx.error('M7', '071', 'Enter a vendor for special stock K');
   stock(ctx, it.matnr, it.werks, it.lgort, dir * q, m.MEINS, period, { vendor: it.lifnr, charg: it.charg || '' });
   const v = src ? r2(src.DMBTR * q / src.MENGE) : consignmentValue(doc, it, q, c), bk = { bwkey: it.werks, bklas: ctx.db.one('MBEW', { MATNR: it.matnr, BWKEY: it.werks, BWTAR: '' })?.BKLAS || '' }, off = it.hkont || account(ctx, c.ktopl, 'GBB', { ...bk, komok, shkzg: dir > 0 ? 'H' : 'S' });
   const seg = segment(doc, { BWART: bwart, MATNR: it.matnr, WERKS: it.werks, LGORT: it.lgort, CHARG: it.charg, SOBKZ: 'K', LIFNR: it.lifnr, SHKZG: dir > 0 ? 'S' : 'H', DMBTR: v, MENGE: q, MEINS: m.MEINS, KOKRS: cc ? c.kokrs : '', KOSTL: cc ? it.kostl : '', PRCTR: cc?.PRCTR, AUFNR: it.aufnr, SAKTO: off, KZVBR: 'V', GRUND: it.grund || 0, SGTXT: it.text,
@@ -476,34 +477,34 @@ function withdrawal(doc, bwart, sobkz, it, { m, c, cc, src, dir, komok, use }) {
 // The liability carries the material document line as assignment, so that the settlement can be matched to it.
 export const owed = s => s.MBLNR + s.MJAHR + s.ZEILE;
 function consignmentValue({ ctx, budat }, it, q, c) {
-  const info = infoRecord(ctx, { lifnr: it.lifnr, matnr: it.matnr, ekorg: ctx.db.one('T001W', { WERKS: it.werks })?.EKORG || '1000', werks: it.werks, esokz: '2', date: budat }); if (!info?.netpr) ctx.error('ME', '076', `No consignment price for material ${it.matnr} and vendor ${it.lifnr}`);
+  const info = infoRecord(ctx, { lifnr: it.lifnr, matnr: it.matnr, ekorg: ctx.db.one('T001W', { WERKS: it.werks })?.EKORG || '1000', werks: it.werks, esokz: '2', date: budat }); if (!info?.netpr) ctx.error('ME', '076', `No consignment price data created for vendor ${it.lifnr}`);
   return r2(q * info.netpr / info.peinh * rateOn(ctx, info.waers || c.waers, c.waers, budat));
 }
 
 // Transfers inside a plant: between storage locations (311, 313/315), between kinds of stock (321, 322, 343, 344, 350, 453...), consignment to own stock (411 K), to and from a subcontractor (541/542). Two lines; SAP makes the second one itself.
 function transferItem(doc, bwart, sobkz, it) {
   const { ctx, budat, period } = doc, [from, to] = TRANSFERS[bwart];
-  if (it.smbln) { const s = ctx.db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!s) ctx.error('M7', '061', `Material document ${it.smbln} does not contain item ${it.smblp || 1}`); it = { matnr: s.MATNR, werks: s.WERKS, lgort: s.UMLGO || s.LGORT, umlgo: s.LGORT, charg: s.CHARG, menge: s.MENGE, lifnr: s.LIFNR, ...ownerIn(s), ...it }; sobkz ||= s.SOBKZ; }
+  if (it.smbln) { const s = ctx.db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!s) ctx.error('M7', '061', 'Document does not contain any items'); it = { matnr: s.MATNR, werks: s.WERKS, lgort: s.UMLGO || s.LGORT, umlgo: s.LGORT, charg: s.CHARG, menge: s.MENGE, lifnr: s.LIFNR, ...ownerIn(s), ...it }; sobkz ||= s.SOBKZ; }
   const m = material(ctx, it.matnr), c = doc.plant(it.werks), q = r3(it.menge), charg = it.charg || '', owner = ownerOf(ctx, sobkz, it), base = { BWART: bwart, MATNR: it.matnr, WERKS: it.werks, CHARG: charg, MENGE: q, MEINS: m.MEINS, SGTXT: it.text, GRUND: it.grund || 0, MENGU: 'X', ...(it.smbln && { SMBLN: it.smbln, SJAHR: it.sjahr || doc.mjahr, SMBLP: pad(it.smblp || 1, 4) }) };
-  if (!(q > 0)) ctx.error('M7', '040', 'Enter a quantity greater than zero');
+  if (!(q > 0)) ctx.error('M7', '040', 'Enter a quantity');
   const other = { UMMAT: it.matnr, UMWRK: it.werks, UMLGO: it.umlgo || it.lgort, UMCHA: charg };
   const twice = (a, b) => [segment(doc, { ...base, SHKZG: 'H', ...a, ...other, ...given(it) }), segment(doc, { ...base, SHKZG: 'S', XAUTO: 'X', PARENT_ID: pad(doc.segs.length, 6), LINE_DEPTH: '01', ...b })];
   const x = seg => ({ matnr: it.matnr, werks: it.werks, menge: q, meins: m.MEINS, zuonr: budat, seg, bukrs: c.bukrs, waers: c.waers, kursf: 1 });
   if ((bwart === '411' || bwart === '412') && owner) return release(doc, bwart, it, { owner, c, m, q, charg, twice, x });
   if (bwart === '411' || bwart === '412') {
-    if (sobkz !== 'K' || !it.lifnr) ctx.error('M7', '071', 'Movement type 411 needs special stock K and the vendor');
+    if (sobkz !== 'K' || !it.lifnr) ctx.error('M7', '071', 'Enter a vendor for special stock K');
     stock(ctx, it.matnr, it.werks, it.lgort, -q, m.MEINS, period, { vendor: it.lifnr, charg });
     const v = consignmentValue(doc, it, q, c); stock(ctx, it.matnr, it.werks, it.lgort, q, m.MEINS, period, { charg }); const val = valuate(ctx, { matnr: it.matnr, bwkey: it.werks, dq: q, dv: v, period, charg }), diff = r2(v - val.bsx), bk = { bwkey: it.werks, bklas: val.m.BKLAS };
     const [own, seg] = twice({ LGORT: it.lgort, SOBKZ: 'K', LIFNR: it.lifnr, DMBTR: v }, { LGORT: it.lgort, LIFNR: it.lifnr, DMBTR: val.bsx, PRCTR: val.prctr, ...valued(val) });
     doc.fi.push({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk), val.bsx, val.bsx), ...x(seg), prctr: val.prctr }, { ...line('KON', account(ctx, c.ktopl, 'KON', bk), -v, -v), ...x(seg), zuonr: owed(own) });
     if (diff) doc.fi.push({ ...line('PRD', account(ctx, c.ktopl, 'PRD', bk), diff, diff), ...x(seg), prctr: val.prctr });
   } else if (bwart === '541' || bwart === '542') {
-    if (!it.lifnr) ctx.error('M8', '190', 'Enter the vendor');
+    if (!it.lifnr) ctx.error('M8', '190', 'Enter a vendor');
     const out = bwart === '541', own = { LGORT: it.lgort, LIFNR: it.lifnr }, there = { SOBKZ: 'O', LIFNR: it.lifnr };
     stock(ctx, it.matnr, it.werks, '', out ? q : -q, m.MEINS, period, { vendor: it.lifnr, there: true, charg });
     stock(ctx, it.matnr, it.werks, it.lgort, out ? -q : q, m.MEINS, period, { charg }); twice(out ? own : there, out ? there : own);
   } else {
-    const umlgo = it.umlgo || it.lgort, code = k => k === 'R' || k === 'U' ? '' : k; if (umlgo === it.lgort && from === to) ctx.error('M7', '039', 'Enter a different receiving storage location');
+    const umlgo = it.umlgo || it.lgort, code = k => k === 'R' || k === 'U' ? '' : k; if (umlgo === it.lgort && from === to) ctx.error('M7', '039', 'Enter a storage location');
     stock(ctx, it.matnr, it.werks, it.lgort, -q, m.MEINS, period, { owner, insmk: from, charg }); stock(ctx, it.matnr, it.werks, umlgo, q, m.MEINS, period, { owner, insmk: to, charg });
     const [a, b] = twice({ LGORT: it.lgort, INSMK: code(from), ...marked(owner) }, { LGORT: umlgo, INSMK: code(to), ...marked(owner) });
     if ((from === 'R') !== (to === 'R')) {
@@ -528,12 +529,12 @@ function release(doc, bwart, it, { owner, c, m, q, charg, twice, x }) {
 function plantItem(doc, bwart, it) {
   const { ctx, budat, period } = doc, { db } = ctx, { from = 'S', to, back } = PLANT_MOVES[bwart]; let src = null, po = null, ko = null;
   if (back) {
-    src = it.smbln && db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!src || src.BWART !== back) ctx.error('M7', '061', `Movement type ${bwart} needs the item of a posting with ${back}`);
+    src = it.smbln && db.one('MSEG', { MBLNR: it.smbln, MJAHR: it.sjahr || doc.mjahr, ZEILE: pad(it.smblp || 1, 4) }); if (!src || src.BWART !== back) ctx.error('M7', '061', 'Document does not contain any items');
     it = { matnr: src.MATNR, werks: src.WERKS, lgort: src.LGORT, charg: src.CHARG, umwrk: src.UMWRK, umlgo: src.UMLGO, ummat: src.UMMAT, menge: src.MENGE, ebeln: src.EBELN, ebelp: src.EBELP, ...it };
   }
-  if (it.ebeln) { ({ ko, po } = purchaseOrder(ctx, it.ebeln, it.ebelp)); if (po.PSTYP !== '7') ctx.error('M7', '873', `Movement type ${bwart} is not allowed for item ${po.EBELP}`); it = { matnr: po.MATNR, werks: ko.RESWK, umwrk: po.WERKS, ...it, menge: toBase(po, it.menge) }; } else if (to === 'T') ctx.error('ME', '710', 'Enter the stock transport order');
-  const m = material(ctx, it.matnr), ummat = it.ummat || it.matnr, umwrk = it.umwrk || it.werks, q = r3(it.menge), un = ummat === it.matnr ? m : material(ctx, ummat), uq = it.ummenge ?? (un.MEINS === m.MEINS ? q : ctx.error('M7', '040', `Enter the quantity in ${un.MEINS}`));
-  if (from === 'S' && ummat === it.matnr && umwrk === it.werks) ctx.error('06', '753', 'Enter a different receiving plant or material');
+  if (it.ebeln) { ({ ko, po } = purchaseOrder(ctx, it.ebeln, it.ebelp)); if (po.PSTYP !== '7') ctx.error('M7', '873', `Movement type ${bwart} is not allowed`); it = { matnr: po.MATNR, werks: ko.RESWK, umwrk: po.WERKS, ...it, menge: toBase(po, it.menge) }; } else if (to === 'T') ctx.error('M7', '003', 'Enter a purchase order');
+  const m = material(ctx, it.matnr), ummat = it.ummat || it.matnr, umwrk = it.umwrk || it.werks, q = r3(it.menge), un = ummat === it.matnr ? m : material(ctx, ummat), uq = it.ummenge ?? (un.MEINS === m.MEINS ? q : ctx.error('M7', '040', 'Enter a quantity'));
+  if (from === 'S' && ummat === it.matnr && umwrk === it.werks) ctx.error('06', '753', 'Please enter a different material and/or a different plant');
   if (batchManaged(ctx, ummat, umwrk) && !it.charg) { if (from === 'S') { for (const b of pickBatches(ctx, { matnr: it.matnr, werks: it.werks, lgort: it.lgort, menge: q, date: budat })) plantItem(doc, bwart, { ...it, ...b, menge: po ? r3(b.menge * po.UMREN / po.UMREZ) : b.menge }); return; } it = { ...it, charg: comingBatch(ctx, it) }; }
   const A = { matnr: it.matnr, werks: it.werks, lgort: from === 'S' ? it.lgort : '', kind: from, q, meins: m.MEINS, charg: it.charg || '' }, B = { matnr: ummat, werks: umwrk, lgort: to === 'S' ? (from === 'W' ? it.lgort || it.umlgo : it.umlgo || it.lgort) : '', kind: to, q: uq, meins: un.MEINS, charg: it.charg ? it.umcha || it.charg : '' };
   const [a, b] = back ? [B, A] : [A, B]; // a loses, b gains
@@ -547,7 +548,7 @@ function plantItem(doc, bwart, it) {
     Object.assign(sa, valued(va), { DMBTR: Math.abs(va.bsx), PRCTR: va.prctr }); Object.assign(sb, valued(vb), { DMBTR: Math.abs(vb.bsx), PRCTR: vb.prctr });
     const put = (x, c, val, seg, k, hkont, v) => v && doc.fi.push({ ...line(k, hkont, v, v), matnr: x.matnr, werks: x.werks, menge: x.q, meins: x.meins, zuonr: budat, seg, prctr: val.prctr, bukrs: c.bukrs, waers: c.waers, kursf: 1 }), bk = (x, val) => ({ bwkey: x.werks, bklas: val.m.BKLAS });
     put(a, ca, va, sa, 'BSX', account(ctx, ca.ktopl, 'BSX', bk(a, va)), va.bsx); put(b, cb, vb, sb, 'BSX', account(ctx, cb.ktopl, 'BSX', bk(b, vb)), vb.bsx); if (diff) put(b, cb, vb, sb, 'AUM', account(ctx, cb.ktopl, 'AUM', { ...bk(b, vb), shkzg: diff > 0 ? 'S' : 'H' }), diff);
-    if (ca.bukrs !== cb.bukrs) { const clearing = (x, y) => db.one('T001U', { VBUKR: x, ABUKR: y })?.KONTS || ctx.error('F5', '597', `Rules for posting between company codes ${x} and ${y} do not exist`); put(a, ca, va, sa, 'BUV', clearing(ca.bukrs, cb.bukrs), v); put(b, cb, vb, sb, 'BUV', clearing(cb.bukrs, ca.bukrs), -v); }
+    if (ca.bukrs !== cb.bukrs) { const clearing = (x, y) => db.one('T001U', { VBUKR: x, ABUKR: y })?.KONTS || ctx.error('F5', '123', `Define posting key for company code clearing ${x}, ${y}`); put(a, ca, va, sa, 'BUV', clearing(ca.bukrs, cb.bukrs), v); put(b, cb, vb, sb, 'BUV', clearing(cb.bukrs, ca.bukrs), -v); }
   }
   if (po) sent(doc, bwart, { ...it, menge: r3(q * po.UMREN / po.UMREZ) }, s1);
 }
@@ -557,15 +558,18 @@ function comingBatch(ctx, it) {
   return [...left].find(([, n]) => n >= it.menge)?.[0] || [...left].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 }
 // Order history of what the sending plant issued (category U).
+// The GR/IR line also shows the quantity in the unit of the price.
+export const perPrice = (po, q) => ({ BPMNG: priceQty(po, q), BPRME: po.BPRME, PEINH: po.PEINH });
 function sent(doc, bwart, it, seg) {
   const { ctx } = doc, { ko, po } = purchaseOrder(ctx, it.ebeln, it.ebelp), dir = seg.SHKZG === 'H' ? 1 : -1, c = doc.plant(seg.WERKS), key = { EBELN: po.EBELN, EBELP: po.EBELP };
   ctx.db.insert('EKBE', { ...key, ZEKKN: 0, VGABE: '6', GJAHR: doc.mjahr, BELNR: doc.mblnr, BUZEI: seg.ZEILE, BEWTP: 'U', BWART: bwart, BUDAT: doc.budat, MENGE: it.menge, BPMNG: it.menge, DMBTR: seg.DMBTR, WRBTR: seg.DMBTR, WAERS: c.waers, HSWAE: c.waers, SHKZG: seg.SHKZG, XBLNR: doc.xblnr, CPUDT: ctx.date, CPUTM: ctx.time, BLDAT: doc.bldat, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: po.WERKS, ERNAM: ctx.user, LSMNG: it.menge, LSMEH: po.MEINS, CHARG: seg.CHARG });
   let left = dir * it.menge; for (const l of ctx.db.select('EKET', key, { order: dir > 0 ? 'ETENR' : 'ETENR DESC' })) { const n = dir > 0 ? Math.min(left, Math.max(0, r3(l.MENGE - l.WAMNG))) : -Math.min(-left, l.WAMNG); if (n) ctx.db.update('EKET', { ...key, ETENR: l.ETENR }, { WAMNG: r3(l.WAMNG + n) }); left = r3(left - n); }
+  const all = r3(sum(ctx.db.select('EKET', key, { fields: ['WAMNG'] }), l => l.WAMNG)) >= po.MENGE ? 'X' : ''; if (all !== po.EGLKZ) ctx.db.update('EKPO', key, { EGLKZ: all }); // everything has left the other plant
 }
 // 101 for a stock transport order: from transit into the storage location. The value moved with the goods issue, so there is no accounting document.
 function transportReceipt(doc, bwart, it, ko, po, src) {
-  const { ctx, period } = doc, { db } = ctx, dir = PO_MOVES[bwart]; if (!['101', '102'].includes(bwart)) ctx.error('M7', '873', `Movement type ${bwart} is not allowed for item ${po.EBELP}`); doc.plant(po.WERKS);
-  const all = position(history(ctx, po.EBELN, po.EBELP)), q = r3(it.menge), base = toBase(po, q); if (!(q > 0)) ctx.error('M7', '040', 'Enter a quantity greater than zero');
+  const { ctx, period } = doc, { db } = ctx, dir = PO_MOVES[bwart]; if (!['101', '102'].includes(bwart)) ctx.error('M7', '873', `Movement type ${bwart} is not allowed`); doc.plant(po.WERKS);
+  const all = position(history(ctx, po.EBELN, po.EBELP)), q = r3(it.menge), base = toBase(po, q); if (!(q > 0)) ctx.error('M7', '040', 'Enter a quantity');
   const charg = it.charg || src?.CHARG || (batchManaged(ctx, po.MATNR, po.WERKS) ? comingBatch(ctx, { matnr: po.MATNR, werks: po.WERKS, menge: base, ebeln: po.EBELN, ebelp: po.EBELP }) : ''), lgort = it.lgort || src?.LGORT || po.LGORT, insmk = it.insmk ?? (src ? src.INSMK : po.INSMK);
   onTheWay(ctx, po.MATNR, po.WERKS, 'TRAME', -dir * base, po.LMEIN); stock(ctx, po.MATNR, po.WERKS, lgort, dir * base, po.LMEIN, period, { insmk, charg });
   const same = { BWART: bwart, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: po.WERKS, CHARG: charg, MENGE: base, MEINS: po.LMEIN, ERFMG: q, ERFME: po.MEINS, EBELN: po.EBELN, EBELP: po.EBELP, KZBEW: 'B', MENGU: 'X', SGTXT: it.text };

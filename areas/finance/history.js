@@ -90,6 +90,8 @@ export function history(h) {
     return x;
   }
   const contracts = F.customers.filter(k => k.contract), adhoc = F.vendors.filter(v => !v.freq), monthly = F.vendors.filter(v => v.freq === 'monthly'), regular = F.customers.map((k, i) => [k, 1 / (i % 17 + 3)]);
+  // The average invoice has to pay the salaries and the office. Where the customers came out too small for that, they all buy a little more.
+  const busy = Math.max(1, 4300 / (sum(regular, ([k, w]) => k.from < c.start ? k.size * w : 0) / sum(regular, x => x[1])));
   for (let d = c.start; d <= last; d = addDays(d, 1)) {
     const dd = +d.slice(6), mm = d.slice(4, 6), y = d.slice(0, 4), wd = weekday(d);
     if (dd === 1) {
@@ -101,7 +103,7 @@ export function history(h) {
     }
     if (dd === 1 || dd === 15) at(d, '050000', e => run(e, 'F.14', U.batch, { bukrs: [DE], to: d }));
     if (!offDe(d)) {
-      for (let i = once(5, 0.42); i > 0; i--) at(d, clock(), e => { const k = r.weighted(regular); if (k.from >= e.date) return; const no = ++report; service(e, k, r.pick(['Service call', 'Repair on site', 'Commissioning', 'Inspection', 'Spare parts and fitting']) + ' SR' + no, r2(Math.max(180, k.size * (0.35 + r.next() * 1.3)))); });
+      for (let i = once(5, 0.42); i > 0; i--) at(d, clock(), e => { const k = r.weighted(regular); if (k.from >= e.date) return; const no = ++report; service(e, k, r.pick(['Service call', 'Repair on site', 'Commissioning', 'Inspection', 'Spare parts and fitting']) + ' SR' + no, r2(Math.max(180, k.size * busy * (0.35 + r.next() * 1.3)))); });
       for (let i = once(3, 0.45); i > 0; i--) at(d, clock(), e => { const v = r.pick(adhoc); if (v.from < e.date) germanBill(e, v); });
       if (wd === 2 || wd === 5) at(d, '063' + r.int(0, 9) + '10', e => run(e, 'FF_5', U.batch, { bukrs: DE, budat: d }));
       if (wd === 3) at(d, '16' + pad(r.int(5, 50), 2) + '00', payRun);

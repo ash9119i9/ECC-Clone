@@ -25,9 +25,9 @@ const nextMonth = m => addDays(monthEnd(m + '01'), 1).slice(0, 6), lastMonth = m
 const periodOf = (ctx, abkrs, month) => { const { gjahr, monat } = ctx.fiscal(abkrs === 'RX' ? '2000' : '1000', month + '01'); return { gjahr, monat, fpper: gjahr + monat }; };
 // PA03 { abkrs, do: 'release' | 'exit' }: the control record. Released for payroll is status 1 and opens the next period, exit payroll is 3.
 function control(ctx, p) {
-  const { db } = ctx, k = { ABKRS: p.abkrs, VWSAZ: '01' }, t = db.one('T569V', k) || ctx.error('PG', '136', `Control record was not created (PA03)`);
-  if (p.do === 'release') { if (t.STATE !== '3') ctx.error('PG', '137', `Payroll area ${p.abkrs} is still in payroll`); const next = +t.PABRP === 12 ? { PABRJ: String(+t.PABRJ + 1), PABRP: '01' } : { PABRP: pad(+t.PABRP + 1, 2) }; db.update('T569V', k, { ...next, STATE: '1' }); }
-  else { if (t.STATE !== '1') ctx.error('PG', '138', `Payroll area ${p.abkrs} is not released for payroll`); db.update('T569V', k, { STATE: '3' }); }
+  const { db } = ctx, k = { ABKRS: p.abkrs, VWSAZ: '01' }, t = db.one('T569V', k) || ctx.error('PG', '136', `Control record was not created (PA03) for payroll area ${p.abkrs}`);
+  if (p.do === 'release') { if (t.STATE !== '3') ctx.error('PG', '555', `This action is not possible for status ${t.STATE} of payroll area ${p.abkrs}`); const next = +t.PABRP === 12 ? { PABRJ: String(+t.PABRJ + 1), PABRP: '01' } : { PABRP: pad(+t.PABRP + 1, 2) }; db.update('T569V', k, { ...next, STATE: '1' }); }
+  else { if (t.STATE !== '1') ctx.error('PG', '555', `This action is not possible for status ${t.STATE} of payroll area ${p.abkrs}`); db.update('T569V', k, { STATE: '3' }); }
   return { abkrs: p.abkrs };
 }
 // Everything payroll reads about one month, as it is recorded today.
@@ -84,22 +84,22 @@ function writer(ctx, p, d, t) {
    get these months calculated again: the old result becomes P, the new one A, and the difference (/551) is paid with this month (/552).
    People who have left are not selected any more, so a leaving that is entered late does not claim money back by itself. */
 function calculate(ctx, p) {
-  const { db } = ctx, t = db.one('T569V', { ABKRS: p.abkrs, VWSAZ: '01' }), d = monthData(ctx, p.abkrs, p.month); if (t?.STATE !== '1' || t.PABRJ + t.PABRP !== d.fpper) ctx.error('PG', '133', `Payroll area ${p.abkrs} is not released for payroll in period ${d.monat} ${d.gjahr}`);
+  const { db } = ctx, t = db.one('T569V', { ABKRS: p.abkrs, VWSAZ: '01' }), d = monthData(ctx, p.abkrs, p.month); if (t?.STATE !== '1' || t.PABRJ + t.PABRP !== d.fpper) ctx.error('PG', '555', `This action is not possible for status ${t?.STATE} of payroll area ${p.abkrs}`);
   const { write, again, done } = writer(ctx, p, d, t), changed = new Map(db.query(`SELECT "PERNR" p, "RRDAT" d FROM "PA0003" WHERE "MANDT"=? AND "RRDAT">'00000000' AND "RRDAT"<="ABRDT"`, db.mandt).map(x => [x.p, x.d]));
   let people = 0, gross = 0, net = 0;
   for (const pernr of [...new Set([...d.active.keys(), ...d.single.keys()])].sort()) {
     const x = compute(d, pernr); if (!x) continue; const since = d.active.has(pernr) && changed.get(pernr), diff = since ? again(pernr, since.slice(0, 6), x.base) : 0, pays = r2(x.base + (diff || 0));
     write(pernr, d, x, [...x.wt, ...[['/552', diff], ['/559', pays]].filter(y => y[1])]); db.update('PA0003', { PERNR: pernr }, { ABRDT: d.endda, ...(since && diff !== null && { RRDAT: '' }), AEDTM: ctx.date, UNAME: ctx.user }); people++; gross += x.gross; net += pays;
   }
-  if (!people) ctx.error('3G', '103', `No employees selected in payroll area ${p.abkrs}`); return { people, gross: r2(gross), net: r2(net), again: done.n };
+  if (!people) ctx.error('PN', '805', 'No employees selected'); return { people, gross: r2(gross), net: r2(net), again: done.n };
 }
 /* PUOC_40 { pernr, from: 'YYYYMM' } -> { run, amount }: a correction outside the monthly run, between two of them. The past months up to the last one paid are calculated again,
    and the difference is paid by a result of its own (payment type C). run is the name of this run, for its posting and transfer: month, C and a number. */
 function correction(ctx, p) {
-  const { db } = ctx, abkrs = db.one('PA0003', { PERNR: p.pernr }) && db.select('PA0001', { PERNR: p.pernr, ENDDA: '99991231' })[0]?.ABKRS || ctx.error('PG', '001', `No data stored for person ${p.pernr}`), t = db.one('T569V', { ABKRS: abkrs, VWSAZ: '01' }); if (t.STATE !== '3') ctx.error('3G', '104', `Payroll area ${abkrs} has not left payroll yet`);
-  const q = db.one('T549Q', { PERMO: '01', PABRJ: t.PABRJ, PABRP: t.PABRP }), month = q.BEGDA.slice(0, 6); if (!db.count('PEVST', { TYPE: 'PP', NAME: abkrs + month })) ctx.error('3G', '206', `Payroll period ${month} of area ${abkrs} has not been posted yet`);
+  const { db } = ctx, abkrs = db.one('PA0003', { PERNR: p.pernr }) && db.select('PA0001', { PERNR: p.pernr, ENDDA: '99991231' })[0]?.ABKRS || ctx.error('PG', '044', `No data exists for personnel number ${p.pernr}`), t = db.one('T569V', { ABKRS: abkrs, VWSAZ: '01' }); if (t.STATE !== '3') ctx.error('PG', '555', `This action is not possible for status ${t.STATE} of payroll area ${abkrs}`);
+  const q = db.one('T549Q', { PERMO: '01', PABRJ: t.PABRJ, PABRP: t.PABRP }), month = q.BEGDA.slice(0, 6); if (!db.count('PEVST', { TYPE: 'PP', NAME: abkrs + month })) ctx.error('3G', '243', 'Document has not been posted');
   const n = db.count('HRPY_RGDIR', { INPER: t.PABRJ + t.PABRP, IABKRS: abkrs, PAYTY: 'C' }) + 1;
-  const run = `${month}C${n}`, d = monthData(ctx, abkrs, month), { write, again } = writer(ctx, { ...p, abkrs, month: run }, d, t), diff = again(p.pernr, p.from, Infinity, nextMonth(month)), o = d.place.get(p.pernr)?.at(-1); if (!(diff > 0)) ctx.error('3G', '107', `No difference to pay for person ${p.pernr}`);
+  const run = `${month}C${n}`, d = monthData(ctx, abkrs, month), { write, again } = writer(ctx, { ...p, abkrs, month: run }, d, t), diff = again(p.pernr, p.from, Infinity, nextMonth(month)), o = d.place.get(p.pernr)?.at(-1); if (!(diff > 0)) ctx.error('3G', '614', 'No transfer data for personnel number/wage type');
   write(p.pernr, { fpper: '000000', begda: ctx.date, endda: ctx.date, paydt: ctx.date, payty: 'C' }, { o, worked: 0 }, [['/552', diff], ['/559', diff]]); db.update('PA0003', { PERNR: p.pernr }, { RRDAT: '', AEDTM: ctx.date, UNAME: ctx.user }); return { abkrs, run, amount: diff };
 }
 // All results that were calculated with a month and payroll area, past months that were calculated again included.
@@ -110,12 +110,12 @@ export const current = r => !r.prev;
    Which wage type goes to which symbolic account is in T52EL and T52EK, the account in T030. A month that was calculated again is posted with its new result (A) minus the old one (P).
    PPOIX: line of a result -> line of the run. PPOPX: the same for old results. PPDIX: line of the run -> line of the document. */
 function posting(ctx, p) {
-  const { db } = ctx, name = `${p.abkrs}${p.month}`; if (db.count('PEVST', { TYPE: 'PP', NAME: name })) ctx.error('3G', '205', `Payroll period ${p.month} of area ${p.abkrs} has already been posted`);
-  const list = results(ctx, p.abkrs, p.month); if (!list.length) ctx.error('3G', '103', `No payroll results in payroll area ${p.abkrs}`); if (p.month.length === 6 && db.one('T569V', { ABKRS: p.abkrs, VWSAZ: '01' }).STATE !== '3') ctx.error('3G', '104', `Payroll area ${p.abkrs} has not left payroll yet`);
+  const { db } = ctx, name = `${p.abkrs}${p.month}`; if (db.count('PEVST', { TYPE: 'PP', NAME: name })) ctx.error('3G', '046', `Posting run PP ${name} already exists`);
+  const list = results(ctx, p.abkrs, p.month); if (!list.length) ctx.error('PN', '009', 'No payroll results'); if (p.month.length === 6 && db.one('T569V', { ABKRS: p.abkrs, VWSAZ: '01' }).STATE !== '3') ctx.error('PG', '555', `This action is not possible for status ${db.one('T569V', { ABKRS: p.abkrs, VWSAZ: '01' }).STATE} of payroll area ${p.abkrs}`);
   const runid = nextKey(db, 'PEVST', 'RUNID', 10), docnum = nextKey(db, 'PPDHD', 'DOCNUM', 10), bukrs = list[0].bukrs, account = new Map(db.select('T030', { KTOPL: 'RPCA', KTOSL: ['HRC', 'HRF'] }).map(t => [t.KTOSL + t.BWMOD.trim() + t.KOMOK.trim(), t.KONTS])), grouping = new Map(db.select('T503', { MOLGA }).map(t => [t.PERSK, t.KONTY])), kinds = new Map(db.select('T52EK').map(t => [t.SYMKO.trim(), t.KOART.trim()])), rules = new Map(), lines = new Map();
   for (const t of db.select('T52EL', { MOLGA }, { order: 'LGART, SEQNO' })) { const l = rules.get(t.LGART) || []; l.push({ sym: t.SYMKO.trim(), sign: t.SIGN === '-' ? -1 : 1, kind: kinds.get(t.SYMKO.trim()) }); rules.set(t.LGART, l); }
   const parts = r => { // the posting lines of one result
-    const out = []; r.rt.forEach(([lgart, v], i) => { for (const w of rules.get(lgart) || []) { const momag = w.kind === 'C' ? grouping.get(r.persk) : '', hkont = account.get(w.kind === 'C' ? 'HRC' + w.sym + momag : 'HRF' + w.sym) || ctx.error('3G', '282', `No account assigned to symbolic account ${w.sym}`), kostl = w.kind === 'C' ? r.kostl : '', key = hkont + kostl; let l = lines.get(key); if (!l) lines.set(key, l = { n: lines.size + 1, hkont, kostl, ktosl: 'HR' + w.kind, v: 0 }); out.push({ l, w, momag, lgart, i, v: w.sign * v }); } }); return out;
+    const out = []; r.rt.forEach(([lgart, v], i) => { for (const w of rules.get(lgart) || []) { const momag = w.kind === 'C' ? grouping.get(r.persk) : '', hkont = account.get(w.kind === 'C' ? 'HRC' + w.sym + momag : 'HRF' + w.sym) || ctx.error('3G', '282', `No entry in table T030 for symbolic account ${w.sym}`), kostl = w.kind === 'C' ? r.kostl : '', key = hkont + kostl; let l = lines.get(key); if (!l) lines.set(key, l = { n: lines.size + 1, hkont, kostl, ktosl: 'HR' + w.kind, v: 0 }); out.push({ l, w, momag, lgart, i, v: w.sign * v }); } }); return out;
   };
   db.insert('PEVST', { TYPE: 'PP', RUNID: runid, NAME: name });
   for (const r of list) {
@@ -129,14 +129,14 @@ function posting(ctx, p) {
 }
 // PC00_M99_CDTA { abkrs, month, zaldt }: one bank transfer per employee, for the file that goes to the bank.
 function transfer(ctx, p) {
-  const { db } = ctx, list = results(ctx, p.abkrs, p.month).filter(current), laufi = p.month.length > 6 ? p.abkrs + p.month.slice(4) : p.abkrs + pad(p.month.slice(4), 3) + 'P'; if (!list.length) ctx.error('3G', '103', `No payroll results in payroll area ${p.abkrs}`); if (db.select('REGUH', { LAUFD: ctx.date, LAUFI: laufi }, { limit: 1 }).length) ctx.error('3G', '120', `Program run ${ctx.date} ${laufi} already exists`);
+  const { db } = ctx, list = results(ctx, p.abkrs, p.month).filter(current), laufi = p.month.length > 6 ? p.abkrs + p.month.slice(4) : p.abkrs + pad(p.month.slice(4), 3) + 'P'; if (!list.length) ctx.error('PN', '009', 'No payroll results'); if (db.select('REGUH', { LAUFD: ctx.date, LAUFI: laufi }, { limit: 1 }).length) ctx.error('FZ', '913', `Run ID ${laufi} already exists for run date ${ctx.date}`);
   const banks = group(db.query(`SELECT "PERNR","EMFTX","BANKL","BANKN","BKORT","BKPLZ" FROM "PA0009" WHERE "MANDT"=? AND "BEGDA"<=? AND "ENDDA">=? ORDER BY 1`, db.mandt, p.zaldt, p.zaldt)), rows = [];
   for (const r of list) { const b = banks.get(r.pernr)?.[0], net = amount(r, '/559'); if (!b || !net) continue; rows.push({ LAUFD: ctx.date, LAUFI: laufi, ZBUKR: r.bukrs, EMPFG: r.pernr, PERNR: r.pernr, SEQNR: r.seqno, WAERS: 'INR', ZNME1: b.EMFTX, ZORT1: b.BKORT, ZPSTL: b.BKPLZ, ZLAND: 'IN', ZBNKS: 'IN', ZBNKL: b.BANKL, ZBNKY: b.BANKL, ZBNKN: b.BANKN, ZALDT: p.zaldt, RZAWE: 'T', RBETR: -net, RWBTR: -net, ABSBU: r.bukrs, VALUT: p.zaldt, DORIGIN: 'HR-PY' }); }
   for (const x of rows) db.insert('REGUH', x); return { laufd: ctx.date, laufi, payments: rows.length, amount: r2(-sum(rows, x => x.RBETR)) };
 }
 // F-07 { bukrs, hkont, budat, upto, only }: pays the open items of a balance sheet account and clears them. only: just those with this assignment.
 function pay(ctx, p) {
-  const { db } = ctx, items = db.select('BSIS', { BUKRS: p.bukrs, HKONT: p.hkont, AUGDT: '', AUGBL: '', BUDAT: { op: '<=', v: p.upto || p.budat }, ...(p.only && { ZUONR: p.only }) }, { order: 'GJAHR, BELNR, BUZEI' }), due = r2(sum(items, i => i.SHKZG === 'H' ? i.DMBTR : -i.DMBTR)); if (!(due > 0)) ctx.error('F5', '170', `No open items were found on account ${p.hkont}`);
+  const { db } = ctx, items = db.select('BSIS', { BUKRS: p.bukrs, HKONT: p.hkont, AUGDT: '', AUGBL: '', BUDAT: { op: '<=', v: p.upto || p.budat }, ...(p.only && { ZUONR: p.only }) }, { order: 'GJAHR, BELNR, BUZEI' }), due = r2(sum(items, i => i.SHKZG === 'H' ? i.DMBTR : -i.DMBTR)); if (!(due > 0)) ctx.error('F5', '170', 'No open items were found');
   const text = p.text || 'Payment', d = post(ctx, { bukrs: p.bukrs, blart: 'SA', bldat: p.budat, budat: p.budat, xblnr: p.xblnr, bktxt: text, lines: [{ shkzg: 'S', hkont: p.hkont, wrbtr: due, zuonr: p.xblnr, sgtxt: text }, { shkzg: 'H', hkont: ACC.bank, wrbtr: due, zuonr: p.xblnr, sgtxt: text }] });
   clear(ctx, [...items.map(i => ({ table: 'BSIS', bukrs: i.BUKRS, belnr: i.BELNR, gjahr: i.GJAHR, buzei: i.BUZEI })), { table: 'BSIS', bukrs: p.bukrs, belnr: d.belnr, gjahr: d.gjahr, buzei: '001' }], { augbl: d.belnr, augdt: p.budat }); return { ...d, amount: due };
 }
