@@ -1,6 +1,6 @@
 // Finance transactions beyond bills and payments: cross-company, customer invoices, down payments, clearing, parked, recurring and accrual documents, valuation, cheques, tax challans.
 import { addDays, pad, r2, sum } from '../../core/util.js';
-import { clear, clearingDoc, exchangeRate, MONTHS, openItem, parkedHeader, PARTNER, post, resetClearing, settleNoted, signed, specialDoc } from '../../modules/fi-post.js';
+import { clear, clearingDoc, exchangeRate, hooks, MONTHS, openItem, parkedHeader, PARTNER, post, resetClearing, settleNoted, signed, specialDoc } from '../../modules/fi-post.js';
 import { account, cheque, chequeMethod, companyCode, FB08, FB50, houseBank, invoice, itemOf, need, taxLines, terms } from '../../modules/fi.js';
 const noDoc = (ctx, p) => ctx.error('F5A', '397', `Document ${p.belnr} ${p.bukrs} does not exist in fiscal year ${p.gjahr}`), plusMinus = r => r.SHKZG === 'S' ? 1 : -1, head = (ctx, p) => ctx.db.one('BKPF', { BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }) || noDoc(ctx, p);
 
@@ -100,14 +100,14 @@ function park(ctx, p) {
   db.insert('VBKPF', { AUSBK: p.bukrs, BUKRS: p.bukrs, BELNR: h.belnr, GJAHR: h.gjahr, BSTAT: 'V', BLART: blart, BLDAT: bldat, BUDAT: p.budat, MONAT: h.monat, WWERT: p.budat, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, TCODE: ctx.tcode, XBLNR: (p.xblnr || '').slice(0, 16), BKTXT: (p.text || p.bktxt || '').slice(0, 25), WAERS: h.waers, HWAER: h.hwaer, KURSF: h.kursf, XMWST: tax ? 'X' : '', AWTYP: 'BKPF', AWKEY: h.belnr + p.bukrs + h.gjahr });
   if (vendor) { const gross = r2(sum(p.items, i => i.wrbtr) + tax), t = terms(ctx, p.zterm ?? b.ZTERM, { bldat, budat: p.budat }); db.insert('VBSEGK', { ...key, BZKEY: '001', BUKRS: p.bukrs, BUZEI: '001', BSCHL: '31', SHKZG: 'H', HKONT: b.AKONT, LIFNR: p.lifnr, WRBTR: gross, DMBTR: r2(gross * rate), WMWST: tax, MWSTS: r2(tax * rate), MWSKZ: base.size === 1 ? [...base.keys()][0] : '', ZTERM: t.zterm, ZFBDT: t.zfbdt, ZBD1T: t.zbd1t || 0, ZBD1P: t.zbd1p || 0, ZBD2T: t.zbd2t || 0, SGTXT: (p.text || p.bktxt || '').slice(0, 50) }); }
   p.items.forEach((i, n) => { const s = vendor ? 'S' : i.shkzg, z = pad(n + 1 + vendor, 3); db.insert('VBSEGS', { ...key, BZKEY: z, BUKRS: p.bukrs, BUZEI: z, BSCHL: s === 'S' ? '40' : '50', SHKZG: s, SAKNR: i.hkont, WRBTR: r2(i.wrbtr), DMBTR: r2(i.wrbtr * rate), MWSKZ: i.mwskz, KOSTL: i.kostl, KOKRS: i.kostl ? kokrs : '', ZUONR: i.zuonr, SGTXT: (i.sgtxt || p.text || p.bktxt || '').slice(0, 50) }); });
-  return { bukrs: h.bukrs, belnr: h.belnr, gjahr: h.gjahr };
+  for (const f of hooks.parked) f(ctx, key); return { bukrs: h.bukrs, belnr: h.belnr, gjahr: h.gjahr };
 }
 // FBV0: posts a parked document under the number it has. The parked copy goes away.
 function FBV0(ctx, p) {
   need(ctx, p, 'bukrs', 'belnr', 'gjahr'); const { db } = ctx, key = { AUSBK: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, h = db.one('VBKPF', { ...key, BUKRS: p.bukrs }) || ctx.error('FP', '076', `Parked document ${p.belnr} ${p.bukrs} ${p.gjahr} does not exist`), [k] = db.select('VBSEGK', key), s = db.select('VBSEGS', key, { order: 'BZKEY' }), budat = p.budat || h.BUDAT;
-  if (ctx.fiscal(p.bukrs, budat).gjahr !== p.gjahr) ctx.error('FP', '003', 'Document date and posting date are in different fiscal years');
+  for (const f of hooks.unpark) f(ctx, h); if (ctx.fiscal(p.bukrs, budat).gjahr !== p.gjahr) ctx.error('FP', '003', 'Document date and posting date are in different fiscal years');
   const common = { bukrs: p.bukrs, blart: h.BLART, bldat: h.BLDAT, budat, waers: h.WAERS, xblnr: h.XBLNR, parked: { belnr: p.belnr }, items: s.map(i => ({ hkont: i.SAKNR, shkzg: i.SHKZG, wrbtr: i.WRBTR, mwskz: i.MWSKZ || undefined, kostl: i.KOSTL || undefined, zuonr: i.ZUONR || undefined, sgtxt: i.SGTXT })) };
-  const d = k ? invoice(ctx, { ...common, lifnr: k.LIFNR, zterm: k.ZTERM, bktxt: h.BKTXT, sgtxt: k.SGTXT }) : FB50(ctx, { ...common, text: h.BKTXT }); for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) db.delete(t, key); return d;
+  const d = k ? invoice(ctx, { ...common, lifnr: k.LIFNR, zterm: k.ZTERM, bktxt: h.BKTXT, sgtxt: k.SGTXT }) : FB50(ctx, { ...common, text: h.BKTXT }); for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) db.delete(t, key); for (const f of hooks.parkedEnd) f(ctx, key, 'POSTED'); return d;
 }
 // FBD1: a template that F.14 posts again and again. every: months between two postings, day: day of the month.
 function FBD1(ctx, p) {
@@ -207,4 +207,4 @@ function J1INCHLN(ctx, p) {
 }
 
 export default { FB01, FBU8, FB70: (ctx, p) => invoice(ctx, p, 'D'), FB75: (ctx, p) => invoice(ctx, p, 'D', true), 'F-47': F47, 'F-48': F48, 'F-54': (ctx, p) => settleDown(ctx, p, 'K'), 'F-29': F29, 'F-39': (ctx, p) => settleDown(ctx, p, 'D'), 'F-51': clearing, 'F-04': clearing, 'F-03': (ctx, p) => clearing(ctx, { ...p, lines: undefined }),
-  FV60: (ctx, p) => (need(ctx, p, 'lifnr', 'bldat'), park(ctx, p)), FBV1: park, FBV0, FBD1, 'F.14': F14, FBD5, 'F.80': F80, FBS1, 'F.81': F81, 'F.05': F05, 'F.19': F19, FBZ5: (ctx, p) => chequeFor(ctx, p, false), FCH5: (ctx, p) => chequeFor(ctx, p, true), FCH8, FCH9, FCHR, FBRA, FBCJ, J1INCHLN };
+  FV60: (ctx, p) => (need(ctx, p, 'lifnr', 'bldat'), park(ctx, p)), FV50: park, FBV1: park, FBV0, FBD1, 'F.14': F14, FBD5, 'F.80': F80, FBS1, 'F.81': F81, 'F.05': F05, 'F.19': F19, FBZ5: (ctx, p) => chequeFor(ctx, p, false), FCH5: (ctx, p) => chequeFor(ctx, p, true), FCH8, FCH9, FCHR, FBRA, FBCJ, J1INCHLN };

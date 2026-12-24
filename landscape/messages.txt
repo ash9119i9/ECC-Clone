@@ -445,8 +445,11 @@ ME 076 No consignment price data created for vendor &
 ME 083 Enter & &
 ME 100 Release with code & not possible (Please choose another code)
 ME 102 Release prerequisite not fulfilled
+ME 103 Release of document & already effected
 ME 106 Release effected with release code &
+ME 107 Release cancelled for release code &
 ME 127 Valuation data for material &, valuation type &, not maintained
+ME 241 You have no authorization for release code &
 ME 260 No suitable purchasing documents found
 ME 298 Purchasing document & not subject to release strategy
 ME 390 Purchasing document & not yet released
@@ -584,3 +587,25 @@ VW 010 Shipment & does not exist
 VW 238 Shipment &1: Status '&2' already set
 VY 120 Shipment &1 is not relevant for shipment costs calculation
 VY 122 Shipment costs already calculated for shipment &1
+01 124 User & does not exist
+WL 263 User & is not a dialog user: Forwarding is not possible
+WL 712 Work item "&" cannot be executed in status "&"
+WL 718 Work item "&" is already being processed by another agent
+WL 721 Work items of type "&" cannot be forwarded
+SWF_RUN 621 Unable to restart Workflow (Status <> 'ERROR')
+SWF_RUN 808 User &1 is not the agent of the work item
+F2 224 Changes for vendor & have not yet been confirmed
+F2 365 You are not allowed to confirm changes, only to display them
+FZ 533 Unconfirmed change to master record
+FZ 535 Change to master data refused
+FP 124 Workflow variant & does not exist
+FP 148 Document must be released; you can only park the document
+FP 190 Function cannot be executed for documents that have not been released
+HRTIM_ABS_REQ 011 Personnel number &1 does not exist
+HRTIM_ABS_REQ 013 Request does not exist
+HRTIM_ABS_REQ 023 The request cannot currently be processed
+HRTIM_ABS_REQ 039 Unable to determine supervisor for user &1 on date &2
+HRTIM_ABS_REQ 042 The request cannot currently be retracted
+HRTIM_ABS_REQ 075 No personnel number defined for system user name &1
+HRTIM_ABS_REQ 124 Conflict with &1 from &2 to &3
+F2 035 No changes were made

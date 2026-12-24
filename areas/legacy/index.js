@@ -5,7 +5,7 @@ import { oldPlant, oldPlantStock, leftovers } from './plant.js';
 import { oldVendors, oldOpenItems, restOfMaster, misuse } from './masterdata.js';
 import { landscape, after as queues } from './interfaces.js';
 import { fill } from './tables.js';
-import { workflow, workflowSettings } from './workflow.js';
+import { workflowSettings } from './workflow.js';
 import { texts } from './texts.js';
 import { attachments, attachmentSettings } from './attachments.js';
 import { operation, operationSettings } from './operation.js';
@@ -31,7 +31,7 @@ export default {
   master(sys, c) { sys.legacy = { truth: [] }; const old = new Set(sys.db.query('SELECT AGR_NAME a FROM AGR_DEFINE').map(x => x.a)); people(sys, c); sys.legacy.roles = new Set(sys.db.query('SELECT AGR_NAME a FROM AGR_DEFINE').map(x => x.a).filter(a => !old.has(a))); oldPlant(sys, c); oldVendors(sys, c); },
   opening(sys, c) { oldPlantStock(sys, c); oldOpenItems(sys, c); },
   landscape(sys, c) { landscape(sys, c); workflowSettings(sys, c); attachmentSettings(sys, c); operationSettings(sys, c); },
-  after(sys, c) { restOfMaster(sys, c); leftovers(sys, c); misuse(sys); peopleWork(sys, c); fill(sys, c); queues(sys, c); workflow(sys, c); texts(sys, c); attachments(sys, c); operation(sys, c); everybody(sys, c); nobodyAfterwards(sys, c); repository(sys, c); },
+  after(sys, c) { restOfMaster(sys, c); leftovers(sys, c); misuse(sys); peopleWork(sys, c); fill(sys, c); queues(sys, c); texts(sys, c); attachments(sys, c); operation(sys, c); everybody(sys, c); nobodyAfterwards(sys, c); repository(sys, c); },
   // A quick test without the custom code has no answers from this area.
   derive(sys, c) { if (sys.legacy.rows) derive(sys, c); },
   reconcile, verify, tables: [...SAP, ...Object.keys(custom.tables)],

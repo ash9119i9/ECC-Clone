@@ -55,6 +55,8 @@ export class Ctx {
     if (n > BigInt(r.TONUMBER)) this.error('NR', 'INTERVAL_OVERFLOW', `Number range ${object} ${nr} is used up`);
     this.db.update('NRIV', key, { NRLEVEL: pad(n, 20) }); return pad(n, len);
   }
+  // An event of a business object, for example BUS2012 RELEASED. The workflow engine (areas/approvals) listens.
+  raise(objtype, key, event, data) { this.sys.onEvent?.(this, objtype, key, event, data); }
   // Remembers a change for CDHDR and CDPOS. changes: [{ tab, key, field, old, new, ind }]. ind: U changed, I created, D deleted.
   changeDoc(objectclas, objectid, changes) { if (changes.length) this.changes.push({ objectclas, objectid, changes }); }
   // Updates a row and records every field that really changed.

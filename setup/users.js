@@ -52,7 +52,7 @@ export function creator(c, r, date, job) {
 /* run: transactions the jobs need. show: display transactions people really use, the simulation should record some use of each.
    idle: transactions that may be planted in the role and are never run by anybody. auth: other authorizations. */
 const BASE_ROLES = {
-  Z_MM_REQUESTER: { text: 'Purchase requisitions and service entry', jobs: ['requester'], run: 'ME51N ML81N', show: 'ME53N ME23N MMBE', idle: 'ME52N ME5A MB21 MB25 ME2K',
+  Z_MM_REQUESTER: { text: 'Purchase requisitions and service entry', jobs: ['requester'], run: 'ME51N ML81N', show: 'ME53N ME23N MMBE', idle: 'ME5A MB21 MB25 ME2K',
     auth: { M_BANF_BSA: { ACTVT: '01 02 03', BSART: 'NB' }, M_BANF_WRK: { ACTVT: '01 02 03', WERKS: '$WERKS' }, M_BANF_EKG: { ACTVT: '01 02 03', EKGRP: '*' }, M_BEST_EKO: { ACTVT: '03', EKORG: '1000' }, M_BEST_BSA: { ACTVT: '03', BSART: '*' }, M_MATE_WRK: { ACTVT: '03', WERKS: '$WERKS' } } },
   Z_MM_BUYER: { text: 'Purchase orders and info records', jobs: ['buyer'], run: 'ME21N ME22N ME12 ME23N', show: 'ME2L ME2N ME2M ME13 ME53N ME11 MK03', idle: 'ME31K ME32K ME41 ME47 ME49 ME57 ME59N ME01 ME0M ME61 ME1L MEKE ME80FN MEMASSPO',
     auth: { M_BEST_BSA: { ACTVT: '01 02 03', BSART: 'NB FO ZIMP' }, M_BEST_EKO: { ACTVT: '01 02 03', EKORG: '1000' }, M_BEST_EKG: { ACTVT: '01 02 03', EKGRP: '001 002 003 004' }, M_BEST_WRK: { ACTVT: '01 02 03', WERKS: '*' }, M_EINF_EKO: { ACTVT: '01 02 03', EKORG: '1000' }, M_BANF_WRK: { ACTVT: '03', WERKS: '*' } } },
@@ -188,7 +188,7 @@ export function users(sys, c) {
       by: Object.fromEntries([...new Set(people.map(p => p.job))].map(j => [j, ids(j)])), // users by job, also for the areas
     });
     // Its own copy, so a second system in the same process does not change it.
-    sys.users = structuredClone(USERS); sys.unusedTcodes = [...idleUsed].toSorted(); sys.agrCache.clear();
+    sys.users = structuredClone(USERS); sys.dormant = new Set(people.filter(p => p.lastLogon).map(p => p.id)); /* their users are still there, nobody logs on with them */ sys.unusedTcodes = [...idleUsed].toSorted(); sys.agrCache.clear();
     sys.displayTcodes = {}; for (const n of names) for (const t of words(ROLES[n].show)) if (!idleUsed.has(t)) (sys.displayTcodes[t] ??= new Set()), people.filter(p => !p.lastLogon && grants.get(p.id).has(n)).forEach(p => sys.displayTcodes[t].add(p.id));
     for (const t in sys.displayTcodes) sys.displayTcodes[t] = [...sys.displayTcodes[t]];
     keepSeats(sys, plan, p => oldOnly.get(p), () => sys.displayTcodes);

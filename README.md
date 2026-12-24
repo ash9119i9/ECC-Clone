@@ -25,7 +25,7 @@ Ravi Pumps makes and sells pumps. Company 1000 has a factory (plant 1010) and a 
 
 ## What is inside
 
-Ravi Pumps after two years: 2,939 tables, 1,905 of them filled, with 9.5 million rows. That includes 180,917 accounting documents with 619,412 ledger lines, 78,248 goods documents, 10,161 purchasing documents, 17,088 sales documents and 20,999 orders of production, maintenance and controlling. The company has 728 own ABAP sources with about 54,000 lines. The users have 323 transactions that post. The database takes 3.4 GB, and the small development and test systems next to it 0.2 GB.
+Ravi Pumps after two years: 2,973 tables, 1,933 of them filled, with 9.6 million rows. That includes 182,469 accounting documents with 623,360 ledger lines, 78,869 goods documents, 10,204 purchasing documents, 17,026 sales documents and 20,971 orders of production, maintenance and controlling. The company has 728 own ABAP sources with about 54,000 lines. The users have 331 transactions that post. The database takes 3.4 GB, and the small development and test systems next to it 0.2 GB.
 
 | Area | What people do in it |
 | --- | --- |
@@ -40,6 +40,7 @@ Ravi Pumps after two years: 2,939 tables, 1,905 of them filled, with 9.5 million
 | Legacy | The company's own programs (real ABAP source, many of them really run), own tables and fields, exits, jobs, interfaces, transports, old users, leftovers, workflow, attachments, archived papers |
 | Everyday office work | 63 more transactions: new suppliers and materials, info records, prices, bills of material, routings, reservations, parked bills, cancellations, failed goods movements. Clerks fill the optional fields by habit, some always and some never |
 | What SAP delivers | The dictionary with labels, fixed values and foreign keys, check tables, message texts, technical settings |
+| Approvals | Work items, inbox, substitutes, reminders and escalation. Purchase orders with one to five approvals by amount, plant and cost centre, requisitions with up to three, parked entries with up to four. New suppliers and bank changes confirmed by a second person, leave requests. Refused documents go back, are changed and come again |
 | Hard cases | What makes real systems difficult, in 15 groups: interfaces, printed forms, company structure, module settings, finance, stock and buying, sales, master data, production and projects, people and pay, own programs, access, technical faults, several systems, size and age. The full list is in `areas/edges/COVERAGE.md` |
 
 - **Tables:** real ECC tables with their real fields, types, lengths and keys. A value that doesn't fit is refused.
@@ -55,7 +56,7 @@ Ravi Pumps after two years: 2,939 tables, 1,905 of them filled, with 9.5 million
 
 ## The answer key
 
-Each build hides about 3,900 items of 217 kinds, such as double suppliers, orders split to avoid approval, bills entered twice, users with too many rights and programs nobody uses. `truth/KINDS.md` and `areas/*/KINDS.md` define them, and the layer may read those pages. The answers are in `truth/answers/`. About 700 of them are decoys that only look like problems.
+Each build hides about 3,800 items of 234 kinds, such as double suppliers, orders split to avoid approval, bills entered twice, users with too many rights and programs nobody uses. `truth/KINDS.md` and `areas/*/KINDS.md` define them, and the layer may read those pages. The answers are in `truth/answers/`. About 760 of them are decoys that only look like problems.
 
 Use companies the way `rsi/` uses its cases: learn on some, choose on others, and report the score only on companies nobody has looked at.
 

@@ -60,7 +60,7 @@ function MEQ1(ctx, p) {
 
 // ---------- Requisition ----------
 function ME51N(ctx, p) {
-  const { db } = ctx, banfn = ctx.number('BANF', '01'); if (!p.items?.length) ctx.error('06', '110', 'Purchase requisition does not contain any items');
+  const { db } = ctx, banfn = ctx.number('BANF', '01'), total = db.one('T161', { BSTYP: 'B', BSART: p.bsart || 'NB' })?.GSFRG; if (!p.items?.length) ctx.error('06', '110', 'Purchase requisition does not contain any items');
   p.items.forEach((it, i) => {
     if (it.vbeln) it = { ...it, knttp: it.knttp || 'M' }; const m = it.matnr ? material(ctx, it.matnr, it.werks) : null, key = { BANFN: banfn, BNFPO: pad((i + 1) * 10, 5) }, pstyp = category(it.pstyp), bukrs = db.one('T001K', { BWKEY: it.werks })?.BUKRS;
     if (!bukrs) ctx.error('M7', '892', `Plant ${it.werks} does not exist`); if (!(it.menge > 0)) ctx.error('M7', '040', 'Enter a quantity'); if (!m && !it.txz01) ctx.error('ME', '673', 'Please enter either material or short text');
@@ -70,9 +70,9 @@ function ME51N(ctx, p) {
     db.insert('EBAN', { ...key, BSART: p.bsart || 'NB', BSTYP: 'B', STATU: 'N', ESTKZ: it.estkz || 'R', EKGRP: it.ekgrp, ERNAM: ctx.user, ERDAT: ctx.date, AFNAM: (it.afnam || ctx.user).slice(0, 12), TXZ01: it.txz01 || m.text, MATNR: it.matnr, EMATN: it.matnr, WERKS: it.werks, LGORT: it.lgort, ...special(ctx, it, pstyp), BANPR: '02', MATKL: it.matkl || m?.MATKL, MENGE: it.menge, MEINS: it.meins || m?.MEINS || (pstyp === '9' ? 'LE' : 'ST'),
       BADAT: ctx.date, LPEIN: '1', LFDAT: it.lfdat || addDays(ctx.date, 14), FRGDT: ctx.date, PREIS: it.preis ?? (v ? (v.VPRSV === 'S' ? v.STPRS : v.VERPR) : 0), PEINH: peinh, WAERS: local(ctx, bukrs).WAERS, PSTYP: pstyp, KNTTP: it.knttp, KZVBR: it.knttp ? 'V' : '', WEPOS: pstyp === '1' ? '' : 'X', REPOS: pstyp === '2' ? '' : 'X', EKORG: it.ekorg, LIFNR: it.lifnr, FLIEF: it.flief, RESWK: it.reswk, KONNR: it.konnr, KTPNR: it.konnr ? pad(it.ktpnr || 10, 5) : '', DISPO: it.dispo, BEDNR: it.bednr ?? tracking(ctx, banfn), BWTAR: it.bwtar, ...(source && { QUNUM: source.QUNUM, QUPOS: source.QUPOS }) });
     if (it.knttp) { const kokrs = controllingArea(ctx, bukrs), cc = it.kostl ? costCentre(ctx, bukrs, it.kostl, ctx.date) : null; db.insert('EBKN', { ...key, ZEBKN: 1, ERDAT: ctx.date, ERNAM: ctx.user, MENGE: it.menge, SAKTO: it.knttp === 'A' ? assetAccount(ctx, bukrs, it) : costAccount(ctx, bukrs, it, it.matkl), KOSTL: it.kostl, KOKRS: kokrs, PRCTR: cc?.PRCTR, AUFNR: it.aufnr, ANLN1: it.anln1, ANLN2: it.anln1 ? it.anln2 || '0000' : '', ...purpose(ctx, it) }); }
-    requisitionRelease(ctx, key);
+    if (!total) requisitionRelease(ctx, key);
   });
-  return { banfn };
+  if (total) requisitionTotal(ctx, banfn); return { banfn };
 }
 
 // ---------- Release strategy ----------
@@ -93,27 +93,48 @@ export function findStrategy(ctx, cekko, frgot = '2') {
   }
   return null;
 }
-const codesOf = s => [1, 2, 3, 4, 5, 6, 7, 8].map(i => s['FRGC' + i]);
+export const codesOf = s => [1, 2, 3, 4, 5, 6, 7, 8].map(i => s['FRGC' + i]);
 // T16FK says which release indicator belongs to the codes that have released so far.
 function indicator(ctx, s, frgzu) {
   const has = i => frgzu[i] === 'X', r = ctx.db.select('T16FK', { FRGGR: s.FRGGR, FRGSX: s.FRGSX }).find(x => codesOf(s).every((_, i) => (x['FRGA' + (i + 1)] === 'X') === has(i)));
   const frgke = r ? r.FRGKX : codesOf(s).every((c, i) => !c || has(i)) ? 'R' : 'B', t = ctx.db.one('T16FB', { FRGKE: frgke }); return { FRGKE: frgke, FRGRL: (t ? t.KZFRE : frgke === 'R') ? '' : 'X' };
 }
-// Requisitions are released item by item. The indicator is explained in T161S: FRBST, an order may follow.
+// The codes that may release now: not yet done, and all codes that T16FV asks for first are there.
+export const openCodes = (db, s, frgzu = '') => { const zu = frgzu.padEnd(8), l = codesOf(s); return l.filter((c, i) => { if (!c || zu[i] === 'X') return false; const v = db.one('T16FV', { FRGGR: s.FRGGR, FRGSX: s.FRGSX, FRGCO: c }); return !l.some((o, k) => o && k !== i && v?.['FRGA' + (k + 1)] === '+' && zu[k] !== 'X'); }); };
+// Each code that may release now is an event. The workflow makes a work item of it.
+function announce(ctx, objtype, key, s, frgzu, before) { const was = before === undefined ? [] : openCodes(ctx.db, s, before); for (const code of openCodes(ctx.db, s, frgzu)) if (!was.includes(code)) ctx.raise(objtype, key, 'RELEASESTEPCREATED', { code, frggr: s.FRGGR, frgsx: s.FRGSX }); }
+// Requisitions are released item by item, or as a whole when the document type says so (T161-GSFRG). The indicator is explained in T161S: FRBST, an order may follow.
+const cebanOf = (b, value) => ({ GSWRT: value, BSART: b.BSART, WERKS: b.WERKS, MATKL: b.MATKL, KNTTP: b.KNTTP, ESTKZ: b.ESTKZ, EKGRP: b.EKGRP }), worth = b => r2(b.MENGE * b.PREIS / (b.PEINH || 1));
+function startRelease(ctx, key, s) { const frgkz = indicator(ctx, s, '').FRGKE, set = { FRGGR: s.FRGGR, FRGST: s.FRGSX, FRGZU: '', FRGKZ: frgkz, FRGRL: ctx.db.one('T161S', { FRGKZ: frgkz })?.FRBST ? '' : 'X', BANPR: '03' }; ctx.db.update('EBAN', key, set); }
 function requisitionRelease(ctx, key) {
-  const { db } = ctx; if (!db.count('T16FG', { FRGOT: '1' })) return; const b = db.one('EBAN', key), s = findStrategy(ctx, { GSWRT: r2(b.MENGE * b.PREIS / (b.PEINH || 1)), BSART: b.BSART, WERKS: b.WERKS, MATKL: b.MATKL, KNTTP: b.KNTTP, ESTKZ: b.ESTKZ, EKGRP: b.EKGRP }, '1'); if (!s) return;
-  const frgkz = indicator(ctx, s, '').FRGKE; db.update('EBAN', key, { FRGGR: s.FRGGR, FRGST: s.FRGSX, FRGZU: '', FRGKZ: frgkz, FRGRL: db.one('T161S', { FRGKZ: frgkz })?.FRBST ? '' : 'X', BANPR: '03' });
+  const { db } = ctx; if (!db.count('T16FG', { FRGOT: '1' })) return; const b = db.one('EBAN', key), s = findStrategy(ctx, cebanOf(b, worth(b)), '1'); if (!s) return;
+  startRelease(ctx, key, s); announce(ctx, 'BUS2009', key.BANFN + key.BNFPO, s, '');
 }
-// ME54N { banfn, bnfpo, frgco }
+function requisitionTotal(ctx, banfn) { const l = ctx.db.select('EBAN', { BANFN: banfn, LOEKZ: '' }, { order: 'BNFPO' }), s = l.length && findStrategy(ctx, cebanOf(l[0], r2(sum(l, worth))), '1'); if (!s) return; for (const b of l) startRelease(ctx, { BANFN: banfn, BNFPO: b.BNFPO }, s); announce(ctx, 'BUS2105', banfn, s, ''); }
+// ME54N { banfn, bnfpo, frgco, reject, text }. A requisition that is released as a whole takes all its items. reject: refused, the requester has to change or delete it.
 function ME54N(ctx, p) {
   const { db } = ctx, key = { BANFN: p.banfn, BNFPO: pad(p.bnfpo || 10, 5) }, b = db.one('EBAN', key); if (!b || b.LOEKZ) ctx.error('06', '275', `Purchase requisition ${p.banfn}, item ${p.bnfpo || 10}, does not exist`);
-  const s = b.FRGST && db.one('T16FS', { FRGGR: b.FRGGR, FRGSX: b.FRGST }); if (!s) ctx.error('ME', '493', `Purchase requisition ${p.banfn} not subject to a release strategy`); const zu = nextRelease(ctx, s, b.FRGZU, p.frgco), frgkz = indicator(ctx, s, zu).FRGKE, free = !!db.one('T161S', { FRGKZ: frgkz })?.FRBST;
-  ctx.updateLogged('BANF', p.banfn, 'EBAN', key, { FRGZU: zu.join('').trimEnd(), FRGKZ: frgkz, FRGRL: free ? '' : 'X', BANPR: free ? '05' : '03', ...(free && { FRGDT: ctx.date }) }); return { banfn: p.banfn, released: free };
+  const s = b.FRGST && db.one('T16FS', { FRGGR: b.FRGGR, FRGSX: b.FRGST }); if (!s) ctx.error('ME', '493', `Purchase requisition ${p.banfn} not subject to a release strategy`);
+  const whole = !!db.one('T161', { BSTYP: 'B', BSART: b.BSART })?.GSFRG, items = whole ? db.select('EBAN', { BANFN: p.banfn, LOEKZ: '' }, { order: 'BNFPO' }) : [b], object = whole ? ['BUS2105', p.banfn] : ['BUS2009', p.banfn + key.BNFPO], set = (x, v) => ctx.updateLogged('BANF', p.banfn, 'EBAN', { BANFN: p.banfn, BNFPO: x.BNFPO }, v);
+  if (b.BANPR === '08') ctx.error('ME', '102', 'Release prerequisite not fulfilled'); const zu = nextRelease(ctx, s, b.FRGZU, p.frgco);
+  if (p.reject) { const f = indicator(ctx, s, '').FRGKE; for (const x of items) set(x, { FRGZU: '', FRGKZ: f, FRGRL: 'X', BANPR: '08' }); ctx.raise(...object, 'REJECTED', { code: p.frgco, text: p.text }); return { banfn: p.banfn, released: false, refused: true }; }
+  const frgkz = indicator(ctx, s, zu).FRGKE, free = !!db.one('T161S', { FRGKZ: frgkz })?.FRBST; for (const x of items) set(x, { FRGZU: zu.join('').trimEnd(), FRGKZ: frgkz, FRGRL: free ? '' : 'X', BANPR: free ? '05' : '03', ...(free && { FRGDT: ctx.date }) });
+  ctx.raise(...object, 'RELEASED', { code: p.frgco, free }); if (!free) announce(ctx, ...object, s, zu.join(''), b.FRGZU); return { banfn: p.banfn, released: free };
 }
-// Processing state EKKO-PROCSTAT: 02 active (no release needed), 03 in release, 05 release completed.
+// ME52N { banfn, items: [{ bnfpo, menge?, preis?, loekz? }] }: changes a requisition. The release starts again when the strategy is another one, the value is higher or the item had been refused.
+function ME52N(ctx, p) {
+  const { db } = ctx; let whole = false, refused = false, b0; for (const it of p.items || []) {
+    const key = { BANFN: p.banfn, BNFPO: pad(it.bnfpo || 10, 5) }, b = db.one('EBAN', key); if (!b) ctx.error('06', '275', `Purchase requisition ${p.banfn}, item ${it.bnfpo}, does not exist`); b0 ??= b; refused ||= b.BANPR === '08'; whole ||= !!db.one('T161', { BSTYP: 'B', BSART: b.BSART })?.GSFRG;
+    ctx.updateLogged('BANF', p.banfn, 'EBAN', key, { ...(it.menge !== undefined && { MENGE: it.menge }), ...(it.preis !== undefined && { PREIS: it.preis }), ...(it.loekz !== undefined && { LOEKZ: flag(it.loekz) }) }); if (whole) continue; if (it.loekz) { if (b.FRGST) ctx.raise('BUS2009', p.banfn + key.BNFPO, 'SIGNIFICANTLYCHANGED'); continue; }
+    const now = db.one('EBAN', key), s = findStrategy(ctx, cebanOf(now, worth(now)), '1'); if ((s?.FRGSX ?? '') === b.FRGST && worth(now) <= worth(b) && b.BANPR !== '08') continue; if (b.FRGST) ctx.raise('BUS2009', p.banfn + key.BNFPO, 'SIGNIFICANTLYCHANGED');
+    if (s) { ctx.updateLogged('BANF', p.banfn, 'EBAN', key, { FRGGR: s.FRGGR, FRGST: s.FRGSX, FRGZU: '' }); startRelease(ctx, key, s); announce(ctx, 'BUS2009', p.banfn + key.BNFPO, s, ''); } else ctx.updateLogged('BANF', p.banfn, 'EBAN', key, { FRGGR: '', FRGST: '', FRGZU: '', FRGKZ: '', FRGRL: '', BANPR: '02' });
+  }
+  if (whole) { ctx.raise('BUS2105', p.banfn, 'SIGNIFICANTLYCHANGED'); requisitionTotal(ctx, p.banfn); } return { banfn: p.banfn };
+}
+// Processing state EKKO-PROCSTAT: 02 active (no release needed), 03 in release, 05 release completed, 08 refused.
 const initialRelease = (ctx, s) => s ? { FRGGR: s.FRGGR, FRGSX: s.FRGSX, FRGZU: '', ...indicator(ctx, s, ''), PROCSTAT: '03' } : { FRGGR: '', FRGSX: '', FRGZU: '', FRGKE: '', FRGRL: '', PROCSTAT: '02' };
 function cekko(ko, items) {
-  const live = items.filter(i => !i.LOEKZ), one = f => { const s = new Set(live.map(i => i[f])); return s.size === 1 ? [...s][0] : ''; };
+  const live = items.filter(i => !i.LOEKZ), one = f => { const s = new Set(live.map(i => i[f] ?? '')); return s.size === 1 ? [...s][0] : ''; };
   return { GNETW: r2(Math.max(sum(live, i => i.NETWR), ko.KTWRT || 0) * (ko.WKURS || 1)), BUKRS: ko.BUKRS, BSTYP: ko.BSTYP, BSART: ko.BSART, EKORG: ko.EKORG, EKGRP: ko.EKGRP, LIFNR: ko.LIFNR, WAERS: ko.WAERS, WERKS: one('WERKS'), MATKL: one('MATKL'), KNTTP: one('KNTTP'), PSTYP: one('PSTYP') };
 }
 
@@ -147,6 +168,7 @@ function supplements(ctx, ko, po, info, typed) {
   return rows;
 }
 const r5 = x => Math.round(x * 1e5) / 1e5, costs = rows => r2(sum(rows.filter(r => !r.KSTAT), r => r.KWERT));
+const OBJECT = { F: 'BUS2012', K: 'BUS2014', L: 'BUS2013' }; // business object of a purchasing document
 const ME21N = (ctx, p) => createDocument(ctx, p);
 // Creates a purchasing document: F order, K contract, L scheduling agreement, A request for quotation. The other kinds only differ in what they leave out.
 export function createDocument(ctx, p, bstyp = 'F') {
@@ -172,7 +194,7 @@ export function createDocument(ctx, p, bstyp = 'F') {
   const agreed = [...new Set(rows.map(r => r.KONNR || ''))]; if (agreed.length === 1) ko.KONNR = agreed[0];
   db.insert('EKKO', ko); if (!sto) message(ctx, ko);
   ctx.changeDoc('EINKBELEG', ebeln, [{ tab: 'EKKO', key: db.mandt + ebeln, field: 'KEY', ind: 'I' }, ...rows.map(r => ({ tab: 'EKPO', key: db.mandt + ebeln + r.EBELP, field: 'KEY', ind: 'I' }))]);
-  return { ebeln, frgke: ko.FRGKE, frgsx: ko.FRGSX };
+  if (s && ko.FRGRL) announce(ctx, OBJECT[bstyp], ebeln, s, ''); return { ebeln, frgke: ko.FRGKE, frgsx: ko.FRGSX };
 }
 function orderItem(ctx, ko, lfm1, it, ebelp) {
   const from = it.konnr ? contract(ctx, ko, it) : null; if (from) it = { ...from.terms, ...Object.fromEntries(Object.entries(it).filter(([, v]) => v !== undefined)) };
@@ -283,7 +305,9 @@ function ME22N(ctx, p) {
   const now = db.one('EKKO', { EBELN: ko.EBELN }), after = cekko(now, all()), kind = t?.KZFAE || '3';
   if (kind !== '2') {
     const s = findStrategy(ctx, after), changed = (s?.FRGGR || '') !== now.FRGGR || (s?.FRGSX || '') !== now.FRGSX, higher = ['4', '6'].includes(kind) && after.GNETW > before * (1 + (t?.TLFAE || 0) / 100);
-    if (changed || (s && higher)) log('EKKO', { EBELN: ko.EBELN }, initialRelease(ctx, s));
+    if (changed || (s && higher) || (s && now.PROCSTAT === '08')) {
+      const set = initialRelease(ctx, s); log('EKKO', { EBELN: ko.EBELN }, set); if (now.FRGRL) ctx.raise(OBJECT[ko.BSTYP], ko.EBELN, 'SIGNIFICANTLYCHANGED', { free: !set.FRGRL }); if (set.FRGRL) announce(ctx, OBJECT[ko.BSTYP], ko.EBELN, s, '');
+    }
   }
   const end = db.one('EKKO', { EBELN: ko.EBELN }); if (printed) message(ctx, end, true);
   return { ebeln: ko.EBELN, frgke: end.FRGKE, frgsx: end.FRGSX };
@@ -305,8 +329,13 @@ export function ME29N(ctx, p) {
   const { db } = ctx, { ko } = purchaseOrder(ctx, p.ebeln, undefined, { released: false, any: true }), s = ko.FRGSX && db.one('T16FS', { FRGGR: ko.FRGGR, FRGSX: ko.FRGSX });
   if (!s) ctx.error('ME', '298', `Purchasing document ${ko.EBELN} not subject to release strategy`);
   if (!db.one('T16FC', { FRGGR: ko.FRGGR, FRGCO: p.frgco })) ctx.error('ME', '100', `Release with code ${p.frgco} not possible (Please choose another code)`);
-  const zu = nextRelease(ctx, s, ko.FRGZU, p.frgco), set = { FRGZU: zu.join('').trimEnd(), ...indicator(ctx, s, zu) }; set.PROCSTAT = set.FRGRL ? '03' : '05'; ctx.updateLogged('EINKBELEG', ko.EBELN, 'EKKO', { EBELN: ko.EBELN }, set);
+  if (ko.PROCSTAT === '08') ctx.error('ME', '102', 'Release prerequisite not fulfilled'); // refused, it has to be changed first
+  const zu = nextRelease(ctx, s, ko.FRGZU, p.frgco), object = OBJECT[ko.BSTYP];
+  // reject: all releases so far are gone, the buyer has to change or delete the document
+  if (p.reject) { ctx.updateLogged('EINKBELEG', ko.EBELN, 'EKKO', { EBELN: ko.EBELN }, { FRGZU: '', ...indicator(ctx, s, ''), PROCSTAT: '08' }); ctx.raise(object, ko.EBELN, 'REJECTED', { code: p.frgco, text: p.text }); return { ebeln: ko.EBELN, frgke: indicator(ctx, s, '').FRGKE, frgzu: '', released: false, refused: true }; }
+  const set = { FRGZU: zu.join('').trimEnd(), ...indicator(ctx, s, zu) }; set.PROCSTAT = set.FRGRL ? '03' : '05'; ctx.updateLogged('EINKBELEG', ko.EBELN, 'EKKO', { EBELN: ko.EBELN }, set);
   db.update('EKKO', { EBELN: ko.EBELN }, { RLWRT: r2(sum(db.select('EKPO', { EBELN: ko.EBELN, LOEKZ: '' }, { fields: ['NETWR'] }), i => i.NETWR)) }); if (!set.FRGRL) message(ctx, { ...ko, ...set });
+  ctx.raise(object, ko.EBELN, 'RELEASED', { code: p.frgco, free: !set.FRGRL }); if (set.FRGRL) announce(ctx, object, ko.EBELN, s, zu.join(''), ko.FRGZU);
   return { ebeln: ko.EBELN, frgke: set.FRGKE, frgzu: set.FRGZU, released: !set.FRGRL };
 }
 
@@ -366,4 +395,4 @@ function MM02(ctx, p) {
   if (Object.keys(sets.MARA).length) log('MARA', { MATNR: p.matnr }, sets.MARA); return { matnr: p.matnr };
 }
 
-export default { ME51N, ME54N, ME21N, ME22N, ME29N, ML81N, ME12, MM02, MEQ1 };
+export default { ME51N, ME52N, ME54N, ME21N, ME22N, ME29N, ML81N, ME12, MM02, MEQ1 };

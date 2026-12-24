@@ -90,7 +90,7 @@ export function peopleHistory(h) {
       const all = present(), before = [], enter = (x, wait) => x && plan(e, wait, f => run(f, 'PA61', hr(), { list: [x] }));
       for (let i = Math.round(r.int(5, 11) * (/0[45]|1[012]/.test(d.slice(4, 6)) ? 1.3 : 0.9)); i > 0; i--) { const p = r.pick(all), x = absent(p, '0100', '10', workday(addDays(d, r.weighted([[r.int(1, 5), 3], [r.int(6, 45), 7]]))), r.weighted([[1, 3], [2, 3], [3, 3], [6, 2], [r.int(8, 14), 1.4]])); if (x) before.push(x); }
       for (let i = r.int(wd === 1 ? 6 : 3, wd === 1 ? 13 : 9); i > 0; i--) { const x = absent(r.pick(all), '0110', '20', d, r.weighted([[1, 7], [2, 3]])); if (x) before.push(x); }
-      if (before.length) q.push(d, '0' + r.int(8, 9) + minute(), f => run(f, 'PA61', hr(), { list: before }));
+      if (before.length) q.push(d, '0' + r.int(8, 9) + minute(), f => { const list = sys.other?.leave?.(f, before) ?? before; if (list.length) run(f, 'PA61', hr(), { list }); }); // people with a user ask for it in the portal (areas/approvals)
       for (let i = r.int(wd === 1 ? 5 : 2, wd === 1 ? 12 : 7); i > 0; i--) { const p = r.pick(all), n = r.weighted([[1, 5], [2, 4], [3, 2], [5, 1]]), x = absent(p, '0200', '30', d, n); enter(x, n + r.int(0, 2)); }
       if (r.chance(0.55)) { const n = r.weighted([[1, 5], [2, 3], [4, 1]]); enter(absent(r.pick(all.filter(p => /^[WT]/.test(p.persk))), '0300', '', d, n), n + r.int(0, 3)); } // stayed away without leave
     });

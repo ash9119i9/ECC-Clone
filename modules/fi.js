@@ -1,7 +1,7 @@
 // Finance transactions: vendor invoices, G/L postings, reversal, payment, clearing, vendor master, year end.
 import { r2, sum, pad, addDays } from '../core/util.js';
 import { bill, taxed } from './habits.js';
-import { post, clear, clearingDoc, changeDocument, PARTNER, carryForwardGl, carryForwardVendors, exchangeRate, openItem, storedRate } from './fi-post.js';
+import { post, clear, clearingDoc, changeDocument, PARTNER, carryForwardGl, carryForwardVendors, exchangeRate, hooks, openItem, storedRate } from './fi-post.js';
 
 // Indexes the handlers rely on. Everything else goes through primary keys.
 export const indexes = [['BSIK', 'MANDT', 'BUKRS', 'LIFNR', 'XBLNR'], ['BSAK', 'MANDT', 'BUKRS', 'LIFNR', 'XBLNR'], ['KONH', 'MANDT', 'VAKEY'], ['COBK', 'MANDT', 'REFBN']];
@@ -141,7 +141,7 @@ function pay(ctx, { bukrs, lifnr, budat, blart, hkont, items, zlsch, hbkid, hkti
 }
 
 // Reasons in the exception list (REGUP-POKEN).
-const POKEN = { blocked: ['003', 'Item is blocked for payment'], vendor: ['006', 'Account blocked for payment'], method: ['007', 'No valid payment method found'], debit: ['061', 'Account has a debit balance'], small: ['', 'Payment amount falls short of the minimum amount'] };
+const POKEN = { blocked: ['003', 'Item is blocked for payment'], vendor: ['006', 'Account blocked for payment'], unconfirmed: ['033', 'Unconfirmed change to master record'], refused: ['035', 'Change to master data refused'], method: ['007', 'No valid payment method found'], debit: ['061', 'Account has a debit balance'], small: ['', 'Payment amount falls short of the minimum amount'] };
 // The IBAN of a German account follows from bank key and account number.
 export function iban(banks, bankl, bankn) {
   if (banks !== 'DE' || !/^\d{8}$/.test(bankl || '') || !/^\d{1,10}$/.test(bankn || '')) return '';
@@ -177,6 +177,7 @@ export function F110(ctx, p) {
       const save = (table, row) => { for (const XVORL of ['X', '']) db.insert(table, { ...row, XVORL, VBLNR: XVORL && row.VBLNR ? 'F110' + pad(payments.length + 1, 6) : row.VBLNR }); };
       const regup = (vblnr, i, x) => { const row = base(vblnr, { BUKRS: bukrs, BELNR: i.BELNR, GJAHR: i.GJAHR, BUZEI: i.BUZEI, KOART: 'K', ZWELS: b.ZWELS, ZBDXP: i.pct }); for (const f in i) if (db.table('REGUP').byName[f] && row[f] === undefined) row[f] = i[f]; save('REGUP', { ...row, ...x }); };
       if (b.ZAHLS || b.SPERR || a.SPERR || a.SPERZ) skip(due, 'vendor');
+      else if (a.CONFS || b.CONFS) skip(due, [a.CONFS, b.CONFS].includes('2') ? 'refused' : 'unconfirmed'); // dual control: FK08
       else {
         const held = new Set((p.hold || []).map(x => x.belnr)); for (const i of due) if (held.has(i.BELNR)) i.ZLSPR ||= 'A';
         skip(due.filter(i => i.ZLSPR), 'blocked');
@@ -343,7 +344,7 @@ function FK01(ctx, p) {
   const lifnr = p.lifnr || ctx.number('KREDITOR', group.NUMKR || '01'); if (db.one('LFA1', { LIFNR: lifnr })) ctx.error('F2', '161', `Vendor ${lifnr} already exists`);
   create(ctx, lifnr, 'LFA1', { SPRAS: 'E', SORTL: a.NAME1.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), ...match(a), ...a, KTOKK: ktokk });
   for (const r of list(p.lfb1)) create(ctx, lifnr, 'LFB1', r); for (const r of list(p.lfm1)) create(ctx, lifnr, 'LFM1', r); for (const r of list(p.lfbk)) create(ctx, lifnr, 'LFBK', r);
-  return { lifnr };
+  for (const f of hooks.vendor) f(ctx, lifnr, true); return { lifnr };
 }
 function FK02(ctx, p) {
   need(ctx, p, 'lifnr'); const { db } = ctx, { lifnr } = p; if (!db.one('LFA1', { LIFNR: lifnr })) ctx.error('F2', '163', `Vendor ${lifnr} has not been created`);
@@ -358,7 +359,7 @@ function FK02(ctx, p) {
     if (row && to && ['BANKS', 'BANKL', 'BANKN'].every(k => (to[k] ?? row[k]) === row[k])) ctx.updateLogged('KRED', lifnr, 'LFBK', key(row), to);
     else { if (row) { db.delete('LFBK', key(row)); logRow(ctx, lifnr, 'LFBK', row, 'D'); } if (to) create(ctx, lifnr, 'LFBK', { ...row, ...to }); } // the account number is part of the key: delete and insert
   }
-  return { lifnr, changed: ctx.changes.length > 0 };
+  for (const f of hooks.vendor) f(ctx, lifnr, false); return { lifnr, changed: ctx.changes.length > 0 };
 }
 // Block or unblock: posting block (sperr) for all companies or for one, payment block (zahls) for one company, purchasing block (sperm) for all or one purchasing organisation.
 function FK05(ctx, p) {

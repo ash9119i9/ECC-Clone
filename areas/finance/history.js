@@ -83,9 +83,10 @@ export function history(h) {
       if (clear || !r.chance(0.09)) de(f, clear ? 6 : r.quantile([[0, 3], [0.6, 9], [0.9, 28], [1, 62]]), g => work(g, 0)); // the rest is never sorted out
     });
   }
+  const released = (e, d, fn) => (sys.other?.released ?? ((f, k, go) => go(f)))(e, d, fn); // a parked document waits for its release (areas/approvals)
   function germanBill(e, v, text = v.text, share = r.next() ** 2) {
     const wrbtr = r2(v.freq ? v.base * (0.94 + r.next() * 0.12) : v.lo + share * (v.hi - v.lo)), p = { bukrs: DE, lifnr: v.id, bldat: addDays(e.date, -r.int(0, 6)), budat: e.date, waers: v.waers, xblnr: r.pick(['R-', 'RG', '', '2']) + e.date.slice(2, 4) + pad(r.int(1, 99999), 5), bktxt: text, items: [{ hkont: v.hkont, kostl: v.kostl, wrbtr, mwskz: v.tax }], ...(r.chance(0.02) && { zlspr: 'A' }) };
-    if (p.bldat < v.from) return; if (r.chance(0.07)) { const x = run(e, 'FV60', AP, { ...p, text }); if (x.ok && !r.chance(0.09)) de(e, r.quantile([[0, 0], [0.7, 4], [1, 16]]), f => run(f, 'FBV0', HEAD, { bukrs: DE, belnr: x.result.belnr, gjahr: x.result.gjahr, ...(p.budat.slice(0, 6) !== f.date.slice(0, 6) && p.budat.slice(0, 4) === f.date.slice(0, 4) && { budat: f.date }) })); return; }
+    if (p.bldat < v.from) return; if (r.chance(0.07)) { const x = run(e, 'FV60', AP, { ...p, text }); if (x.ok && !r.chance(0.09)) de(e, r.quantile([[0, 0], [0.7, 4], [1, 16]]), g => released(g, x.result, f => run(f, 'FBV0', HEAD, { bukrs: DE, belnr: x.result.belnr, gjahr: x.result.gjahr, ...(p.budat.slice(0, 6) !== f.date.slice(0, 6) && p.budat.slice(0, 4) === f.date.slice(0, 4) && { budat: f.date }) }))); return; }
     const x = run(e, 'FB60', AP, p); if (x.ok && p.zlspr) de(e, r.int(5, 30), f => db.count('BSIK', { BUKRS: DE, LIFNR: v.id, BELNR: x.result.belnr, GJAHR: x.result.gjahr }) && run(f, 'FB02', AP, { ...x.result, gross: undefined, buzei: '001', zlspr: '' }));
     return x;
   }
@@ -203,7 +204,7 @@ export function history(h) {
     const bukrs = r.chance(0.8) ? '1000' : '2000', gl = r.chance(0.2), w = r.int(8, 300) * 250; let x;
     if (gl) x = run(e, 'FBV1', U.accountant, { bukrs, budat: e.date, text: r.pick(['Correction cost centre', 'Reclass travel cost', 'Reclass freight']), items: [{ hkont: A.travel, kostl: cc(bukrs), shkzg: 'S', wrbtr: w }, { hkont: A.travel, kostl: cc(bukrs), shkzg: 'H', wrbtr: w }] });
     else { const v = r.pick(local.filter(z => z.bukrs.includes(bukrs) && (!z.from || z.from < e.date))), a = r.pick([ACC.office, ACC.repairs, A.legal, A.adverts]); x = run(e, 'FV60', mostly(U.ap), { bukrs, lifnr: v.lifnr, bldat: addDays(e.date, -r.int(1, 9)), budat: e.date, xblnr: 'B-' + e.date.slice(2, 4) + pad(r.int(1, 99999), 5), text: r.pick(['Printing', 'Audit fee', 'Repairs office', 'Advert local paper', 'Consulting']), items: [{ hkont: a, kostl: cc(bukrs), wrbtr: w, mwskz: v.taxCode || taxOf(db, v.lifnr, bukrs) }] }); }
-    if (x.ok && !r.chance(0.07)) india(e, r.quantile([[0, 0], [0.7, 4], [0.95, 12], [1, 28]]), f => run(f, 'FBV0', r.pick([U.controller, U.accountant]), { ...x.result, ...(f.date.slice(0, 6) !== e.date.slice(0, 6) && f.date.slice(4, 6) !== '04' && { budat: f.date }) }));
+    if (x.ok && !r.chance(0.07)) india(e, r.quantile([[0, 0], [0.7, 4], [0.95, 12], [1, 28]]), g => released(g, x.result, f => run(f, 'FBV0', r.pick([U.controller, U.accountant]), { ...x.result, ...(f.date.slice(0, 6) !== e.date.slice(0, 6) && f.date.slice(4, 6) !== '04' && { budat: f.date }) })));
   }
   function received(e) {
     const bukrs = r.chance(0.75) ? '1000' : '2000', amount = r2(r.int(4, 900) * 250 + (r.chance(0.4) ? r.int(1, 9999) / 100 : 0)), text = r.pick(['Scrap sale lot ' + r.int(10, 99), 'Insurance claim ' + r.int(10000, 99999), 'Refund excess payment', 'NEFT ' + r.int(100000, 999999), 'RTGS ' + r.int(100000, 999999), 'Rent deposit back']), ev = bank(bukrs, { date: e.date, int: 'UNKN', amount, partner: '', text: [text] }); if (r.chance(0.09)) return;

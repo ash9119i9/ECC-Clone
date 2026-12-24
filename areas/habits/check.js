@@ -98,7 +98,8 @@ for (const [cls, t, day, tabs, len, strict] of lines(DATES)) {
 }
 none(`SELECT "BELNR" FROM "BKPF" k WHERE "UPDDT">'00000000' AND "UPDDT"<"CPUDT"`, 'updated before it was entered'); some(`SELECT COUNT(*) n FROM "BKPF" WHERE "UPDDT">'00000000'`, 'no document was updated by a clearing');
 none(`SELECT b."BELNR" FROM "BSAK" b JOIN "BKPF" k ON k."BUKRS"=b."BUKRS" AND k."BELNR"=b."BELNR" AND k."GJAHR"=b."GJAHR" WHERE b."AUGBL"<>b."BELNR" AND k."UPDDT"='00000000' AND b."AUGDT">='${c.start}' LIMIT 5`, 'cleared items whose document was not updated');
-for (const x of ['LFA1.UPDAT', 'KNA1.UPDAT']) { const [t, f] = x.split('.'); eq(one(`SELECT COUNT(*) n FROM "${t}" WHERE ${filled(f)}`), 0, `${x} is the day of a confirmation, nobody confirms here`); }
+eq(one(`SELECT COUNT(*) n FROM "KNA1" WHERE ${filled('UPDAT')}`), 0, 'KNA1.UPDAT is the day of a confirmation, nobody confirms customers here'); // vendors are confirmed with FK08 (areas/approvals)
+none(`SELECT "LIFNR" FROM "LFA1" a WHERE ${filled('UPDAT')} AND NOT EXISTS (SELECT 1 FROM "CDHDR" h WHERE h."MANDANT"=a."MANDT" AND h."OBJECTCLAS"='KRED' AND h."OBJECTID"=a."LIFNR" AND h."TCODE"='FK08' AND h."UDATE"=a."UPDAT")`, 'LFA1.UPDAT without a confirmation in FK08 on that day');
 
 // ---- ME91F by hand: an order that is late gets one reminder, not two on the same day, and none after the delivery
 { const day = addDays(c.start, days + 60), buyer = U.buyers[0], at = { user: buyer, date: day, time: '100000' }, r1 = sys.run('ME91F', at, { ekgrp: '001' }), count = () => one(`SELECT COUNT(*) n FROM "NAST" WHERE "KSCHL"='MAHN' AND "ERDAT"='${day}'`); assert.ok(r1.ok, r1.message); eq(count(), r1.result.orders); const before = count(), again = sys.run('ME91F', { ...at, time: '110000' }, { ekgrp: '001' }); assert.ok(again.ok);

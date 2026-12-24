@@ -28,7 +28,7 @@ export function history(h) {
       const list = got.filter(Boolean); if (list.length) plan(f, r.int(3, 21), g => run(g, 'MIRO', mostly(U.ap), { bukrs: BUKRS, lifnr, bldat: addDays(g.date, -r.int(1, 6)), budat: posted(g), xblnr: bill(g, name), items: list.map(l => ({ ebeln, ebelp: l.ebelp, menge: l.menge, wrbtr: l.v, mwskz: tax, lfbnr: l.lfbnr, lfgja: l.lfgja, lfpos: l.lfpos || '0001' })) }));
     };
     if (!request) return order(e); const q1 = run(e, 'ME51N', head, { items: lines.map(({ netpr, eindt, mwskz, ...l }) => ({ ...l, preis: netpr, lfdat: eindt, ekgrp: '003' })) }); if (!q1.ok) return refused?.(e, q1, () => purchase(e, { lifnr, name, items, target, service, parts, head, done })); const { banfn } = q1.result;
-    plan(e, r.int(1, 5), f => { const locked = db.select('EBAN', { BANFN: banfn, FRGRL: 'X' }, { order: 'BNFPO' }); for (const b of locked) run(f, 'ME54N', by.depthead?.[0] || U.plantHead?.[1000], { banfn, bnfpo: b.BNFPO, frgco: 'DH' }); plan(f, locked.length ? 1 : 0, g => order(g, banfn)); });
+    h.approved(e, banfn, f => plan(f, r.int(0, 2), g => order(g, banfn)));
   }
   Object.assign(tools, { purchase, at, plan });
 

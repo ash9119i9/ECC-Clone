@@ -40,7 +40,7 @@ export function offer(sys, c, r, v, m, price, { meins = m.meins, umrez = 1, days
 /* The way of one purchase. Every step is an event of its own, by the person whose work it is. An order is { ebeln, v, items: [{ m, menge, ebelp, ... }], got: [receipts] }. */
 export function buying(h, r) {
   const { sys, U, q, last } = h, { db } = sys, at = (d, fn, a = 9, b = 17) => { d = work(h, d); if (d <= last) q.push(d, clock(r, a, b), fn); }, ok = (e, t, u, p) => { const x = h.run(e, t, u, p); return x.ok ? x.result : null; }, me = (l, x) => l[(+x.lifnr || 0) % l.length], store = w => r.pick(U.warehouse[w]);
-  const free = (e, o, then) => { const k = db.one('EKKO', { EBELN: o.ebeln }); if (k.FRGKE !== 'B') return then?.(e, o); const fd = k.FRGSX === 'S2' && k.FRGZU.trim(); at(addDays(e.date, 1), f => ok(f, 'ME29N', fd ? U.financeDirector : U.plantHead['1000'], { ebeln: o.ebeln, frgco: fd ? 'FD' : 'PH' }) && free(f, o, then), 10, 16); };
+  const free = (e, o, then) => { const k = db.one('EKKO', { EBELN: o.ebeln }); if (k.FRGKE !== 'B') return then?.(e, o); h.release(e, { ebeln: o.ebeln, bukrs: k.BUKRS }, f => then?.(f, o), { quick: true }); };
   const S = {
     at, ok, store, stock: m => db.one('MARD', { MATNR: m.matnr, WERKS: m.werks, LGORT: m.lgort })?.LABST || 0,
     // items: { m, menge, netpr?, bwtar?, banfn? }. days until the goods are wanted

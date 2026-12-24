@@ -487,7 +487,7 @@ L|LU|55|56|Stock trnsp.sch.agmt`)) { ins('T161', { BSTYP: bt, BSART: ba, NUMKI: 
       ['T001L', `${plant}/${r.pick(['0004', '0007', '0010'])}`, 'storage location', k => { const [w, l] = k.split('/'); ins('T001L', { WERKS: w, LGORT: l, LGOBE: r.pick(['Quarantine', 'Yard', 'Tool crib', 'Returns']) }); }],
       ['T024', r.pick(['005', '006', '009']), 'purchasing group', k => ins('T024', { EKGRP: k, EKNAM: r.pick(['Capital goods', 'Project purchase', 'Electrical']), EKTEL: '4105' })],
       ['T052', r.pick(['Z075', 'Z090', 'Z120']), 'payment term', k => { ins('T052', { ZTERM: k, ZTAGG: 0, ZDART: 'B', ZTAG1: Number(k.slice(1)) }); ins('T052U', { ...E, ZTERM: k, ZTAGG: 0, TEXT1: `within ${Number(k.slice(1))} days due net` }); }],
-      ['T16FC', `01/${r.pick(['CF', 'MD', 'GM'])}`, 'release code', k => { const co = k.slice(3); ins('T16FC', { FRGGR: '01', FRGCO: co }); ins('T16FD', { ...E, FRGGR: '01', FRGCO: co, FRGCT: { CF: 'CFO', MD: 'Managing director', GM: 'General manager' }[co] }); }],
+      ['T16FC', `01/${r.pick(['CF', 'DR', 'GM'])}`, 'release code', k => { const co = k.slice(3); ins('T16FC', { FRGGR: '01', FRGCO: co }); ins('T16FD', { ...E, FRGGR: '01', FRGCO: co, FRGCT: { CF: 'CFO', DR: 'Director', GM: 'General manager' }[co] }); }],
       ['T161', `F/${r.pick(['ZCAP', 'ZSRV', 'ZREP'])}`, 'purchase order type', k => { const b = k.slice(2); ins('T161', { BSTYP: 'F', BSART: b, NUMKI: '45', NUMKE: '41', PINCR: 10, UPINC: 1, STAFO: 'SAP', BREFN: 'NBF' }); ins('T161T', { ...E, BSTYP: 'F', BSART: b, BATXT: { ZCAP: 'Capital goods PO', ZSRV: 'Service PO', ZREP: 'Repair PO' }[b] }); }],
       ['T156', r.pick(['901', '951', '991']), 'movement type', k => { ins('T156', { BWART: k, SHKZG: 'H', BUSTR: '201', KZVBU: 'G', KZGRU: '.', RSTYP: 'K' }); ins('T156T', { ...E, BWART: k, BTEXT: r.pick(['GI samples', 'GI marketing', 'GI for canteen']) }); }],
       ['T007A', `TAXINN/${r.pick(['G5', 'G8', 'I2'])}`, 'tax code', k => { const m = k.slice(7), n = pad(++knumh, 10), igst = m === 'I2'; ins('T007A', { KALSM: 'TAXINN', MWSKZ: m, MWART: 'V' }); ins('T007S', { ...E, KALSM: 'TAXINN', MWSKZ: m, TEXT1: igst ? 'Input GST 12% (IGST 12%)' : m === 'G5' ? 'Input GST 5% (CGST 2.5% + SGST 2.5%)' : 'Input GST 28% (CGST 14% + SGST 14%)' });
@@ -499,8 +499,8 @@ L|LU|55|56|Stock trnsp.sch.agmt`)) { ins('T161', { BSTYP: bt, BSART: ba, NUMKI: 
 
     // --- What the rules above mean, for the checks
     const rule = (key, expected, where, fact) => truth({ kind: 'RULE_VALUE', key, objects: [where], fact, expected, note: where });
-    rule('RELEASE_LIMIT_PH', L1, 'AUSP 01S1 RP_PO_VALUE ATFLV', `Purchase orders with a net value above INR ${L1} need the plant head. Exactly the limit does not.`);
-    rule('RELEASE_LIMIT_FD', L2, 'AUSP 01S2 RP_PO_VALUE ATFLV', `Purchase orders with a net value above INR ${L2} also need the finance director`);
+    rule('RELEASE_LIMIT_PH', L1, 'AUSP 01S1 RP_PO_VALUE ATFLV', `In company code 1000, purchase orders with a net value above INR ${L1} need the plant head. Exactly the limit does not.`);
+    rule('RELEASE_LIMIT_FD', L2, 'AUSP 01S2 RP_PO_VALUE ATFLV', `In company code 1000, purchase orders with a net value above INR ${L2} also need the finance director`);
     rule('PRICE_TOL_PCT', t.priceTolPct, 'T169G PP PROZ2', `An invoice is blocked if the price is more than ${t.priceTolPct} % above the order price`);
     rule('PRICE_TOL_ABS', t.priceTolAbs, 'T169G PP WERT2', `An invoice is blocked if the price difference is more than INR ${t.priceTolAbs}`);
     rule('QTY_TOL_ABS', t.qtyTolAbs, 'T169G DQ WERT2', `An invoice is blocked if the quantity not yet received is worth more than INR ${t.qtyTolAbs}`);

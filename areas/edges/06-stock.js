@@ -90,7 +90,7 @@ export function history(h) {
       at(on, e => { const menge = Math.max(10, Math.round(m.use * r.int(85, 115) / 1000) * 10), side = beside.get(m)?.has(k) || (m === starts && k === 2), user = db.one('MARC', { MATNR: m.matnr, WERKS: '1010' }) && U.planners[+m.matnr % U.planners.length];
         if (side) return B.whole(e, other, [{ m, menge }]);
         const pr = ok(e, 'ME51N', user, { items: [{ matnr: m.matnr, werks: '1010', menge, lgort: '0001', ekgrp: '001', lfdat: addDays(e.date, 12) }] }); if (!pr) return;
-        const go = (f, tries = 6) => { const x = db.one('EBAN', { BANFN: pr.banfn, BNFPO: '00010' }); if (x.FRGRL) { if (tries) at(addDays(f.date, 1), g => ok(g, 'ME54N', by.depthead[0], { banfn: pr.banfn, bnfpo: 10, frgco: 'DH' }) ? go(g, tries - 1) : null); return; } const v = m.sellers.find(v => v.lifnr === x.FLIEF) || a; B.whole(f, v, [{ m, menge, banfn: pr.banfn, bnfpo: 10, eindt: x.LFDAT }]); }; at(addDays(e.date, 1), f => go(f)); });
+        const go = f => { const x = db.one('EBAN', { BANFN: pr.banfn, BNFPO: '00010' }); if (x.FRGRL) return h.approved(f, pr.banfn, go); const v = m.sellers.find(v => v.lifnr === x.FLIEF) || a; B.whole(f, v, [{ m, menge, banfn: pr.banfn, bnfpo: 10, eindt: x.LFDAT }]); }; at(addDays(e.date, 1), f => go(f)); });
       for (const w of [5, 12, 20, 27]) at(addDays(on, w), e => { const have = B.stock(m); if (have > 0) B.use(e, m, Math.min(have, m.use / 4 * r.int(80, 118) / 100), r.pick([SHOP, SHOP, '0000101200'])); }); }
   }
 

@@ -143,8 +143,9 @@ export function history(h) {
 
   // ---------- After the invoice
   const TYPE = v => get('VBRK', { VBELN: v }, 'FKART', 'FKSTO', 'VBTYP', 'RFBSK');
+  let stuck = false;
   function invoiced(e, i) {
-    const x = of.get(i.kunnr); if (!x || i.status === 'D') return; if (i.status !== 'C') { if (rng.chance(0.72)) plan(e, rng.int(3, 25), f => { const r = run(f, 'VF02', by.billing[0], { vbeln: i.vbeln, ktgrd: '01', release: true }); if (r.ok && r.result.status === 'C') owed(f, i, x); }); return; }
+    const x = of.get(i.kunnr); if (!x || i.status === 'D') return; if (i.status !== 'C') { const soon = rng.chance(0.72); const early = e.date < addDays(c.start, 200) || e.date > addDays(last, -20); if (!early && !stuck) stuck = true; /* one of them is forgotten in any case */ else if (soon) plan(e, rng.int(3, 25), f => { const r = run(f, 'VF02', by.billing[0], { vbeln: i.vbeln, ktgrd: '01', release: true }); if (r.ok && r.result.status === 'C') owed(f, i, x); }); return; }
     if (x.kunnr === 'C2000') return billIn2000(e, i); const kind = TYPE(i.vbeln); if (kind.VBTYP !== 'M') return;
     if (rng.chance(0.006)) return plan(e, rng.int(0, 5), f => { if (!isOpen(x, i)) return; run(f, 'VF11', by.billing[0], { vbeln: i.vbeln }); }); // the billing run makes a new one the same evening
     if (rng.chance(0.3) && x.vkorg === '2000' && kind.FKART === 'F2') { const l = get('VBRP', { VBELN: i.vbeln }, 'VGBEL', 'VGTYP'); if (l.VGTYP === 'J') q.push(e.date, '181500', f => run(f, 'VF01', by.billing[1] || by.billing[0], { vbeln: l.VGBEL, fkart: 'F8' })); }

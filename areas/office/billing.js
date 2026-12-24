@@ -1,7 +1,7 @@
 /* Invoices that are typed in now and posted later: MIR7 parks, MIR4 posts or deletes the parked invoice, MIR6 posts several.
    A parked invoice has its numbers already: RBKP with status A and its items in RSEG, an accounting document with status V and its lines in VBKPF, VBSEGK and VBSEGS. The order history shows it with category P. */
 import { r2, sum } from '../../core/util.js';
-import { parkedHeader } from '../../modules/fi-post.js';
+import { hooks, parkedHeader } from '../../modules/fi-post.js';
 import { taxLines, terms } from '../../modules/fi.js';
 import invoices from '../../modules/mm-invoice.js';
 import { account, priceQty, purchaseOrder } from '../../modules/mm-inventory.js';
@@ -24,21 +24,21 @@ function MIR7(ctx, p) {
     db.insert('EKBE', { EBELN: po.EBELN, EBELP: po.EBELP, ZEKKN: kn?.ZEKKN || 0, VGABE: 'P', ...id, BUZEI: line.slice(2), BEWTP: 'T', BUDAT: budat, MENGE: q, BPMNG: priceQty(po, q), DMBTR: r2(i.wrbtr * rate), WRBTR: r2(i.wrbtr), WAERS: ko.WAERS, HSWAE: h.hwaer, SHKZG: 'S', XBLNR: xblnr, ...ref, CPUDT: ctx.date, CPUTM: ctx.time, BLDAT: p.bldat, MATNR: po.MATNR, EMATN: po.EMATN, WERKS: po.WERKS, ERNAM: ctx.user, MWSKZ: mwskz });
     const z = pad(n + 2, 3); db.insert('VBSEGS', { ...key, BZKEY: z, BUKRS: bukrs, BUZEI: z, BSCHL: '40', SHKZG: 'S', SAKNR: kn?.SAKTO || account(ctx, ktopl, 'WRX', { bwkey: po.WERKS }), WRBTR: r2(i.wrbtr), DMBTR: r2(i.wrbtr * rate), MWSKZ: mwskz, KOSTL: kn?.KOSTL, KOKRS: kn?.KOSTL ? '1000' : '', ZUONR: po.EBELN + po.EBELP });
   });
-  return { belnr: id.BELNR, gjahr, accounting: h.belnr, gross };
+  for (const f of hooks.parked) f(ctx, key); return { belnr: id.BELNR, gjahr, accounting: h.belnr, gross };
 }
 // A parked invoice and its accounting document
 function parked(ctx, p) {
   const { db } = ctx, id = { BELNR: p.belnr || '', GJAHR: p.gjahr || '' }, h = db.one('RBKP', id) || ctx.error('M8', '184', `Invoice document ${p.belnr} ${p.gjahr} does not exist`); if (h.RBSTAT === '2') ctx.error('M8', '257', `Parked document ${p.belnr} was deleted`); if (h.RBSTAT !== 'A') ctx.error('M8', '256', `Parked document ${p.belnr} was posted ${h.BUDAT}`);
   const f = db.select('BKPF', { AWTYP: 'RMRP', AWKEY: id.BELNR + id.GJAHR, BSTAT: 'V' })[0]; return { id, h, f, items: db.select('RSEG', id, { order: 'BUZEI' }) };
 }
-const drop = (ctx, { id, f, items }) => { const { db } = ctx; for (const r of items) db.delete('EKBE', { EBELN: r.EBELN, EBELP: r.EBELP, ZEKKN: r.ZEKKN, VGABE: 'P', GJAHR: id.GJAHR, BELNR: id.BELNR, BUZEI: r.BUZEI.slice(2) }); for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) db.delete(t, { AUSBK: f.BUKRS, BELNR: f.BELNR, GJAHR: f.GJAHR }); };
+const drop = (ctx, { id, f, items }, how) => { const { db } = ctx; for (const r of items) db.delete('EKBE', { EBELN: r.EBELN, EBELP: r.EBELP, ZEKKN: r.ZEKKN, VGABE: 'P', GJAHR: id.GJAHR, BELNR: id.BELNR, BUZEI: r.BUZEI.slice(2) }); for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) db.delete(t, { AUSBK: f.BUKRS, BELNR: f.BELNR, GJAHR: f.GJAHR }); for (const x of hooks.parkedEnd) x(ctx, { AUSBK: f.BUKRS, BELNR: f.BELNR, GJAHR: f.GJAHR }, how); };
 const statusLog = (ctx, id, now) => ctx.changeDoc('INCOMINGINVOICE', id.BELNR + id.GJAHR, [{ tab: 'RBKP', key: ctx.db.mandt + id.BELNR + id.GJAHR, field: 'RBSTAT', old: 'A', new: now, ind: 'U' }]);
 /* MIR4 { belnr, gjahr, action: 'post' or 'delete', budat?, items?: other quantities or amounts, by line }. Posting makes the same checks as MIRO, so the invoice can be blocked now. Deleting keeps the header with status 2, and the accounting document with status Z. */
 function MIR4(ctx, p) {
   const { db } = ctx, d = parked(ctx, p), { id, h, f, items } = d;
-  if (p.action === 'delete') { drop(ctx, d); db.update('RBKP', id, { RBSTAT: '2' }); db.update('BKPF', { BUKRS: f.BUKRS, BELNR: f.BELNR, GJAHR: f.GJAHR }, { BSTAT: 'Z' }); statusLog(ctx, id, '2'); return { belnr: p.belnr, gjahr: p.gjahr, deleted: true }; }
+  if (p.action === 'delete') { drop(ctx, d, 'DELETED'); db.update('RBKP', id, { RBSTAT: '2' }); db.update('BKPF', { BUKRS: f.BUKRS, BELNR: f.BELNR, GJAHR: f.GJAHR }, { BSTAT: 'Z' }); statusLog(ctx, id, '2'); return { belnr: p.belnr, gjahr: p.gjahr, deleted: true }; }
   const budat = p.budat || (ctx.fiscal(h.BUKRS, ctx.date).gjahr === id.GJAHR ? ctx.date : h.BUDAT); if (ctx.fiscal(h.BUKRS, budat).gjahr !== id.GJAHR) ctx.error('FP', '003', 'Document date and posting date are in different fiscal years');
-  drop(ctx, d); db.delete('RBKP', id); db.delete('RSEG', id);
+  drop(ctx, d, 'POSTED'); db.delete('RBKP', id); db.delete('RSEG', id);
   const r = invoices.MIRO(ctx, { bukrs: h.BUKRS, lifnr: h.LIFNR, bldat: h.BLDAT, budat, xblnr: h.XBLNR, zterm: h.ZTERM, bktxt: h.BKTXT, parked: { invoice: id.BELNR, belnr: f.BELNR }, items: items.map((x, n) => ({ ebeln: x.EBELN, ebelp: x.EBELP, menge: x.MENGE, wrbtr: x.WRBTR, mwskz: x.MWSKZ, ...(+x.LFBNR && { lfbnr: x.LFBNR, lfgja: x.LFGJA, lfpos: x.LFPOS }), ...p.items?.[n] })) });
   db.update('RBKP', id, { USNAM: h.USNAM }); statusLog(ctx, id, '5'); return r;
 }

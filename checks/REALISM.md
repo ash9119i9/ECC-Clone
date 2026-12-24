@@ -1,5 +1,60 @@
 # How close is this database to a real ECC 6.0?
 
+## Round 7: approvals (24 December 2026)
+
+`areas/approvals/` runs SAP Business Workflow live: the work item is there before the decision, the document waits, and a person with the right to do so decides, a substitute when that person is away. Before, the workflow tables were written after the two years from the finished documents, with at most two levels.
+
+### Engine and buying
+
+#### Follows public sources (sapdatasheet.org, pages opened)
+- Domain FRGWF: blank no workflow, 1 role resolution with group, code and plant (T16FW), 9 user exit. Domain MEPROCSTATE: 01, 02, 03, 04, 05, 08 (rejected).
+- Numbers and texts of the messages used: 01 124, WL 263, 712, 718, 721, SWF_RUN 621, 808, ME 103, 107, 241 (message classes on sapdatasheet.org).
+
+#### From memory, not confirmed by a page
+- Templates WS20000075 family: WS90000012 stands for the company's copy of the purchase order release, WS20000078 (scheduling agreement), WS20000079 (contract), WS00000038 (requisition item), WS20000077 (requisition as a whole, copied to WS90000015); tasks TS20000166, TS20000168, TS65400035, TS00007986, TS00008018; roles AC20000027, AC00000148, AC00000168.
+- One workflow instance per release code, started by RELEASESTEPCREATED of BUS2012, 2013, 2014, 2009, 2105; RELEASED, REJECTED and SIGNIFICANTLYCHANGED end items through SWEINSTCOU.
+- Deadline status 8997 (requested end passed) and 8998 (latest end passed). Three attempts to open the domain page failed or gave nothing.
+- Methods in SWWLOGHIST (SWW_WI_CREATE and so on), HRUS_D2 as the table of active substitutes, SWWORGTASK as the agents and SWWUSERWI as the inbox.
+- Refusing a purchase order in ME29N (EKKO-PROCSTAT 08, codes taken back) and a requisition in ME54N (EBAN-BANPR 08). After a refusal nobody can release before the document is changed.
+- T16FB-TLFAE as the tolerance for a higher value, KZFAE 4 and 6. EKKO-RLWRT is the value at the last release.
+- PROCSTAT stays 03 while some of the codes are given. The domain also has 04 (partially released); we don't know when SAP sets it.
+
+#### Own choices, different from a real system
+- The agents of the cost centre code (T16FC-FRGWF 9) come from CSKS-VERAK_USER, as the company's exit would do. If an order has several cost centres the person of each gets the item, and the first who decides ends it.
+- The escalation adds the superior as a second agent, the first one keeps the item. Many companies forward it, many only send a mail.
+- RSWWDHEX runs every 90 minutes, but only the runs that find something are carried out one by one. The others only count as use of the report.
+- Reminders and escalations go out as SAPoffice mails to the inbox in the system, not to the outside.
+- Waiting time: the whole release takes one draw of the measured distribution, two with the finance director, shared among the codes. So five levels do not take five times as long. 1.8 percent of the items lie 8 to 15 days longer.
+- The share of refused orders (about 3 percent of all decisions on purchase orders in a build of 330 days) and the reasons are guessed. The real log has no refusals to measure.
+- Limits of the cost centre, of the managing director (3 times the second limit) and of company code 2000 (0.6 of the first limit) are own rules, computed from the two limits of the company.
+- One hole per system in the classification (a value range, a document type or a plant), set on purpose.
+- Work items ended for 400 to 540 days are archived: rows deleted, ADMI_RUN and ADMI_FILES filled, the archive file itself does not exist.
+- The event trace SWELOG only has the last days, as in a system where it is switched on for a search.
+
+### Suppliers, journal entries, leave
+
+#### Follows public sources
+- Dual control for vendors (T055F, LFA1-CONFS, LFB1-CONFS, FK08/FK09): a change of a sensitive field is stored at once and only marks the vendor as not confirmed. Refusing undoes nothing; somebody has to change the value back. The one who changed it can't confirm it (F2 365). Only the automatic payment run and printed cheques are blocked, a payment by hand still works. (masteringsap article on dual control; KBA 3557252, 2905491, 3404779, 1700712)
+- Parked entries: WS10000051 is the frame, WS10000052, 53 and 54 are the release over one, two and three levels, triggered by FIPP CREATED; settings in OBWA, OBWE and OBWF; account assignment WS10000055. (help.sap.com 4.6C and ME60 pages, sap-wug)
+- Leave: WS12300111 with TS12300097, report RPTARQPOST, the statuses SENT, APPROVED, REJECTED, POSTED, WITHDRAWN. (help.sap.com, SAP community pages)
+
+#### From memory, not confirmed by a page
+- CONFS codes 1 (to be confirmed) and 2 (refused); UPDAT and UPTIM are the day and time of the confirmation; new vendors with bank data need a confirmation too; activity C8 for confirming.
+- FK08 writes its change to CONFS as a KRED change document.
+- Reasons 033 (not confirmed) and 035 (refused) in the F110 exception list (REGUP-POKEN): by analogy with messages FZ 533 and 535.
+- Class names CL_PT_REQ_*, REQUEST_TYPE ABSREQ, OPERATION INS, one version per status, the XFER events, short type PTREQ in SWW_CONTOB, the service name PT_ARQ_REQUEST_EXECUTE in the usage data, transaction PTARQ.
+- Programs and screen numbers of FK08, FK09 and FV50. The release data of VBKPF is gone after posting.
+
+#### Own choices, different from a real system
+- WS90000021 (new vendor, 3 steps) and the tasks TS9000004x for parked entries are a customer's own ones. A fourth level for entries is an own extension: the delivered frame has three.
+- FB50 is not limited by the release: only parked entries need one. That is the gap REFUSED_ENTRY_POSTED uses.
+- Agents of the release levels hang in HRP1001 in one direction only (RSIGN B, SUBTY B007), with 'FR' as the type of the release object; T778O has rows for FR, AG and TS for that.
+- VBWF06 is not a work item of its own, the levels hang directly under the frame.
+- TVARVC ZHR_LEAVE_LEVEL2_DAYS (from how many days a second level decides) is an own setting.
+- Leave only exists as a request for employees with a user and a superior; the others are entered by HR as before.
+- In the quick mode (thin) the people history doesn't run, so there are no leave requests.
+- Work item texts name the employee number, not the person.
+
 ## Round 6: as close as we can get (24 December 2026)
 
 There is no real ECC to compare with, so this system is the source system. This round closed gaps between it and what a tool finds in a real one. "Measured" means counted in the two-year build of Ravi Pumps.

@@ -37,13 +37,14 @@ export function history(h) {
     const x0 = r.pick(first), more = first.filter(x => x !== x0 && x.matkl === x0.matkl && x.src[0].lifnr === x0.src[0].lifnr).slice(0, r.int(0, 3)), [ort, regio, gst, post, std] = r.pick(TOWNS), name = `${words.pop()} ${r.pick(LINES[x0.matkl])}`;
     const lfa1 = { name1: name, land1: 'IN', ort01: ort, pstlz: post + pad(r.int(1, 48), 2), regio, stras: `${r.pick(['Plot', 'Gala', 'Shed'])} ${r.int(1, 240)}, ${r.pick(['MIDC Phase II', 'Industrial Estate', 'GIDC Estate', 'Udyog Nagar', 'Station Road'])}`, telf1: `${std} ${r.int(2000000, 7999999)}`, stcd3: gstin(r, gst, name), stkzu: 'X' }, zterm = r.pick(['Z030', 'Z030', 'Z045', 'Z060']), webre = r.chance(0.7) ? 'X' : '';
     const lfb1 = [{ bukrs: '1000', akont: '0000160000', zterm, zwels: 'T', zuawa: '012', fdgrv: 'A1', reprf: 'X' }], lfm1 = [{ ekorg: c.ekorg, waers: 'INR', zterm, webre, ekgrp: '001', inco1: 'FOR', inco2: c.town }], lfbk = [{ banks: 'IN', bankl: r.pick(db.select('BNKA', { BANKS: 'IN' }, { order: 'BANKL', fields: ['BANKL'] })).BANKL, bankn: String(r.int(10, 98)) + pad(r.int(0, 999999999), 9), koinh: name.slice(0, 60), bkont: '11' }];
+    const ready = (f, lifnr, go) => (sys.other?.vendorReady ?? ((g, l, fn) => fn(g)))(f, lifnr, g => go(g, lifnr)); // after the approvals of a new supplier (areas/approvals)
     const known = (f, lifnr) => {
       vendors.set(lifnr, { lifnr, name, group: 'ZDOM', bukrs: ['1000'], zterm, waers: 'INR', from: f.date, webre, reprf: 'X', land1: 'IN' });
       at(r, f, r.int(1, 6), g => { const src = [x0, ...more].map(x => ({ ...x.src[0], lifnr, netpr: r2(x.src[0].netpr * (0.95 + r.next() * 0.09)), peinh: x.src[0].peinh || 1, webre, mwskz: undefined, from: g.date, x })).filter(s => { const i = infoRecord(g, s, { peinh: s.peinh }); s.infnr = i?.infnr; return i; }); if (!src.length) return;
         at(r, g, r.int(1, 8), f => { h.order(f, { want: src.map(s => ({ s, menge: Math.max(1, round((s.x.max - s.x.min) * 0.3, s.x.meins)) })) }); for (const { x, ...s } of src) x.src.push(s); }); });
     };
-    if (r.chance(0.3)) { const v = ok(e, 'XK01', usual(U.masterData, r.int(0, 9)), { ktokk: 'ZDOM', lfa1, lfb1, lfm1, lfbk }); if (v) known(e, v.lifnr); return; }
-    const v = ok(e, 'MK01', r.pick(by.sourcing || U.buyers), { ktokk: 'ZDOM', lfa1, lfm1 }); if (v) at(r, e, r.int(0, 4), f => ok(f, 'FK01', r.pick(U.masterData), { ktokk: 'ZDOM', lifnr: v.lifnr, lfb1, lfbk }) && known(f, v.lifnr));
+    if (r.chance(0.3)) { const v = ok(e, 'XK01', usual(U.masterData, r.int(0, 9)), { ktokk: 'ZDOM', lfa1, lfb1, lfm1, lfbk }); if (v) ready(e, v.lifnr, known); return; }
+    const v = ok(e, 'MK01', r.pick(by.sourcing || U.buyers), { ktokk: 'ZDOM', lfa1, lfm1 }); if (v) at(r, e, r.int(0, 4), f => ok(f, 'FK01', r.pick(U.masterData), { ktokk: 'ZDOM', lifnr: v.lifnr, lfb1, lfbk }) && ready(f, v.lifnr, known));
   }
 
   // ---------- A new spare part or a new material: basic data, purchasing, planning, accounting, on different days by different people
@@ -145,6 +146,7 @@ export function history(h) {
 
   // ---------- Accounts: bills without an order, corrections, small payments
   if (has('F-43')) {
+    const released = sys.other?.released ?? ((e, d, fn) => fn(e)); // a parked document waits for its release (areas/approvals)
     const firms = (m.services || []).filter(s => !s.po && s.bukrs === '1000' && !s.oneTime && clean(s.lifnr) && !vendors.get(s.lifnr)?.avoid && vendors.get(s.lifnr)?.group !== 'ZIMP'), desk = r => r.pick(U.ap), centre = () => m.costCentres.filter(k => (k.bukrs || '1000') === '1000' && k.kostl), one = (r, l) => r.pick(l).kostl, no = new Map(), ref = (r, s) => { const n = (no.get(s.lifnr) || r.int(100, 5000)) + r.int(1, 30); no.set(s.lifnr, n); return `${n}/${s.lifnr.slice(-2)}`; };
     const item = (s, v, text) => ({ hkont: s.hkont, kostl: s.kostl, wrbtr: v, mwskz: s.mwskz || homeTax(db, s.lifnr, '1010'), sgtxt: text }), WHAT = ['Extra work', 'Repair visit', 'Spare hours', 'Late charges', 'Small order by telephone', 'Material for repair'];
     const ready = e => firms.filter(s => !(vendors.get(s.lifnr).from > e.date)), key = d => ({ bukrs: d.bukrs || '1000', belnr: d.belnr, gjahr: d.gjahr }), open = d => db.count('BSIK', { BUKRS: d.bukrs || '1000', BELNR: d.belnr, GJAHR: d.gjahr });
@@ -152,7 +154,7 @@ export function history(h) {
       often('bill by hand', 0.2, (e, r) => {
         const l = ready(e); if (!l.length) return; const s = r.pick(l), text = r.pick(WHAT), v = r.int(12, 260) * 50 + r.pick([0, 0, 25, 10]), user = desk(r), p = { bukrs: '1000', lifnr: s.lifnr, bldat: addDays(e.date, -r.int(0, 5)), budat: e.date, xblnr: ref(r, s), text, items: [item(s, v, text)] }, y = r.next();
         if (y < 0.2) { // parked because a receipt is missing. Somebody else completes and posts it, or it is thrown away.
-          const d = ok(e, 'FV60', user, p); if (d) at(r, e, r.int(1, 9), f => { const u = who('FBV2', r); if (r.chance(0.15)) return run(f, 'FBV2', u, { ...key(d), delete: true }); run(f, 'FBV2', u, { ...key(d), items: [{ buzei: '002', sgtxt: `${text}, slip received` }] }); at(r, f, r.int(0, 3), g => run(g, 'FBV0', U.accountant, key(d))); }); return;
+          const d = ok(e, 'FV60', user, p); if (d) at(r, e, r.int(1, 9), f => { const u = who('FBV2', r); if (r.chance(0.15)) return run(f, 'FBV2', u, { ...key(d), delete: true }); run(f, 'FBV2', u, { ...key(d), items: [{ buzei: '002', sgtxt: `${text}, slip received` }] }); at(r, f, r.int(0, 3), g => released(g, key(d), z => run(z, 'FBV0', U.accountant, key(d)))); }); return;
         }
         const d = ok(e, 'F-43', user, p); if (!d) return;
         if (y < 0.3) at(r, e, r.int(1, 3), f => { if (!open(d)) return; const z = ok(f, 'F-58', user, { bukrs: '1000', lifnr: s.lifnr, budat: f.date, items: [{ belnr: d.belnr, gjahr: d.gjahr, buzei: '001' }] }); if (z && r.chance(0.25)) at(r, f, 0, g => run(g, 'FCH4', who('FCH4', r), { bukrs: '1000', chect: z.chect, voidr: '02' })); }); // paid at once by cheque

@@ -126,6 +126,7 @@ New table definitions are in `dictionary/third-tables.json` (427 tables). Tables
 | Profitability analysis (CO-PA), costing-based | controlling | `areas/controlling/*`, `dictionary/generated.json`, `screens/defs/controlling.js` |
 | New general ledger with document splitting for some companies, GST fields, old excise data | finance | `modules/fi*.js`, `modules/reports.js`, `areas/finance/*`, `setup/company.js`, `dictionary/supplement.json`, `screens/defs/finance.js` |
 | Configured products, make-to-order, sales order stock (E) and project stock (Q), serial numbers, handling units | made-to-order | `areas/production/*`, `areas/sales/*`, `modules/mm-inventory.js`, `screens/defs/production.js`, `screens/defs/sales.js`, `screens/defs/stock.js` |
+| Approvals that are waited for: workflow engine with inbox, deadlines and substitutes, release strategies with one to five codes, refusal and rework, new vendors, bank details, parked entries, leave | approvals | `areas/approvals/*` (the head of `engine.js` is its contract: start, ask, decide, `ctx.raise` for events), `screens/defs/approvals.js`, `screens/defs/requests.js` |
 | Workflow, attachments, texts, application logs, SAP's own objects in the repository, permission settings, number jumps | technical | `areas/legacy/*`, `landscape/*`, `connector/*`, `screens/defs/system.js` |
 
 **Fixed agreements between them**

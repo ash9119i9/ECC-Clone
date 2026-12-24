@@ -92,11 +92,16 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
     }
     return true;
   }
-  // The plant head first, then the finance director where a second approval is needed. Each step looks at the order as it is that day.
-  function release(e, po, then) {
-    const step = f => { const h = sys.db.one('EKKO', { EBELN: po.ebeln }); if (h.FRGKE !== 'B') { const all = po.waiting || []; po.waiting = null; po.free ||= f; return all.forEach(t => t(f)); }
+  // then runs when the order is released. Who decides and when is the work of areas/approvals. Without it: the plant head first, then the finance director where a second approval is needed.
+  function release(e, po, then, x) {
+    const step = f => { const h = sys.db.one('EKKO', { EBELN: po.ebeln }); if (h.FRGKE !== 'B') { const all = po.waiting || []; po.waiting = null; po.free ||= f; return all.forEach(t => t(f)); } if (sys.approvals?.wait) return;
       plan(f, Math.ceil(rng.quantile(V.releaseDays)), g => { const k = sys.db.one('EKKO', { EBELN: po.ebeln }), code = k.FRGSX === 'S2' && (k.FRGZU || '').trim() ? 'FD' : 'PH'; if (k.FRGKE === 'B' && !run(g, sys.office && +po.ebeln % 5 === 0 ? 'ME28' : 'ME29N', code === 'PH' ? U.plantHead[po.bukrs] : U.financeDirector, { ebeln: po.ebeln, documents: [po.ebeln], frgco: code }).ok) return; step(g); }); };
-    if (po.waiting) return po.waiting.push(then); po.waiting = [then]; step(e);
+    if (sys.approvals?.wait && sys.db.one('EKKO', { EBELN: po.ebeln }).FRGKE === 'B') return sys.approvals.wait(e, po, then, x); if (po.waiting) return po.waiting.push(then); po.waiting = [then]; step(e);
+  }
+  // The same for a requisition: then runs when all its items may be ordered.
+  function approved(e, banfn, then, x) {
+    if (sys.approvals?.waitRequest) return sys.approvals.waitRequest(e, banfn, then, x); const locked = sys.db.select('EBAN', { BANFN: banfn, FRGRL: 'X' }, { order: 'BNFPO' }); if (!locked.length) return then(e);
+    plan(e, 1, f => { for (const b of locked) run(f, sys.handlers.ME55 && +banfn % 4 === 0 ? (+banfn % 8 ? 'ME54' : 'ME55') : 'ME54N', U.by?.depthead?.[0] ?? U.plantHead[1000], { banfn, bnfpo: b.BNFPO, frgco: 'DH', items: [{ banfn, bnfpo: b.BNFPO }] }); if (!sys.db.count('EBAN', { BANFN: banfn, FRGRL: 'X' })) then(f); });
   }
   // What was ordered before our two years: its bills and what else goes to the ledger come after they begin.
   const begins = (e, wait) => e.date < c.start ? Math.max(wait, daysBetween(e.date, c.start) + rng.int(0, 3)) : wait;
@@ -173,7 +178,7 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
     lines.forEach(l => { l.it.billed = r3(l.it.billed + l.n); }); const inv = kept?.many ? r.result[0] : r.result;
     if (bldat < po.date) seen.afterInvoice.push(...lines.map(l => `${po.ebeln}/${l.it.ebelp}`));
     if (rng.chance(M.invoiceCancelled)) return plan(e, rng.int(0, 4), f => { const x = run(f, 'MR8M', user, { belnr: inv.belnr, gjahr: inv.gjahr, budat: f.date }); if (x.ok) { if (x.result.fi && rng.chance(0.85)) plan(f, rng.int(1, 25), g => [x.result.fi, x.result.original].every(d => sys.db.count('BSIK', { BUKRS: po.bukrs, LIFNR: po.v.lifnr, BELNR: d.belnr, GJAHR: d.gjahr })) && run(g, 'F-44', mostly(U.ap), { bukrs: po.bukrs, lifnr: po.v.lifnr, budat: g.date, items: [x.result.fi, x.result.original].map(d => ({ belnr: d.belnr, gjahr: d.gjahr, buzei: '001' })) })); lines.forEach(l => { l.it.billed = r3(l.it.billed - l.n); }); plan(f, rng.int(1, 6), g => bill(g, po, its, { doc })); } });
-    if (inv.blocked?.length) plan(e, rng.int(3, 40), f => sys.db.count('RBKP_BLOCKED', { BELNR: inv.belnr, GJAHR: inv.gjahr }) && run(f, 'MRBR', mostly(U.ap), { belnr: inv.belnr, gjahr: inv.gjahr }));
+    if (inv.blocked?.length) plan(e, rng.int(3, 40), f => sys.db.count('RBKP_BLOCKED', { BELNR: inv.belnr, GJAHR: inv.gjahr }) && (sys.approvals?.pay ?? ((e, u, p) => run(e, 'MRBR', u, p)))(f, mostly(U.ap), { belnr: inv.belnr, gjahr: inv.gjahr }));
     if (rng.chance(M.creditMemo) && !inv.blocked?.length) plan(e, rng.int(5, 25), f => { const l = lines[0], back = WHOLE.has(l.it.meins) ? Math.max(1, Math.round(l.n * 0.1)) : r3(Math.round(l.n) / 10); if (back <= 0 || back > l.n) return; const x = run(f, 'MIRO', user, { ...p, credit: true, bldat: f.date, budat: f.date, xblnr: 'CN' + xblnr.slice(-8), items: [{ ...l.x, menge: back, wrbtr: Math.max(0.01, r2(l.x.wrbtr * back / l.n)) }] }); if (x.ok) l.it.billed = r3(l.it.billed - back); });
     // The same bill is typed in again by a colleague, with the number written a little differently, so SAP's check stays quiet.
     if (dupDay(e)) plan(e, rng.int(4, 30), f => { const gross = r2(sum(lines, l => l.x.wrbtr)); if (gross < 8000 || (po.v.waers || 'INR') !== 'INR') return; const x = run(f, 'FB60', mostly(U.ap), { bukrs: po.bukrs, lifnr: po.v.lifnr, bldat, budat: f.date, xblnr: rng.pick([xblnr + 'A', xblnr.replace(/^(\D*)/, '$1 ').trim(), xblnr.replace(/\D/g, ''), '0' + xblnr]).slice(0, 16), items: [{ hkont: m.repairAccount || '0000451000', kostl: stock.centre(rng, lines[0].it.matnr && mats.get(lines[0].it.matnr).matkl, lines[0].it.werks), wrbtr: gross, mwskz: lines[0].x.mwskz }] }); if (x.ok && x.result) seen.dupInvoice.push([po.bukrs, inv, x.result, xblnr]); });
@@ -290,8 +295,8 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
   if (!thin) everyday({ sys, c, q, rng, run, posted, mostly, clock, off, last, U, m, vendors, plantCo, seen, order, big, stock, plan });
 
   // Every area plans its own work. Each draws from its own random stream. An area with early: true also has work from before our two years.
-  const h = { sys, c, q, last, U, m, run, present, off, workday, clock, plan, posted, mostly, later, vendors, mats, plantCo, order, release, seen, stock, group: kind => pools[kind], before };
-  const areas = when => { for (const a of AREAS) if (!!a.early === when && (!thin || ['edges', 'finance'].includes(a.name))) a.history?.({ ...h, rng: sys.rng.fork('area/' + a.name) }); };
+  const h = { sys, c, q, last, U, m, run, present, off, workday, clock, plan, posted, mostly, later, vendors, mats, plantCo, order, release, approved, seen, stock, group: kind => pools[kind], before };
+  const areas = when => { for (const a of AREAS) if (!!a.early === when && (!thin || ['edges', 'finance', 'approvals'].includes(a.name))) a.history?.({ ...h, rng: sys.rng.fork('area/' + a.name) }); };
   areas(true); if (!thin) earlier(); money({ sys, c, q, last, U, run, off, clock, customers: !has('sales') }); areas(false);
 
   // The orders that were open at the start, and the work of the last months that they need

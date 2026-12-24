@@ -94,6 +94,7 @@ function finish(ctx, doc, { lifnr, net, gross: given, zterm, zlspr, reasons = []
   for (const kind of [reasons.length && 'A', manual && 'M']) if (kind) db.insert('RBKP_BLOCKED', { MRM_ZLSPR: kind, BUKRS: bukrs, GJAHR: id.GJAHR, LIFNR: lifnr, BELNR: id.BELNR, USNAM: ctx.user, BUDAT: budat, EKGRP: ekgrp, FAELL: due });
   const fi = post(ctx, { ...(doc.parked && { parked: { belnr: doc.parked.belnr } }), reindat: REINDAT, xmwst, bukrs, blart: 'RE', bldat, budat, waers, kursf, xblnr, bktxt, awtyp: 'RMRP', awkey: awkey(id), glvor: 'RMRP', lines: lines.map(l => l.ktosl === 'BSX' ? { ...l, BUSTW: 'RE01', ERFMG: l.menge, ERFME: l.menge ? l.meins : '' } : l), taxes });
   const v = india(t001) && db.select('BSEG', { BUKRS: bukrs, BELNR: fi.belnr, GJAHR: fi.gjahr || id.GJAHR, KOART: 'K' }, { fields: ['GST_PART', 'PLC_SUP', 'BUPLA'], limit: 1 })[0]; if (v?.GST_PART) db.update('RBKP', id, v);
+  if (reasons.includes('SPGRP')) ctx.raise('BUS2081', id.BELNR + id.GJAHR, 'BLOCKEDPRICE', { program: 'SAPLMR1M' });
   return { belnr: id.BELNR, gjahr: id.GJAHR, blocked: reasons, accounting: fi.belnr };
 }
 

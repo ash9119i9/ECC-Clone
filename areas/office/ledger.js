@@ -5,6 +5,7 @@ import finance, { clearing, FB01 } from '../finance/post.js';
 import { handlers as money } from '../sales/receivables.js';
 import { credit, get, tx } from '../sales/document.js';
 import { keyOf, need } from './kit.js';
+import { hooks } from '../../modules/fi-post.js';
 
 // F-02: a general entry { bukrs, budat, bldat, xblnr, text, items: [{ hkont or lifnr or kunnr, shkzg, wrbtr, kostl, zuonr, sgtxt }] } -> { bukrs, belnr, gjahr }
 const F02 = (ctx, p) => { const [d] = FB01(ctx, { blart: 'SA', ...p }).documents; return { bukrs: d.bukrs, belnr: d.belnr, gjahr: d.gjahr }; };
@@ -24,17 +25,17 @@ function F31(ctx, p) {
 // F-26: { bukrs, budat, payments: [{ kunnr, amount, xblnr, items }] } several receipts entered one after another on one screen. Each gets its own document.
 const F26 = (ctx, p) => { need(ctx, p, 'bukrs', 'budat', 'payments'); return { documents: p.payments.map(x => money['F-28'](ctx, { bukrs: p.bukrs, budat: p.budat, bldat: p.bldat, ...x })) }; };
 // F-58: as F-53, and the cheque is printed at once.
-const F58 = (ctx, p) => { const d = fi['F-53'](ctx, { ...p, zlsch: p.zlsch || 'C' }); return { ...d, chect: finance.FBZ5(ctx, d).chect }; };
+const F58 = (ctx, p) => { const k = [ctx.db.one('LFA1', { LIFNR: p.lifnr })?.CONFS, ctx.db.one('LFB1', { LIFNR: p.lifnr, BUKRS: p.bukrs })?.CONFS]; if (k.includes('2')) ctx.error('FZ', '535', 'Change to master data refused'); if (k.includes('1')) ctx.error('FZ', '533', 'Unconfirmed change to master record'); const d = fi['F-53'](ctx, { ...p, zlsch: p.zlsch || 'C' }); return { ...d, chect: finance.FBZ5(ctx, d).chect }; };
 
-// FBV2: { bukrs, belnr, gjahr, xblnr, bktxt, bldat, budat, items: [{ buzei, hkont, kostl, sgtxt }] } changes a parked document, { delete: true } throws it away. The number stays used.
+// FBV2: { bukrs, belnr, gjahr, xblnr, bktxt, bldat, budat, items: [{ buzei, hkont, kostl, sgtxt, wrbtr (general ledger documents only, on every line) }] } changes a parked document, { delete: true } throws it away. The number stays used.
 function FBV2(ctx, p) {
   need(ctx, p, 'bukrs', 'belnr', 'gjahr'); const { db } = ctx, id = { BUKRS: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, key = { AUSBK: p.bukrs, BELNR: p.belnr, GJAHR: p.gjahr }, text = `${p.belnr} ${p.bukrs} ${p.gjahr}`, h = db.one('VBKPF', { ...key, BUKRS: p.bukrs }) || ctx.error('FP', '076', `Parked document ${text} does not exist`), object = db.mandt + p.bukrs + p.belnr + p.gjahr;
   if (h.AWTYP === 'RMRP') ctx.error('FP', '082', 'Doc.contains materials/purch.orders items (only to be processed in MM)');
-  if (p.delete) { for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) { for (const r of db.select(t, key)) ctx.changeDoc('BELEGV', object, [{ tab: t, key: keyOf(db, t, r), field: 'KEY', ind: 'D' }]); db.delete(t, key); } db.update('BKPF', id, { BSTAT: 'Z' }); return { ...p, deleted: true }; }
+  if (p.delete) { for (const t of ['VBKPF', 'VBSEGK', 'VBSEGS']) { for (const r of db.select(t, key)) ctx.changeDoc('BELEGV', object, [{ tab: t, key: keyOf(db, t, r), field: 'KEY', ind: 'D' }]); db.delete(t, key); } db.update('BKPF', id, { BSTAT: 'Z' }); for (const f of hooks.parkedEnd) f(ctx, key, 'DELETED'); return { ...p, deleted: true }; }
   const set = Object.fromEntries(['xblnr', 'bktxt', 'bldat', 'budat'].filter(f => p[f] !== undefined).map(f => [f.toUpperCase(), p[f]])); if (set.BUDAT) { const f = ctx.fiscal(p.bukrs, set.BUDAT); if (f.gjahr !== p.gjahr) ctx.error('FP', '041', 'Changing of document number or fiscal year not possible here'); set.MONAT = f.monat; }
   if (Object.keys(set).length) { ctx.updateLogged('BELEGV', object, 'VBKPF', { ...key, BUKRS: p.bukrs }, set); db.update('BKPF', id, set); }
-  for (const i of p.items || []) { const k = { ...key, BZKEY: i.buzei }, at = db.one('VBSEGS', k); if (!at) ctx.error('FP', '080', `No input VBSEGS ${text} ${i.buzei}`); ctx.updateLogged('BELEGV', object, 'VBSEGS', k, { ...(i.hkont && { SAKNR: i.hkont }), ...(i.kostl && { KOSTL: i.kostl }), ...(i.sgtxt && { SGTXT: i.sgtxt }) }); }
-  if (!ctx.changes.length) ctx.error('FP', '089', 'Document not parked since no changes carried out'); return { bukrs: p.bukrs, belnr: p.belnr, gjahr: p.gjahr };
+  for (const i of p.items || []) { const k = { ...key, BZKEY: i.buzei }, at = db.one('VBSEGS', k); if (!at) ctx.error('FP', '080', `No input VBSEGS ${text} ${i.buzei}`); ctx.updateLogged('BELEGV', object, 'VBSEGS', k, { ...(i.hkont && { SAKNR: i.hkont }), ...(i.kostl && { KOSTL: i.kostl }), ...(i.sgtxt && { SGTXT: i.sgtxt }), ...(i.wrbtr && { WRBTR: i.wrbtr, DMBTR: r2(i.wrbtr * (+h.KURSF || 1)) }) }); }
+  if (!ctx.changes.length) ctx.error('FP', '089', 'Document not parked since no changes carried out'); for (const f of hooks.parked) f(ctx, key, true); return { bukrs: p.bukrs, belnr: p.belnr, gjahr: p.gjahr };
 }
 const FB09 = (ctx, p) => (need(ctx, p, 'bukrs', 'belnr', 'gjahr', 'buzei'), fi.FB02(ctx, { ...p, xblnr: undefined, bktxt: undefined }));
 

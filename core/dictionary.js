@@ -12,8 +12,8 @@ const NUM = new Set(['CURR', 'QUAN', 'DEC', 'INT1', 'INT2', 'INT4', 'FLTP', 'PRE
 
 export const tables = {};
 for (const [name, t] of Object.entries(raw)) {
-  // Raw fields are left out, except in a key (written as hex digits, two for each byte) and the packed texts of clusters.
-  const fields = t.fields.filter(f => f.key && f.type === 'RAW' || !['RAW', 'LRAW', 'LCHR', 'RSTR', 'STRG'].includes(f.type) || ['CLUSTD', 'SDATA', 'KNBLK'].includes(f.name))
+  // Raw fields are left out, except in a key (written as hex digits, two for each byte) and the packed texts of clusters. The people of a leave request (areas/approvals/other/leave.js) are raw identifiers too, and its note is a long text.
+  const fields = t.fields.filter(f => f.key && f.type === 'RAW' || !['RAW', 'LRAW', 'LCHR', 'RSTR', 'STRG'].includes(f.type) || ['CLUSTD', 'SDATA', 'KNBLK'].includes(f.name) || /^PTREQ_(HEADER|ITEMS|NOTICE)$/.test(name))
     .map(f => ({ ...f, num: NUM.has(f.type) }));
   tables[name] = { name, text: t.text, category: t.category, delivery: t.delivery, ...(t.by && { by: t.by, documented: t.documented }), fields, keys: fields.filter(f => f.key).map(f => f.name), byName: Object.fromEntries(fields.map(f => [f.name, f])) };
 }

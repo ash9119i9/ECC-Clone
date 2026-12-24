@@ -14,7 +14,7 @@ const fiscal = (db, bukrs, date) => byVariant(date, get(db, 'T001', { BUKRS: buk
 
 // The new general ledger (modules/fi-ledger.js) and profit centre accounting (areas/controlling/pca.js) hang in here: before the lines are written they give them their profit centre, after that they write their own documents.
 // cleared and reopened are called when open items are cleared and when a clearing is taken back.
-export const hooks = { before: [], after: [], cleared: [], reopened: [] };
+export const hooks = { before: [], after: [], cleared: [], reopened: [], vendor: [], parked: [], parkedEnd: [], unpark: [] }; // the last four for areas/approvals: a vendor was made or changed, a document was parked or changed, was posted or thrown away, is about to be posted
 export const signed = l => l.shkzg === 'S' ? l.dmbtr : -l.dmbtr;
 // Key of the classic ledger. The totals of an account are split by business area (RBUSA), so without it a query gives one row per area.
 const YEAR = { RLDNR: '00', RRCTY: '0', RVERS: '001', RPMAX: '016' }, other = s => s === 'S' ? 'H' : 'S';

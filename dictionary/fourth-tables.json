@@ -144937,5 +144937,3026 @@
 "check": ""
 }
 ]
+},
+"T055F": {
+"text": "Field Group Fields (Master Data",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "KOART",
+"key": true,
+"elem": "KOART_F130",
+"domain": "KOART_F130",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Account Type",
+"check": ""
+},
+{
+"name": "FELDN",
+"key": true,
+"elem": "TBFDNAM",
+"domain": "CHAR61",
+"type": "CHAR",
+"len": 61,
+"dec": 0,
+"text": "Complete field name (table, separator, field name)",
+"check": ""
+}
+]
+},
+"T055G": {
+"text": "Field groups (master data",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "KOART",
+"key": true,
+"elem": "KOART_055G",
+"domain": "KOART_055G",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Account Type",
+"check": ""
+},
+{
+"name": "GRUPP",
+"key": true,
+"elem": "GRUPP_055G",
+"domain": "GRUPP_055G",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Field group",
+"check": ""
+},
+{
+"name": "XNOBE",
+"key": false,
+"elem": "XNOBE_055G",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Field group not relevant for authorizations?",
+"check": ""
+},
+{
+"name": "XCONF",
+"key": false,
+"elem": "XCONF_055G",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator: Field change is to be confirmed",
+"check": ""
+}
+]
+},
+"VBWF01": {
+"text": "Company Code-Dependent Release Data",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": ""
+},
+{
+"name": "XWFBU",
+"key": false,
+"elem": "XWFBU",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Release via workflow when posting",
+"check": ""
+},
+{
+"name": "HWBWF",
+"key": false,
+"elem": "HWBWF",
+"domain": "WERT7",
+"type": "CURR",
+"len": 13,
+"dec": 2,
+"text": "Amnt from Which a Release Approval Procedure Is To Run",
+"check": ""
+},
+{
+"name": "WAERS",
+"key": false,
+"elem": "WAERS",
+"domain": "WAERS",
+"type": "CUKY",
+"len": 5,
+"dec": 0,
+"text": "Currency Key",
+"check": "TCURC"
+},
+{
+"name": "SUBNR",
+"key": false,
+"elem": "SUBN2",
+"domain": "HROBJEC_14",
+"type": "CHAR",
+"len": 14,
+"dec": 0,
+"text": "Account Assignment Approval Subworkflow",
+"check": ""
+},
+{
+"name": "VARBT",
+"key": false,
+"elem": "VARBT",
+"domain": "VARNR",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Amount Release Variant",
+"check": ""
+},
+{
+"name": "VARGS",
+"key": false,
+"elem": "VARGS",
+"domain": "VARNR",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Full Release Variant",
+"check": ""
+},
+{
+"name": "XWFZG",
+"key": false,
+"elem": "XWFZG",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Release items for payment",
+"check": ""
+},
+{
+"name": "HWZWF",
+"key": false,
+"elem": "HWZWF",
+"domain": "WERT7",
+"type": "CURR",
+"len": 13,
+"dec": 2,
+"text": "Amount from Which a Release for Payment Is To Be Carried Out",
+"check": ""
+},
+{
+"name": "VARZF",
+"key": false,
+"elem": "VARZF",
+"domain": "VARNR",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Payment Release Variant",
+"check": ""
+},
+{
+"name": "XERRL",
+"key": false,
+"elem": "XERRL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Release by Creator Permitted?",
+"check": ""
+}
+]
+},
+"VBWF02": {
+"text": "Workflow Procedure",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "WFTXT",
+"key": false,
+"elem": "WFTXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of workflow variant",
+"check": ""
+}
+]
+},
+"VBWF03": {
+"text": "Release Approval Paths",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "FRWEG",
+"key": true,
+"elem": "FRWEG",
+"domain": "FRWEG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approv. Path",
+"check": ""
+}
+]
+},
+"VBWF04": {
+"text": "Line Item Fields Reversal Release",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "KOART",
+"key": true,
+"elem": "KOART",
+"domain": "KOART",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Account type",
+"check": ""
+},
+{
+"name": "FNWFN",
+"key": true,
+"elem": "FNWFN",
+"domain": "FDNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Field Name of the Relevant Account Type Field",
+"check": "*"
+},
+{
+"name": "XUNVL",
+"key": false,
+"elem": "XUNVL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Check fields for change if incomplete",
+"check": ""
+}
+]
+},
+"VBWF05": {
+"text": "Determination of Release Approval Path",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "BLART",
+"key": true,
+"elem": "BLART",
+"domain": "BLART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Document type",
+"check": "T003"
+},
+{
+"name": "FRGRP",
+"key": true,
+"elem": "FRGRP",
+"domain": "FRGRP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approval Group",
+"check": "VBWF08"
+},
+{
+"name": "FRWEG",
+"key": false,
+"elem": "FRWEG",
+"domain": "FRWEG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approv. Path",
+"check": "VBWF03"
+}
+]
+},
+"VBWF06": {
+"text": "Subworkflow Determination",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "FRWEG",
+"key": true,
+"elem": "FRWEG",
+"domain": "FRWEG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approv. Path",
+"check": "VBWF03"
+},
+{
+"name": "HWBIS",
+"key": true,
+"elem": "HWBIS",
+"domain": "NUMC15",
+"type": "NUMC",
+"len": 15,
+"dec": 0,
+"text": "Subworkflow to Amount",
+"check": ""
+},
+{
+"name": "SUBNR",
+"key": false,
+"elem": "SUBN1",
+"domain": "HROBJEC_14",
+"type": "CHAR",
+"len": 14,
+"dec": 0,
+"text": "Amount Release Subworkflow",
+"check": ""
+},
+{
+"name": "SUBN3",
+"key": false,
+"elem": "SUBN3",
+"domain": "HROBJEC_14",
+"type": "CHAR",
+"len": 14,
+"dec": 0,
+"text": "Payment Release Subworkflow",
+"check": ""
+},
+{
+"name": "SUBN1_LVL",
+"key": false,
+"elem": "SUBN1_LVL",
+"domain": "NUM02",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Amount Release Approval Levels",
+"check": ""
+}
+]
+},
+"VBWF07": {
+"text": "Release Groups",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "FRGRP",
+"key": true,
+"elem": "FRGRP",
+"domain": "FRGRP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approval Group",
+"check": "VBWF08"
+},
+{
+"name": "FRGRT",
+"key": false,
+"elem": "FRGRT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Release Approval Group Name",
+"check": ""
+}
+]
+},
+"VBWF08": {
+"text": "Release Groups",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "FRGRP",
+"key": true,
+"elem": "FRGRP",
+"domain": "FRGRP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approval Group",
+"check": ""
+}
+]
+},
+"VBWF09": {
+"text": "People with Release Authorization for Document Parking",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "FRWEG",
+"key": true,
+"elem": "FRWEG",
+"domain": "FRWEG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approv. Path",
+"check": "VBWF03"
+},
+{
+"name": "STUFE",
+"key": true,
+"elem": "STUFE_WFFI",
+"domain": "NUM02",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "FI Workflow Level",
+"check": ""
+},
+{
+"name": "HWBIS",
+"key": true,
+"elem": "HWBIS_WFFI",
+"domain": "NUMC15",
+"type": "NUMC",
+"len": 15,
+"dec": 0,
+"text": "Release amount up to",
+"check": ""
+}
+]
+},
+"VBWF10": {
+"text": "Release Approval Paths (Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "FRWEG",
+"key": true,
+"elem": "FRWEG",
+"domain": "FRWEG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approv. Path",
+"check": "VBWF03"
+},
+{
+"name": "FRWGT",
+"key": false,
+"elem": "FRWGT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Release Approval Path Name",
+"check": ""
+}
+]
+},
+"VBWF11": {
+"text": "Objects for Full Release",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "OSWF2",
+"key": true,
+"elem": "OSWF2",
+"domain": "OSWF2",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Object ID for Linking to HR Objects",
+"check": ""
+}
+]
+},
+"VBWF12": {
+"text": "Objects for Full Release (Texts",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "OSWF2",
+"key": true,
+"elem": "OSWF2",
+"domain": "OSWF2",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Object ID for Linking to HR Objects",
+"check": "VBWF11"
+},
+{
+"name": "OSW2T",
+"key": false,
+"elem": "OSW2T",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of the Object for Full Release",
+"check": ""
+}
+]
+},
+"VBWF15": {
+"text": "People with Release Authorization for Document Parking",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "FRWEG",
+"key": true,
+"elem": "FRWEG",
+"domain": "FRWEG",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Release Approv. Path",
+"check": "VBWF03"
+},
+{
+"name": "STUFE",
+"key": true,
+"elem": "STUFE_WFFI",
+"domain": "NUM02",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "FI Workflow Level",
+"check": ""
+},
+{
+"name": "HWBIS",
+"key": true,
+"elem": "HWBIS_WFFI",
+"domain": "NUMC15",
+"type": "NUMC",
+"len": 15,
+"dec": 0,
+"text": "Release amount up to",
+"check": ""
+}
+]
+},
+"VBWF16": {
+"text": "Relevant Document Types for Releasing Payments",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WFVAR",
+"key": true,
+"elem": "WFVAR",
+"domain": "WFVAR",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Workflow variant",
+"check": "VBWF01"
+},
+{
+"name": "BLART",
+"key": true,
+"elem": "BLART",
+"domain": "BLART",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Document type",
+"check": "T003"
+}
+]
+},
+"PTREQ_HEADER": {
+"text": "Request Header",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "REQUEST_ID",
+"key": true,
+"elem": "TIM_REQ_ID",
+"domain": "SYSUUID_C",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Document ID",
+"check": ""
+},
+{
+"name": "VERSION_NO",
+"key": true,
+"elem": "TIM_REQ_VERSION",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Document Version",
+"check": ""
+},
+{
+"name": "REQUEST_TYPE",
+"key": false,
+"elem": "TIM_REQ_TYPE",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Document Category",
+"check": "PTREQ_ITEM_TYPES"
+},
+{
+"name": "STATUS",
+"key": false,
+"elem": "TIM_REQ_STATUS",
+"domain": "TIM_REQ_STATUS",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Document Status",
+"check": ""
+},
+{
+"name": "INITIATOR_CLS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "INITIATOR_INS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "OWNER_CLS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "OWNER_INS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "NEXT_PROCESSOR_C",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "NEXT_PROCESSOR_I",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "RESPONSIBLE_CLS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "RESPONSIBLE_INS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "ITEM_LIST_ID",
+"key": false,
+"elem": "TIM_REQ_ITEM_LIST_ID",
+"domain": "SYSUUID_C",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "ID of Request Item List",
+"check": ""
+},
+{
+"name": "MOD_USER",
+"key": false,
+"elem": "AS4USER",
+"domain": "AS4USER",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last Changed By",
+"check": ""
+},
+{
+"name": "MOD_TIMESTAMP",
+"key": false,
+"elem": "TIMESTAMP",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+},
+{
+"name": "MOD_TIMEZONE",
+"key": false,
+"elem": "TIMEZONE",
+"domain": "TZNZONE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone",
+"check": "*"
+},
+{
+"name": "WORKITEM_ID",
+"key": false,
+"elem": "SWW_WIID",
+"domain": "SWW_WIID",
+"type": "NUMC",
+"len": 12,
+"dec": 0,
+"text": "Work item ID",
+"check": "*"
+}
+]
+},
+"PTREQ_ITEMS": {
+"text": "Request Items",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "ITEM_LIST_ID",
+"key": true,
+"elem": "TIM_REQ_ITEM_LIST_ID",
+"domain": "SYSUUID_C",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "ID of Request Item List",
+"check": ""
+},
+{
+"name": "ITEM_LIST_NO",
+"key": true,
+"elem": "TIM_REQ_ITEM_LIST_NO",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Request Item",
+"check": ""
+},
+{
+"name": "ITEM_CLS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "ITEM_INS",
+"key": false,
+"elem": "OS_GUID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Globally Unique Identifier",
+"check": ""
+},
+{
+"name": "REQUEST_ITEMTYPE",
+"key": false,
+"elem": "TIM_REQ_ITEM_TYPE",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Request Item Type",
+"check": ""
+}
+]
+},
+"PTREQ_ITEM_TYPES": {
+"text": "Request Item Types",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "REQUEST_TYPE",
+"key": true,
+"elem": "TIM_REQ_TYPE",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Document Category",
+"check": ""
+},
+{
+"name": "REQUEST_ITEMTYPE",
+"key": true,
+"elem": "TIM_REQ_ITEM_TYPE",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Request Item Type",
+"check": ""
+},
+{
+"name": "SELECTOR_CLS",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+},
+{
+"name": "ITEM_CLS",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+},
+{
+"name": "PROCESSOR_CLS",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+}
+]
+},
+"PTREQ_TYPE": {
+"text": "Request Types",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "REQUEST_TYPE",
+"key": true,
+"elem": "TIM_REQ_TYPE",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Document Category",
+"check": ""
+},
+{
+"name": "STATUS_TYPE",
+"key": false,
+"elem": "TIM_REQ_STATUS_TYPE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Status Transfer Type",
+"check": ""
+},
+{
+"name": "STATUS_CLS",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+},
+{
+"name": "PROCESSOR_CLS",
+"key": false,
+"elem": "SEOCLSNAME",
+"domain": "SEOCLSNAME",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Object Type Name",
+"check": ""
+}
+]
+},
+"PTREQ_ACTOR": {
+"text": "Request Participant",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "ACTOR_ID",
+"key": true,
+"elem": "TIM_REQ_ACTOR_ID",
+"domain": "SYSUUID",
+"type": "RAW",
+"len": 16,
+"dec": 0,
+"text": "Actor Identification",
+"check": ""
+},
+{
+"name": "ACTOR_TYPE",
+"key": false,
+"elem": "TIM_REQ_ACTOR_TYPE",
+"domain": "TIM_REQ_ACTOR_TYPE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Actor's Role",
+"check": ""
+},
+{
+"name": "PLVAR",
+"key": false,
+"elem": "PLVAR",
+"domain": "PLVAR",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Plan Version",
+"check": "*"
+},
+{
+"name": "OTYPE",
+"key": false,
+"elem": "OTYPE",
+"domain": "OTYPE",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Type",
+"check": "*"
+},
+{
+"name": "OBJID",
+"key": false,
+"elem": "OBJEKTID",
+"domain": "NUM08",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Object ID",
+"check": ""
+}
+]
+},
+"PTREQ_ATTABSDATA": {
+"text": "Request Data for Attendances/Absences",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "ITEM_ID",
+"key": true,
+"elem": "TIM_REQ_ITEM_ID",
+"domain": "SYSUUID_C",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "ID of Request Item",
+"check": ""
+},
+{
+"name": "OPERATION",
+"key": false,
+"elem": "IOPER",
+"domain": "FCODE",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Infotype operation",
+"check": ""
+},
+{
+"name": "INFOTYPE",
+"key": false,
+"elem": "INFTY",
+"domain": "INFOTYP",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Infotype",
+"check": ""
+},
+{
+"name": "BEGIN_TIME",
+"key": false,
+"elem": "BEGTI",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "Start Time",
+"check": ""
+},
+{
+"name": "END_TIME",
+"key": false,
+"elem": "ENDTI",
+"domain": "UZEIT",
+"type": "TIMS",
+"len": 6,
+"dec": 0,
+"text": "End Time",
+"check": ""
+},
+{
+"name": "ATTABS_HOURS",
+"key": false,
+"elem": "ABSTD",
+"domain": "JRSTD",
+"type": "DEC",
+"len": 7,
+"dec": 2,
+"text": "Absence hours",
+"check": ""
+},
+{
+"name": "PERNR",
+"key": false,
+"elem": "PERSNO",
+"domain": "PERSNO",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Personnel number",
+"check": "PA0003"
+},
+{
+"name": "SUBTY",
+"key": false,
+"elem": "SUBTY",
+"domain": "SUBTY",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Subtype",
+"check": ""
+},
+{
+"name": "OBJPS",
+"key": false,
+"elem": "OBJPS",
+"domain": "OBJPS",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Identification",
+"check": ""
+},
+{
+"name": "SPRPS",
+"key": false,
+"elem": "SPRPS",
+"domain": "SPRPS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Lock Indicator for HR Master Data Record",
+"check": ""
+},
+{
+"name": "ENDDA",
+"key": false,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "SEQNR",
+"key": false,
+"elem": "SEQNR",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Infotype Record With Same Key",
+"check": ""
+},
+{
+"name": "CUSTOMER01",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER02",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER03",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER04",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER05",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER06",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER07",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER08",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER09",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "CUSTOMER10",
+"key": false,
+"elem": "PTREQ_CUSTOMER_FIELD",
+"domain": "PTREQ_CUSTOMER_FIELD",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Customer Field",
+"check": ""
+},
+{
+"name": "VTKEN",
+"key": false,
+"elem": "VTKEN",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Previous Day Indicator",
+"check": ""
+},
+{
+"name": "ABWTG",
+"key": false,
+"elem": "ABWTG",
+"domain": "TAGE4_2",
+"type": "DEC",
+"len": 6,
+"dec": 2,
+"text": "Attendance and Absence Days",
+"check": ""
+},
+{
+"name": "KALTG",
+"key": false,
+"elem": "KALTG",
+"domain": "TAGE4_2",
+"type": "DEC",
+"len": 6,
+"dec": 2,
+"text": "Calendar days",
+"check": ""
+},
+{
+"name": "HRSIF",
+"key": false,
+"elem": "HRS_INPFL",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Set number of hours",
+"check": ""
+},
+{
+"name": "ALLDF",
+"key": false,
+"elem": "ALLDF",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Record is for Full Day",
+"check": ""
+},
+{
+"name": "ABRTG",
+"key": false,
+"elem": "ABRTG",
+"domain": "TAGE4_2",
+"type": "DEC",
+"len": 6,
+"dec": 2,
+"text": "Payroll days",
+"check": ""
+},
+{
+"name": "ABRST",
+"key": false,
+"elem": "ABRST",
+"domain": "JRSTD",
+"type": "DEC",
+"len": 7,
+"dec": 2,
+"text": "Payroll hours",
+"check": ""
+},
+{
+"name": "UMSKD",
+"key": false,
+"elem": "UMSKD",
+"domain": "CHAR6",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Code for description of illness",
+"check": "T572B"
+},
+{
+"name": "UMSCH",
+"key": false,
+"elem": "UMSCH",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Description of illness",
+"check": ""
+},
+{
+"name": "ANRTG",
+"key": false,
+"elem": "ANRTG",
+"domain": "TAGE4_2",
+"type": "DEC",
+"len": 6,
+"dec": 2,
+"text": "Days credited for continued pay",
+"check": ""
+},
+{
+"name": "LFZED",
+"key": false,
+"elem": "LFZED",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End of continued pay",
+"check": ""
+},
+{
+"name": "KRGED",
+"key": false,
+"elem": "KRGED",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End of sick pay",
+"check": ""
+},
+{
+"name": "KBBEG",
+"key": false,
+"elem": "KBBEG",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Certified start of sickness",
+"check": ""
+},
+{
+"name": "RMDDA",
+"key": false,
+"elem": "RMDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date on which illness was confirmed",
+"check": ""
+},
+{
+"name": "KENN1",
+"key": false,
+"elem": "KENN1",
+"domain": "KNZAU",
+"type": "DEC",
+"len": 2,
+"dec": 0,
+"text": "Indicator for Subsequent Illness",
+"check": ""
+},
+{
+"name": "KENN2",
+"key": false,
+"elem": "KENN2",
+"domain": "KNZAU",
+"type": "DEC",
+"len": 2,
+"dec": 0,
+"text": "Indicator for repeated illness",
+"check": ""
+}
+]
+},
+"PTREQ_NOTICE": {
+"text": "Note for Request",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "REQUEST_ID",
+"key": true,
+"elem": "TIM_REQ_ID",
+"domain": "SYSUUID_C",
+"type": "CHAR",
+"len": 32,
+"dec": 0,
+"text": "Document ID",
+"check": ""
+},
+{
+"name": "VERSION_NO",
+"key": true,
+"elem": "TIM_REQ_NOTICE_VERSION",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Version of Request Note",
+"check": ""
+},
+{
+"name": "MOD_USER",
+"key": false,
+"elem": "AS4USER",
+"domain": "AS4USER",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last Changed By",
+"check": ""
+},
+{
+"name": "MOD_TIMESTAMP",
+"key": false,
+"elem": "TIMESTAMP",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+},
+{
+"name": "MOD_TIMEZONE",
+"key": false,
+"elem": "TIMEZONE",
+"domain": "TZNZONE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone",
+"check": "*"
+},
+{
+"name": "NOTICE_TEXT",
+"key": false,
+"elem": "TIM_REQ_NOTICE",
+"domain": "STRING",
+"type": "STRG",
+"len": 0,
+"dec": 0,
+"text": "Note for Request",
+"check": ""
+}
+]
+},
+"PTREQ_BATCH": {
+"text": "Time Stamp for Run of Background Jobs",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "JOB_NUMB",
+"key": true,
+"elem": "TIM_REQ_JOB_ID",
+"domain": "TIM_REQ_JOB_ID",
+"type": "NUMC",
+"len": 1,
+"dec": 0,
+"text": "Sequential Job Number (Maximum 9)",
+"check": ""
+},
+{
+"name": "JOB_TIMESTAMP",
+"key": false,
+"elem": "TIMESTAMP",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+},
+{
+"name": "JOB_TIMEZONE",
+"key": false,
+"elem": "TIMEZONE",
+"domain": "TZNZONE",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Time Zone",
+"check": "*"
+},
+{
+"name": "MODUSER",
+"key": false,
+"elem": "UNAM",
+"domain": "SYCHAR12",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Last changed by",
+"check": ""
+}
+]
+},
+"PTREQ_STATUS_TRA": {
+"text": "Status Transfers",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "STATUS_TYPE",
+"key": true,
+"elem": "TIM_REQ_STATUS_TYPE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Status Transfer Type",
+"check": ""
+},
+{
+"name": "IN_STATUS",
+"key": true,
+"elem": "TIM_REQ_STATUS",
+"domain": "TIM_REQ_STATUS",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Document Status",
+"check": ""
+},
+{
+"name": "XFER_EVENT",
+"key": true,
+"elem": "TIM_REQ_XFER_EVENT",
+"domain": "CHAR15",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Status Transition Event",
+"check": ""
+},
+{
+"name": "RET_VALUE",
+"key": true,
+"elem": "SYSUBRC",
+"domain": "SYST_SHORT",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Return Code",
+"check": ""
+},
+{
+"name": "NEW_STATUS",
+"key": false,
+"elem": "TIM_REQ_NEW_STATUS",
+"domain": "TIM_REQ_STATUS",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "New Document Status",
+"check": ""
+},
+{
+"name": "WF_COMMAND",
+"key": false,
+"elem": "TIM_REQ_WF_COMMAND",
+"domain": "TIM_REQ_WF_COMMAND",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Workflow Control (Start, Stop, Continue, Return_Workitem)",
+"check": ""
+},
+{
+"name": "UPD_VERSION",
+"key": false,
+"elem": "TIM_REQ_VERSION_SW",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Flag Indicating Whether Version Is Stored",
+"check": ""
+}
+]
+},
+"PTREQ_STATUS_CHK": {
+"text": "Check Methods for Status Transitions",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "STATUS_TYPE",
+"key": true,
+"elem": "TIM_REQ_STATUS_TYPE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Status Transfer Type",
+"check": ""
+},
+{
+"name": "IN_STATUS",
+"key": true,
+"elem": "TIM_REQ_STATUS",
+"domain": "TIM_REQ_STATUS",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Document Status",
+"check": ""
+},
+{
+"name": "XFER_EVENT",
+"key": true,
+"elem": "TIM_REQ_XFER_EVENT",
+"domain": "CHAR15",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Status Transition Event",
+"check": ""
+},
+{
+"name": "EXEC_METHOD",
+"key": false,
+"elem": "TIM_REQ_EXEC_METHOD",
+"domain": "CHAR61",
+"type": "CHAR",
+"len": 61,
+"dec": 0,
+"text": "Method to be Executed",
+"check": ""
+}
+]
+},
+"PTREQ_XFEREVENTS": {
+"text": "Permitted Status Transitions",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "STATUS_TYPE",
+"key": true,
+"elem": "TIM_REQ_STATUS_TYPE",
+"domain": "CHAR4",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Status Transfer Type",
+"check": ""
+},
+{
+"name": "XFER_EVENT",
+"key": true,
+"elem": "TIM_REQ_XFER_EVENT",
+"domain": "CHAR15",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Status Transition Event",
+"check": ""
+}
+]
+},
+"PTREQ_XFEREVNT_T": {
+"text": "Texts for Status Transitions",
+"category": "TRANSP",
+"delivery": "S",
+"fields": [
+{
+"name": "XFER_EVENT",
+"key": true,
+"elem": "TIM_REQ_XFER_EVENT",
+"domain": "CHAR15",
+"type": "CHAR",
+"len": 15,
+"dec": 0,
+"text": "Status Transition Event",
+"check": "PTREQ_XFEREVENTS"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "LANGU",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "*"
+},
+{
+"name": "XFER_EVENT_TEXT",
+"key": false,
+"elem": "PTREQ_XFER_TEXT",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text for Status Transition",
+"check": ""
+}
+]
+},
+"T554S_WEB": {
+"text": "ESS Leave Request: Attributes of Attendance/Absence Types",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WEBMO",
+"key": true,
+"elem": "WEBMO",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Rule Group for Customizing Tables in Web Environment",
+"check": "HRWEB_RULE_GROUP"
+},
+{
+"name": "MOABW",
+"key": true,
+"elem": "MOABW",
+"domain": "MOABW",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Personnel subarea grouping for absence and attendance types",
+"check": "T554S"
+},
+{
+"name": "SUBTY",
+"key": true,
+"elem": "AWART",
+"domain": "AWART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Attendance or Absence Type",
+"check": "T554S"
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "WEB_GRP_ID",
+"key": false,
+"elem": "WEB_GRP_ID",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "ESS: Web Group ID",
+"check": "HRWEB_GROUP_ID"
+},
+{
+"name": "SEQNR",
+"key": false,
+"elem": "WEB_SEQNO",
+"domain": "SEQNO",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Sequential Number",
+"check": ""
+},
+{
+"name": "APPROVAL_PROCESS",
+"key": false,
+"elem": "PTARQ_PROCESS",
+"domain": "PTARQ_PROCESS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Leave Request: Processing Process",
+"check": ""
+},
+{
+"name": "WORKFLOW_TASKNEW",
+"key": false,
+"elem": "WF_TASK_NEW_REQUEST",
+"domain": "HROBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "WF New Request",
+"check": "*"
+},
+{
+"name": "WORKFLOW_TASKDEL",
+"key": false,
+"elem": "WF_TASK_DEL_REQUEST",
+"domain": "HROBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Workflow Cancellation Request",
+"check": "*"
+},
+{
+"name": "WORKFLOW_TASKMOD",
+"key": false,
+"elem": "WF_TASK_MOD_REQUEST",
+"domain": "HROBJID",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "WF Change Request",
+"check": "*"
+},
+{
+"name": "WF_CHANGE_APPROV",
+"key": false,
+"elem": "PT_WF_CHANGE_APPROV",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Requester May Change Next Agent",
+"check": ""
+},
+{
+"name": "WF_W_OUT_APPROVE",
+"key": false,
+"elem": "PT_W_OUT_APPROVE",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Not Necessary to Enter Next Agent",
+"check": ""
+},
+{
+"name": "DIRECT_PROCESSIN",
+"key": false,
+"elem": "BOOLE_D",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Data element for domain BOOLE: TRUE (='X') and FALSE (=' ')",
+"check": ""
+},
+{
+"name": "DEACT_NEW_AR",
+"key": false,
+"elem": "PT_DEACT_NEW_AR",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Employees Not Permitted to Submit Requests",
+"check": ""
+},
+{
+"name": "DEACT_DEL_AR",
+"key": false,
+"elem": "PT_DEACT_DEL_AR",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "No Deletion of Leave Permitted",
+"check": ""
+},
+{
+"name": "EARLIEST_NEW_BEF",
+"key": false,
+"elem": "EARLIEST_NEW_BEF",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Period for Requesting Leave in Advance",
+"check": ""
+},
+{
+"name": "EARLIEST_NEW_B_U",
+"key": false,
+"elem": "PTARQ_TIME_UNIT",
+"domain": "PTARQ_TIME_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time Units for Leave Requests",
+"check": ""
+},
+{
+"name": "LATEST_NEW_BEF",
+"key": false,
+"elem": "LATEST_NEW_BEF",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "ESS Leave Request: Latest Request Beforehand",
+"check": ""
+},
+{
+"name": "LATEST_NEW_B_U",
+"key": false,
+"elem": "PTARQ_TIME_UNIT",
+"domain": "PTARQ_TIME_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time Units for Leave Requests",
+"check": ""
+},
+{
+"name": "LATEST_NEW_AFT",
+"key": false,
+"elem": "LATEST_NEW_AFT",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Period for Retroactive Leave Requests",
+"check": ""
+},
+{
+"name": "LATEST_NEW_A_U",
+"key": false,
+"elem": "PTARQ_TIME_UNIT",
+"domain": "PTARQ_TIME_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time Units for Leave Requests",
+"check": ""
+},
+{
+"name": "EARLIEST_DEL_BEF",
+"key": false,
+"elem": "EARLIEST_DEL_BEF",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "ESS Leave Request: Earliest Deletion Beforehand",
+"check": ""
+},
+{
+"name": "EARLIEST_DEL_B_U",
+"key": false,
+"elem": "PTARQ_TIME_UNIT",
+"domain": "PTARQ_TIME_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time Units for Leave Requests",
+"check": ""
+},
+{
+"name": "LATEST_DEL_BEF",
+"key": false,
+"elem": "LATEST_DEL_BEF",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "ESS Leave Request: Latest Deletion Beforehand",
+"check": ""
+},
+{
+"name": "LATEST_DEL_B_U",
+"key": false,
+"elem": "PTARQ_TIME_UNIT",
+"domain": "PTARQ_TIME_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time Units for Leave Requests",
+"check": ""
+},
+{
+"name": "LATEST_DEL_AFT",
+"key": false,
+"elem": "LATEST_DEL_AFT",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "ESS Leave Request: Latest Deletion Afterwards",
+"check": ""
+},
+{
+"name": "LATEST_DEL_A_U",
+"key": false,
+"elem": "PTARQ_TIME_UNIT",
+"domain": "PTARQ_TIME_UNIT",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time Units for Leave Requests",
+"check": ""
+},
+{
+"name": "DEACT_CHG_AR",
+"key": false,
+"elem": "PT_DEACT_CHG_AR",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "No Changes to Leave Permitted",
+"check": ""
+},
+{
+"name": "UNIT_IF_NO_QUOTA",
+"key": false,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "FIELD_SELECTION",
+"key": false,
+"elem": "PT_FIELD_SELECTION",
+"domain": "SYCHAR07",
+"type": "CHAR",
+"len": 7,
+"dec": 0,
+"text": "Field Selection",
+"check": "TPT_FIELD_SEL"
+},
+{
+"name": "HIDE_APPROVER",
+"key": false,
+"elem": "PTARQ_APPROVER_VISIBLE",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Switch Indicating Whether Approver Is Visible",
+"check": ""
+},
+{
+"name": "HIDE_NOTICE",
+"key": false,
+"elem": "PTARQ_NOTICE_VISIBLE",
+"domain": "BOOLE",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Switch Indicating Whether Note Is Visible",
+"check": ""
+},
+{
+"name": "EXPLANATION",
+"key": false,
+"elem": "DOKU_OBJ",
+"domain": "DOKU_OBJ",
+"type": "CHAR",
+"len": 60,
+"dec": 0,
+"text": "Documentation Object",
+"check": "DOKHL"
+}
+]
+},
+"T555A_WEB": {
+"text": "Time Types to Be Displayed",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WEBMO",
+"key": true,
+"elem": "WEBMO",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Rule Group for Customizing Tables in Web Environment",
+"check": "HRWEB_RULE_GROUP"
+},
+{
+"name": "MOBDE",
+"key": true,
+"elem": "MOBDE",
+"domain": "MOBDE",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Grouping of Personnel Subareas for Time Recording",
+"check": "T555A"
+},
+{
+"name": "ZTART",
+"key": true,
+"elem": "PT_ZTART",
+"domain": "ZTART",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Time Type",
+"check": "T555A"
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "T_UNIT_TO_SHOW",
+"key": false,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "SEQNR",
+"key": false,
+"elem": "SEQNO",
+"domain": "SEQNO",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Sequence Number",
+"check": ""
+}
+]
+},
+"T559D_WEB": {
+"text": "ESS Leave Request: Obsolete; Now T556A_WEB",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MOPGK",
+"key": true,
+"elem": "MOPGK",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Employee Subgroup Grouping for Time Quota Types",
+"check": "T559D"
+},
+{
+"name": "MOZKO",
+"key": true,
+"elem": "MOZKO",
+"domain": "MOZKO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Grouping of Personnel Subareas for Time Quota Types",
+"check": "T559D"
+},
+{
+"name": "WEBMO",
+"key": true,
+"elem": "WEBMO",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Rule Group for Customizing Tables in Web Environment",
+"check": ""
+},
+{
+"name": "QTYPE",
+"key": true,
+"elem": "ABWKO",
+"domain": "ABWKO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Absence Quota Type",
+"check": "T556A"
+}
+]
+},
+"HRWEB_ABS_REQ": {
+"text": "OBSOLETE! General Attributes of ESS Leave",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WEBMO",
+"key": true,
+"elem": "WEBMO",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Rule Group for Customizing Tables in Web Environment",
+"check": "HRWEB_RULE_GROUP"
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": "T554S"
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "ABS_REQ_POSS_TIL",
+"key": false,
+"elem": "PT_ARQ_SEND_REQ_UNTIL",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Date Up to Which Leave Request May Be Entered",
+"check": ""
+},
+{
+"name": "SHOW_ABS_SINCE",
+"key": false,
+"elem": "PT_ARQ_SHOW_ABS_SINCE",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "ESS Leave Request: Date As Of Which Leave Is Displayed",
+"check": ""
+},
+{
+"name": "DEFAULTS_TO_DAY",
+"key": false,
+"elem": "DEFAULTS_TO_DAY",
+"domain": "PT_DEFAULTS_TO_DAY",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Default Next Absence Day",
+"check": ""
+},
+{
+"name": "DEFAULTS_LIST",
+"key": false,
+"elem": "DEFAULTS_LIST",
+"domain": "PT_DEFAULTS_LIST",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Default Selection Date for Overview of Absences",
+"check": ""
+},
+{
+"name": "DEF_LIST_RELATIV",
+"key": false,
+"elem": "PT_DEF_LIST_RELATIV",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Display Leave Relative to Current Date",
+"check": ""
+},
+{
+"name": "DEL_LIST_ABSOLUT",
+"key": false,
+"elem": "PT_DEF_LIST_ABSOLUT",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Display of Leave",
+"check": ""
+},
+{
+"name": "UNIT_DEF_LIST",
+"key": false,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "PERMO_DEF_LIST",
+"key": false,
+"elem": "PERMO",
+"domain": "PERMO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Period Parameters",
+"check": "T549R"
+},
+{
+"name": "ARQ_POSS_SNC_REL",
+"key": false,
+"elem": "PT_ARQ_POSS_SNC_REL",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Period of Request Relative to Current Date",
+"check": ""
+},
+{
+"name": "ARQ_POSS_SNC_ABS",
+"key": false,
+"elem": "PT_ARQ_POSS_SNC_ABS",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Request Period Over a Particular Number of Periods",
+"check": ""
+},
+{
+"name": "UNIT_ARQ_POS_SNC",
+"key": false,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "PRMO_ARQ_POS_SNC",
+"key": false,
+"elem": "PERMO",
+"domain": "PERMO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Period Parameters",
+"check": "T549R"
+},
+{
+"name": "ARQ_POSS_TIL_REL",
+"key": false,
+"elem": "PT_ARQ_POSS_TIL_REL",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Requests for Leave in Advance Relative to Current Date",
+"check": ""
+},
+{
+"name": "ARQ_POSS_TIL_ABS",
+"key": false,
+"elem": "PT_ARQ_POSS_TIL_ABS",
+"domain": "INT4",
+"type": "INT4",
+"len": 10,
+"dec": 0,
+"text": "Requests for Leave in Advance for Set Number of Periods",
+"check": ""
+},
+{
+"name": "UNIT_ARQ_POS_TIL",
+"key": false,
+"elem": "PT_ZEINH",
+"domain": "RPMSH",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Time/Measurement Unit",
+"check": "T538A"
+},
+{
+"name": "PRMO_ARQ_POS_TIL",
+"key": false,
+"elem": "PERMO",
+"domain": "PERMO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Period Parameters",
+"check": "T549R"
+}
+]
+},
+"HRWEB_RULE_GROUP": {
+"text": "Rule Group for Customizing Tables in Web Environment",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "WEBMO",
+"key": true,
+"elem": "WEBMO",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Rule Group for Customizing Tables in Web Environment",
+"check": ""
+}
+]
+},
+"HRWEB_RULE_GRP_T": {
+"text": "Rule Group Texts for Customizing Tables in Web Environment",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "WEBMO",
+"key": true,
+"elem": "WEBMO",
+"domain": "CHAR8",
+"type": "CHAR",
+"len": 8,
+"dec": 0,
+"text": "Rule Group for Customizing Tables in Web Environment",
+"check": "HRWEB_RULE_GROUP"
+},
+{
+"name": "WEBMO_TEXT",
+"key": false,
+"elem": "TIM_REQ_WEBMO_TEXT",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Name of Rule Group",
+"check": ""
+}
+]
 }
 }
