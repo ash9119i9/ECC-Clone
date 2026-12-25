@@ -5,6 +5,8 @@ import { build } from '../build.js';
 import { reconcile } from '../modules/reports.js';
 import { measure } from './measure.js';
 import { AREAS, ORDER } from '../areas/index.js';
+import { TOPICS } from '../areas/chains/index.js';
+import { exists } from '../areas/chains/steps.js';
 // Every failure is collected, so one run shows them all.
 const wrong = [], soft = f => (...a) => { try { f(...a); } catch (e) { wrong.push(e.message.split('\n').slice(0, 40).join('\n').slice(0, 1500)); } }, assert = Object.assign(soft(strict), Object.fromEntries(['ok', 'equal', 'notEqual', 'deepEqual', 'match', 'doesNotMatch', 'throws'].map(k => [k, soft(strict[k])])));
 const seed = process.argv[2] || 'ravi', { sys, c, summary, finish } = build(seed, { memory: true }), { db } = sys, one = (s, ...a) => db.query(s, ...a)[0];
@@ -41,6 +43,9 @@ for (const t of of('PO_SPLIT')) { const l = one(`SELECT "ATFLV" v FROM "AUSP" WH
 for (const t of of('VENDOR_UNUSED')) assert.equal(db.count('EKKO', { LIFNR: t.key }) + db.count('BSIK', { LIFNR: t.key }) + db.count('BSAK', { LIFNR: t.key }), 0);
 for (const t of of('USER_INACTIVE')) assert.ok(![...sys.usage.keys()].some(k => k.split('|')[2] === t.key), `${t.key} did work`);
 for (const t of of('PROG_UNUSED')) assert.ok(![...sys.usage.keys()].some(k => k.split('|')[1] === t.key), `${t.key} was used`);
+// Problems that cross areas: enough of each kind, look-alikes, and every step of a chain is in the database
+for (const t of TOPICS) for (const k of t.kinds || []) { assert.ok(of(k).length >= 3, `${k}: only ${of(k).length} answers`); assert.ok(of(k + '_DECOY').length || t.noLookAlike?.includes(k), `${k} has no look-alike`); }
+for (const t of T.filter(t => t.chain)) { assert.ok(t.chain.length >= 3 && t.chain.length <= 40, `${t.kind} ${t.key}: ${t.chain.length} steps`); const gone = t.chain.filter(s => !exists(db, s)); assert.deepEqual(gone, [], `${t.kind} ${t.key}: steps that do not exist`); }
 // 5. Nothing gives the answers away
 const words = /planted|decoy|duplicate vendor|ground.?truth|simulat|answer key/i;
 for (const t of Object.values(db.sql.prepare(`SELECT name FROM sqlite_master WHERE type='table'`).all())) { if (/^(DD0|DDFTX$)/.test(t.name)) continue; /* SAP's own names of fields: T156W-XBSIM is "Value simulation" */ const text = db.table(t.name).fields.filter(f => !f.num && f.len >= 12).map(f => f.name); if (!text.length) continue; const hit = db.query(`SELECT * FROM "${t.name}" WHERE ${['planted', 'decoy', 'ground truth', 'simulat', 'answer key'].map(w => text.map(f => `"${f}" LIKE '%${w}%'`).join(' OR ')).join(' OR ')} LIMIT 1`)[0]; assert.ok(!hit, `${t.name} gives a hint: ${JSON.stringify(hit)}`); }

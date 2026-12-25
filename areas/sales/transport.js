@@ -2,6 +2,7 @@
 import { r2, r3, sum } from '../../core/util.js';
 import purchasing from '../../modules/mm-purchasing.js';
 import { get, pos } from './document.js';
+import { load as loaded } from './packing.js';
 
 /* VT01N: { tplst, vstel, route, vsart, lifnr (carrier), vehicle, note (consignment note), deliveries: [vbeln], begda, begti, days }. Without a carrier the customer or we ourselves drive, and nobody sends a bill. */
 export function VT01N(ctx, p) {
@@ -13,7 +14,7 @@ export function VT01N(ctx, p) {
   db.insert('VTTK', { TKNUM: tknum, VBTYP: '8', SHTYP: heads.length > 1 ? '0002' : '0001', TPLST, ...by, STERM: '1', ABFER: '1', ABWST: '1', BFART: '1', VSART: p.vsart || t?.VSART || '01', LAUFK: '1', VSBED: '01', ROUTE: route, SIGNI: p.vehicle || '', EXTI1: p.note || '', TPBEZ: t ? db.one('TVROT', { SPRAS: 'E', ROUTE: route })?.BEZEI.slice(0, 20) : '', STDIS: 'X', DTDIS: ctx.date, UZDIS: ctx.time, STREG: 'X', DAREG: start, UAREG: at, STLBG: 'X', DALBG: start, UALBG: at, STLAD: 'X', DALEN: start, UALEN: at, STABF: 'X', DTABF: start, UZABF: at, STTBG: 'X', DPTBG: start, DATBG: start, UATBG: at, DPTEN: p.endda || start, STTRG: '6',
     TDLNR: p.lifnr || '', DTMEG: 'KG', DISTZ: dist, MEDST: 'KM', FBSTA: p.lifnr ? 'A' : '', FBGST: p.lifnr ? 'A' : '', ARSTA: p.lifnr ? 'A' : '', ARGST: p.lifnr ? 'A' : '' });
   heads.forEach((h, i) => {
-    db.insert('VTTP', { TKNUM: tknum, TPNUM: i + 1, VBELN: h.VBELN, TPRFO: i + 1, ...by }); db.insert('VTFA', { TKNUM: tknum, VBELV: h.VBELN, POSNV: pos(0), VBTYP_V: 'J', VBELN: tknum, POSNN: pos(i + 1), VBTYP_N: '8', ERDAT: ctx.date, ERZET: ctx.time }); db.update('VBUK', { VBELN: h.VBELN }, { TRSTA: 'C' });
+    db.insert('VTTP', { TKNUM: tknum, TPNUM: i + 1, VBELN: h.VBELN, TPRFO: i + 1, ...by }); db.insert('VTFA', { TKNUM: tknum, VBELV: h.VBELN, POSNV: pos(0), VBTYP_V: 'J', VBELN: tknum, POSNN: pos(i + 1), VBTYP_N: '8', ERDAT: ctx.date, ERZET: ctx.time }); db.update('VBUK', { VBELN: h.VBELN }, { TRSTA: 'C' }); loaded(ctx, h.VBELN, tknum);
     if (p.lifnr) db.insert('VBPA', { VBELN: h.VBELN, POSNR: pos(0), PARVW: 'SP', LIFNR: p.lifnr, ADRNR: db.one('LFA1', { LIFNR: p.lifnr }).ADRNR, LAND1: 'IN', ADRDA: 'D' });
   });
   heads.forEach((h, i) => { for (let s = 0; s <= stops.findIndex(x => x.KUNNR === h.KUNNR); s++) db.insert('VTSP', { TKNUM: tknum, TSNUM: s + 1, TPNUM: i + 1 }); }); // a delivery rides along up to its own stop

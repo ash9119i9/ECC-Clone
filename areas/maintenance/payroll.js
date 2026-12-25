@@ -33,7 +33,7 @@ function control(ctx, p) {
 // Everything payroll reads about one month, as it is recorded today.
 function monthData(ctx, abkrs, month) {
   const { db } = ctx, begda = month + '01', endda = monthEnd(begda), over = 'WHERE "MANDT"=? AND "BEGDA"<=? AND "ENDDA">=?', q = (sql, ...a) => db.query(sql, db.mandt, ...a), late = lastMonth(month); // overtime is paid a month later
-  const single = q(`SELECT "PERNR","LGART","BETRG" FROM "PA0015" WHERE "MANDT"=? AND "BEGDA">=? AND "BEGDA"<=? ORDER BY 1,2`, begda, endda), free = db.select('T554S', { MOABW: MOLGA, ABKLA: UNPAID }).map(t => t.SUBTY);
+  const single = q(`SELECT "PERNR","LGART","BETRG" FROM "PA0015" WHERE "MANDT"=? AND "BEGDA">=? AND "BEGDA"<=? UNION ALL SELECT "PERNR",'4070',"BETRG" FROM "PA0078" WHERE "MANDT"=? AND "ZAHLA"='0250' AND "ZAHLD">=? AND "ZAHLD"<=? ORDER BY 1,2`, begda, endda, ctx.db.mandt, begda, endda), free = db.select('T554S', { MOABW: MOLGA, ABKLA: UNPAID }).map(t => t.SUBTY);
   const loans = q(`SELECT "PERNR","TILBT" FROM "PA0045" ${over} AND "TILBG"<=? AND "DLEND">=? ORDER BY 1,"SUBTY","BEGDA"`, endda, begda, endda, begda); // loans with an instalment due in this month
   return { loans: group(loans), charges: db.count('T512W', { MOLGA, LGART: '/3F5' }) > 0, abkrs, month, begda, endda, days: +endda.slice(6), ...periodOf(ctx, abkrs, month), single: group(single),
     active: group(q(`SELECT "PERNR","BEGDA","ENDDA" FROM "PA0000" ${over} AND "STAT2"='3' ORDER BY 1,2`, endda, begda)), place: group(q(`SELECT "PERNR","BEGDA","ENDDA","BUKRS","KOSTL","PERSK","ABKRS","GSBER" FROM "PA0001" ${over} ORDER BY 1,2`, endda, begda)),
@@ -129,7 +129,7 @@ function posting(ctx, p) {
 }
 // PC00_M99_CDTA { abkrs, month, zaldt }: one bank transfer per employee, for the file that goes to the bank.
 function transfer(ctx, p) {
-  const { db } = ctx, list = results(ctx, p.abkrs, p.month).filter(current), laufi = p.month.length > 6 ? p.abkrs + p.month.slice(4) : p.abkrs + pad(p.month.slice(4), 3) + 'P'; if (!list.length) ctx.error('PN', '009', 'No payroll results'); if (db.select('REGUH', { LAUFD: ctx.date, LAUFI: laufi }, { limit: 1 }).length) ctx.error('FZ', '913', `Run ID ${laufi} already exists for run date ${ctx.date}`);
+  const { db } = ctx, list = results(ctx, p.abkrs, p.month).filter(current), laufi = p.month.length > 6 ? p.abkrs + p.month.slice(4, 7) + (+p.month.slice(7)).toString(36).toUpperCase() /* LAUFI has 6 characters: the tenth correction of a month is A */ : p.abkrs + pad(p.month.slice(4), 3) + 'P'; if (!list.length) ctx.error('PN', '009', 'No payroll results'); if (db.select('REGUH', { LAUFD: ctx.date, LAUFI: laufi }, { limit: 1 }).length) ctx.error('FZ', '913', `Run ID ${laufi} already exists for run date ${ctx.date}`);
   const banks = group(db.query(`SELECT "PERNR","EMFTX","BANKL","BANKN","BKORT","BKPLZ" FROM "PA0009" WHERE "MANDT"=? AND "BEGDA"<=? AND "ENDDA">=? ORDER BY 1`, db.mandt, p.zaldt, p.zaldt)), rows = [];
   for (const r of list) { const b = banks.get(r.pernr)?.[0], net = amount(r, '/559'); if (!b || !net) continue; rows.push({ LAUFD: ctx.date, LAUFI: laufi, ZBUKR: r.bukrs, EMPFG: r.pernr, PERNR: r.pernr, SEQNR: r.seqno, WAERS: 'INR', ZNME1: b.EMFTX, ZORT1: b.BKORT, ZPSTL: b.BKPLZ, ZLAND: 'IN', ZBNKS: 'IN', ZBNKL: b.BANKL, ZBNKY: b.BANKL, ZBNKN: b.BANKN, ZALDT: p.zaldt, RZAWE: 'T', RBETR: -net, RWBTR: -net, ABSBU: r.bukrs, VALUT: p.zaldt, DORIGIN: 'HR-PY' }); }
   for (const x of rows) db.insert('REGUH', x); return { laufd: ctx.date, laufi, payments: rows.length, amount: r2(-sum(rows, x => x.RBETR)) };

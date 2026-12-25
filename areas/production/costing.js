@@ -3,8 +3,9 @@ import { r2, r3, pad, sum, addDays } from '../../core/util.js';
 import { post } from '../../modules/fi-post.js';
 import { valuate, account, line, checkPeriod, ownPrices } from '../../modules/mm-inventory.js';
 import { estimators } from '../sales/orders.js';
-import { KSTAR, KOKRS, COSTED, OVERHEAD, SUPPORT, ACTIVITIES } from './settings.js';
+import { KSTAR, KOKRS, COSTED, OVERHEAD, ACTIVITIES, overheadsOf } from './settings.js';
 import { explode, routing, need, kind, activityPrice, versionFor, versions } from './structure.js';
+import { leader, shareOut } from './coproducts.js';
 
 // Columns of the cost component split (KEPH)
 const PART = { ROH: 1, VERP: 2, SETUP: 3, MACH: 4, LABOUR: 5, materialOverhead: 6, productionOverhead: 7 }, COLUMNS = 7;
@@ -17,18 +18,19 @@ function splitOf(ctx, matnr, werks, price, run) {
 }
 /* Costs one lot. Bought parts at moving average price, own parts at the price in run (the same costing run) or at standard price.
    config and owner: the variant of a sales order item, with its own BOM if there is one.
+   as: the co-product of this order that is asked for, without it the product itself. A co-product alone is estimated by the order of its leading product.
    Returns { matnr, lot, total, items, split, lower, ... } or null when there is no valid BOM. */
-export function estimate(ctx, { matnr, werks, date, lot, run, config, owner }) {
-  const { db } = ctx, { gjahr, monat } = ctx.fiscal('1000', date), size = lot || db.select('MARC', { MATNR: matnr, WERKS: werks }, { fields: ['LOSGR'] })[0]?.LOSGR || 10, v = versionFor(db, matnr, werks, size, date) || versions(db, matnr, werks)[0], b = explode(db, { matnr, werks, date, stlal: v?.STLAL || '01', config, owner }); if (!b) return null;
+export function estimate(ctx, { matnr, werks, date, lot, run, config, owner, as }) {
+  const { db } = ctx, { gjahr, monat } = ctx.fiscal('1000', date), size = lot || db.select('MARC', { MATNR: matnr, WERKS: werks }, { fields: ['LOSGR'] })[0]?.LOSGR || 10, v = versionFor(db, matnr, werks, size, date) || versions(db, matnr, werks)[0], b = explode(db, { matnr, werks, date, stlal: v?.STLAL || '01', config, owner }), both = b?.parts.filter(p => p.co) || []; if (!b) { const lead = !config && leader(db, matnr); return lead ? estimate(ctx, { matnr: lead, werks, date, run, as: matnr }) : null; }
   const items = [], split = empty(), lower = empty(), put = (typps, part, wert, x) => { wert = r2(wert); items.push({ typps, wert, ...x }); if (part) split[PART[part]] += wert; return wert; }; let base = 0, activity = 0;
   for (const p of b.parts) {
-    if (p.bulk) continue; const m = db.select('MBEW', { MATNR: p.matnr, BWKEY: werks, BWTAR: '' }, { fields: ['VPRSV', 'STPRS', 'VERPR', 'PEINH'] })[0], own = p.type === 'HALB' || p.type === 'FERT', q = need(p, size), made = run?.get(p.matnr), price = own ? made ? r2(sum(made)) : m.STPRS : m.VERPR / (m.PEINH || 1), x = { matnr: p.matnr, menge: q, unit: p.unit, preis: r2(price), kstar: own ? KSTAR.semiUse : p.type === 'VERP' ? KSTAR.packUse : KSTAR.rawUse, ausch: p.ausch };
+    if (p.bulk || p.co) continue; const m = db.select('MBEW', { MATNR: p.matnr, BWKEY: werks, BWTAR: '' }, { fields: ['VPRSV', 'STPRS', 'VERPR', 'PEINH'] })[0], own = p.type === 'HALB' || p.type === 'FERT', q = need(p, size), made = run?.get(p.matnr), price = own ? made ? r2(sum(made)) : m.STPRS : m.VERPR / (m.PEINH || 1), x = { matnr: p.matnr, menge: q, unit: p.unit, preis: r2(price), kstar: own ? KSTAR.semiUse : p.type === 'VERP' ? KSTAR.packUse : KSTAR.rawUse, ausch: p.ausch };
     if (q < 0) { put('M', p.type === 'VERP' ? 'VERP' : 'ROH', q * price, { ...x, kstar: KSTAR.output }); continue; } // a by-product takes its value off, without overhead
     if (own) { const w = put('M', null, q * price, x), s = splitOf(ctx, p.matnr, werks, price, run), all = sum(s) || 1; for (let i = 1; i <= COLUMNS; i++) { const y = w * s[i] / all; split[i] += y; lower[i] += y; } } else base += put('M', p.type === 'VERP' ? 'VERP' : 'ROH', q * price, x);
   }
   const route = routing(db, v?.PLNNR, v?.ALNAL, config && { matnr, config }); for (const o of route.ops) ACTIVITIES.forEach((l, i) => { const min = o['VGW0' + (i + 1)] * (i ? size : 1), h = r3(min / 60), price = activityPrice(db, o.centre.kostl, l, gjahr, monat); if (h) activity += put('E', l, h * price, { lstar: l, kostl: o.centre.kostl, arbid: o.ARBID, vornr: o.VORNR, steus: o.STEUS, menge: h, unit: 'STD', preis: price, kstar: KSTAR[l] }); });
-  if (base) put('G', 'materialOverhead', base * OVERHEAD.material / 100, { kstar: KSTAR.materialOverhead, kostl: '0000101600' }); if (activity) put('G', 'productionOverhead', activity * OVERHEAD.production / 100, { kstar: KSTAR.productionOverhead, kostl: SUPPORT[0][0] });
-  return { matnr, werks, lot: size, total: r2(sum(items, i => i.wert)), items, split, lower, stlnr: b.stlnr, stlal: b.stlal, plnnr: v?.PLNNR, plnal: v?.ALNAL, verid: v?.VERID, noTime: route.ops.length > 0 && !activity };
+  if (base) put('G', 'materialOverhead', base * OVERHEAD.material / 100, { kstar: KSTAR.materialOverhead, kostl: overheadsOf(db, werks).material }); if (activity) put('G', 'productionOverhead', activity * OVERHEAD.production / 100, { kstar: KSTAR.productionOverhead, kostl: overheadsOf(db, werks).support[0][0] });
+  const e = { matnr, werks, lot: size, total: r2(sum(items, i => i.wert)), items, split, lower, stlnr: b.stlnr, stlal: b.stlal, plnnr: v?.PLNNR, plnal: v?.ALNAL, verid: v?.VERID, noTime: route.ops.length > 0 && !activity }; return both.length ? shareOut(db, e, both, date, as) : e;
 }
 // Writes the estimate: header, split (this level and below) and the items. item: the sales order item that it belongs to, { kalnr, vbeln, posnr, cuobj }, costed with the variant for sales orders.
 export function saveEstimate(ctx, e, { date, status = 'KA', item }) {
@@ -65,7 +67,7 @@ export function takeOver(ctx, { matnr, werks, date }) {
 // Costing run: all own parts, lowest level first, each with the new prices of the level below. MARC-NCOST: not costed. Then the products that come from another plant.
 function CK40N(ctx, { werks = '1010', date }) {
   const { db } = ctx, run = new Map(), done = new Map(); let ok = 0; const errors = [];
-  const cost = matnr => { if (done.has(matnr)) return; done.set(matnr, 1); const v = versions(db, matnr, werks)[0], b = explode(db, { matnr, werks, date, stlal: v?.STLAL || '01' }); if (!b) { errors.push(matnr); return; } if (kind(db, matnr, werks).NCOST) return; for (const p of b.parts) if (p.type === 'HALB') cost(p.matnr); const e = estimate(ctx, { matnr, werks, date, run }); saveEstimate(ctx, e, { date }); run.set(matnr, e.split.map(v => v / e.lot)); ok++; };
+  const cost = matnr => { if (done.has(matnr)) return; done.set(matnr, 1); const v = versions(db, matnr, werks)[0], b = explode(db, { matnr, werks, date, stlal: v?.STLAL || '01' }); if (!b && !leader(db, matnr)) { errors.push(matnr); return; } if (kind(db, matnr, werks).NCOST) return; for (const p of b?.parts || []) if (p.type === 'HALB') cost(p.matnr); const e = estimate(ctx, { matnr, werks, date, run }); saveEstimate(ctx, e, { date }); run.set(matnr, e.split.map(v => v / e.lot)); ok++; };
   for (const m of db.query(`SELECT m."MATNR" n FROM "MARC" m JOIN "MARA" a ON a."MANDT"=m."MANDT" AND a."MATNR"=m."MATNR" WHERE m."WERKS"=? AND a."MTART" IN ('FERT','HALB') AND m."LVORM"='' AND m."SOBSL"='' ORDER BY 1`, werks)) cost(m.n);
   for (const m of transferred(db, werks)) { const e = takeOver(ctx, { matnr: m, werks, date }); if (e) { saveEstimate(ctx, e, { date }); ok++; } }
   return { costed: ok, errors };

@@ -248,6 +248,7 @@ F.13|FI_GRIR_CLEARING|SAPF124|monthly
 FBD5|FI_RECURRING_DOCS|RSBDCSUB|monthly
 AFAB|AA_DEPRECIATION|RAPOST2000|monthly
 CO88|CO_SETTLE_PROD_ORDERS|RKO7CO88|monthly
+CO8B|CO_SHARE_OUT_COPRODUCTS|RKO7CO8B|monthly
 KKAO|CO_WIP_CALCULATION|SAPKKA07BG|monthly
 KKS1|CO_VARIANCES|RKKKS1N0|monthly
 KO8G|CO_SETTLE_ORDERS|RKO7KO8G|
@@ -299,7 +300,7 @@ function jobRuns(sys, c, r, cat) {
   // Payment and dunning runs make their own jobs. The bank file goes out with a small transfer job.
   const clerk = start.ap?.[0] ?? 'APCLERK';
   for (const p of db.query("SELECT LAUFD, LAUFI, ZBUKR, HBKID, COUNT(*) n, MIN(VBLNR) v FROM REGUH WHERE XVORL='' AND VBLNR<>'' GROUP BY LAUFD, LAUFI, ZBUKR, HBKID ORDER BY LAUFD, LAUFI, ZBUKR")) {
-    const doc = db.query("SELECT CPUDT d, CPUTM t, USNAM u FROM BKPF WHERE BUKRS=? AND BELNR=? AND CPUDT>=? ORDER BY CPUDT LIMIT 1", p.ZBUKR, p.v, p.LAUFD)[0], t = doc?.t > '000100' ? doc.t : '180000', date = doc?.d ?? p.LAUFD, secs = r.int(12, 90), begin = later(t, -r.int(3, 11)), step = doc?.u || BATCH, ap = step === BATCH ? person(clerk, 'F110', p.LAUFD) : step, file = cat.byId.ZFI_BANK_FILE, f = sys.payFormat[p.HBKID] ?? 'Z_FI_PAYFILE_NEFT', name = `F110-${p.LAUFD}-${p.LAUFI}`;
+    const doc = db.query("SELECT CPUDT d, CPUTM t, USNAM u FROM BKPF WHERE MANDT='800' AND BUKRS=? AND BELNR=? AND CPUDT>=? ORDER BY CPUDT LIMIT 1", p.ZBUKR, p.v, p.LAUFD)[0], t = doc?.t > '000100' ? doc.t : '180000', date = doc?.d ?? p.LAUFD, secs = r.int(12, 90), begin = later(t, -r.int(3, 11)), step = doc?.u || BATCH, ap = step === BATCH ? person(clerk, 'F110', p.LAUFD) : step, file = cat.byId.ZFI_BANK_FILE, f = sys.payFormat[p.HBKID] ?? 'Z_FI_PAYFILE_NEFT', name = `F110-${p.LAUFD}-${p.LAUFI}`;
     if (!cnt[name]) { cnt[name] = 1; run({ name, program: 'SAPF110S', user: step, owner: ap }, date, begin, 'F', secs, { wait: r.int(0, 2) }); run({ name: 'BANK_FILE_SEND', program: '', user: BATCH }, date, later(begin, secs + 600 + r.int(0, 2400)), sys.edges?.notSent?.has(`${p.LAUFD}|${p.LAUFI}`) ? 'A' : 'F', r.int(2, 9), { step: { PROGNAME: '', XPGPROG: '/usr/sap/interface/bank/bankput.sh', XPGRFCDEST: 'BANK_H2H', XPGFLAG: 'X' } }); }
     (sys.bankFiles ??= new Map()).set(`${p.LAUFD}|${p.LAUFI}|${p.ZBUKR}`, ap); sys.use('T', file.tcode, ap, p.LAUFD); sys.use('R', file.name, ap, p.LAUFD); sys.use('F', f, ap, p.LAUFD, p.n, file.name);
   }

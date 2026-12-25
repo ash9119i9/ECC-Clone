@@ -147958,5 +147958,1383 @@
 "check": ""
 }
 ]
+},
+"HUMSEG": {
+"text": "Reference-HU-Item for Material Doc.Item that was Posted Last",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "VENUM",
+"key": true,
+"elem": "VENUM",
+"domain": "VENUM",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Internal Handling Unit Number",
+"check": "*"
+},
+{
+"name": "VEPOS",
+"key": true,
+"elem": "VEPOS",
+"domain": "VEPOS",
+"type": "NUMC",
+"len": 6,
+"dec": 0,
+"text": "Handling Unit Item",
+"check": "*"
+},
+{
+"name": "MBLPO",
+"key": true,
+"elem": "MBLPO",
+"domain": "MBLPO",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Item in material document",
+"check": ""
+},
+{
+"name": "MBLNR",
+"key": true,
+"elem": "MBLNR",
+"domain": "BELNR",
+"type": "CHAR",
+"len": 10,
+"dec": 0,
+"text": "Number of Material Document",
+"check": ""
+},
+{
+"name": "MJAHR",
+"key": true,
+"elem": "MJAHR",
+"domain": "GJAHR",
+"type": "NUMC",
+"len": 4,
+"dec": 0,
+"text": "Year of material document",
+"check": ""
+},
+{
+"name": "TSTMP",
+"key": false,
+"elem": "TZNTSTMPS",
+"domain": "TZNTSTMPS",
+"type": "DEC",
+"len": 15,
+"dec": 0,
+"text": "UTC Time Stamp in Short Form (YYYYMMDDhhmmss)",
+"check": ""
+},
+{
+"name": "MOVEMENT_TYPE",
+"key": false,
+"elem": "HU_DIRECTION",
+"domain": "HU_DIRECTION",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Packing: Pack in HU Stor.Loc. / Unpack in HU Stor.Loc.",
+"check": ""
+},
+{
+"name": "QUANTITY",
+"key": false,
+"elem": "VEMNG",
+"domain": "MENG15",
+"type": "QUAN",
+"len": 15,
+"dec": 3,
+"text": "Base Quantity Packed in the Handling Unit Item",
+"check": ""
+},
+{
+"name": "MEINS",
+"key": false,
+"elem": "MEINS",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Base Unit of Measure",
+"check": "*"
+},
+{
+"name": "OBJECT",
+"key": false,
+"elem": "HU_OBJECT",
+"domain": "HU_OBJECT",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Key's Object Type",
+"check": ""
+},
+{
+"name": "ATTRIBUTE",
+"key": false,
+"elem": "HU_POSTING_TYPE_D",
+"domain": "HU_POSTING_TYPE_DOM",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Posting Type of Material Doc. with which the HU was Posted",
+"check": ""
+}
+]
+},
+"MAKV": {
+"text": "Material Cost Distribution",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MATNR",
+"key": true,
+"elem": "MATNR",
+"domain": "MATNR",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Material Number",
+"check": "MARC"
+},
+{
+"name": "WERKS",
+"key": true,
+"elem": "WERKS_D",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Plant",
+"check": "T001W"
+},
+{
+"name": "CSPLIT",
+"key": true,
+"elem": "CSPLIT",
+"domain": "CSPLIT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Apportionment structure",
+"check": ""
+},
+{
+"name": "SCTYP",
+"key": false,
+"elem": "CO_SCTYP",
+"domain": "CO_SCTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Structure type",
+"check": ""
+},
+{
+"name": "SCNAM",
+"key": false,
+"elem": "CO_SCNAM",
+"domain": "CO_SCNAM",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Structure",
+"check": "TSC0A"
+},
+{
+"name": "KTEXT",
+"key": false,
+"elem": "TEXT20",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Text (20 Characters)",
+"check": ""
+}
+]
+},
+"MAKZ": {
+"text": "Material cost distribution equivalence numbers",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "MATNR",
+"key": true,
+"elem": "MATNR",
+"domain": "MATNR",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Material Number",
+"check": "MARC"
+},
+{
+"name": "WERKS",
+"key": true,
+"elem": "WERKS_D",
+"domain": "WERKS",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Plant",
+"check": "T001W"
+},
+{
+"name": "CSPLIT",
+"key": true,
+"elem": "CSPLIT",
+"domain": "CSPLIT",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Apportionment structure",
+"check": "MAKV"
+},
+{
+"name": "SCZUO",
+"key": true,
+"elem": "CO_SCZUO",
+"domain": "CO_SCZUO",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Assignment",
+"check": "TSC0D"
+},
+{
+"name": "KUPPL",
+"key": true,
+"elem": "KUPPELPROD",
+"domain": "MATNR",
+"type": "CHAR",
+"len": 18,
+"dec": 0,
+"text": "Co-product",
+"check": "MARC"
+},
+{
+"name": "BWART",
+"key": true,
+"elem": "BWART",
+"domain": "BWART",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Movement type (inventory management)",
+"check": "T156"
+},
+{
+"name": "DATUB",
+"key": true,
+"elem": "DATUB",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Valid-to date",
+"check": ""
+},
+{
+"name": "ZIFFR",
+"key": false,
+"elem": "AEQUI",
+"domain": "AEQUI",
+"type": "DEC",
+"len": 3,
+"dec": 0,
+"text": "Equivalence Numbers",
+"check": ""
+},
+{
+"name": "BMENG",
+"key": false,
+"elem": "MAKZ_BMENG",
+"domain": "MENG13",
+"type": "QUAN",
+"len": 13,
+"dec": 3,
+"text": "Base quantity",
+"check": ""
+},
+{
+"name": "BMEIN",
+"key": false,
+"elem": "MAKZ_BMEIN",
+"domain": "MEINS",
+"type": "UNIT",
+"len": 3,
+"dec": 0,
+"text": "Base unit of measure",
+"check": "T006"
+}
+]
+},
+"TSC0A": {
+"text": "Table of Structures",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SCTYP",
+"key": true,
+"elem": "CO_SCTYP",
+"domain": "CO_SCTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Structure type",
+"check": ""
+},
+{
+"name": "SCNAM",
+"key": true,
+"elem": "CO_SCNAM",
+"domain": "CO_SCNAM",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Structure",
+"check": ""
+}
+]
+},
+"TSC0B": {
+"text": "Text Table for Structures",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "SCTYP",
+"key": true,
+"elem": "CO_SCTYP",
+"domain": "CO_SCTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Structure type",
+"check": ""
+},
+{
+"name": "SCNAM",
+"key": true,
+"elem": "CO_SCNAM",
+"domain": "CO_SCNAM",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Structure",
+"check": "TSC0A"
+},
+{
+"name": "STEXT",
+"key": false,
+"elem": "TEXT30",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text (30 Characters)",
+"check": ""
+}
+]
+},
+"TSC0D": {
+"text": "Assignment Table",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": ""
+},
+{
+"name": "SCTYP",
+"key": true,
+"elem": "CO_SCTYP",
+"domain": "CO_SCTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Structure type",
+"check": ""
+},
+{
+"name": "SCNAM",
+"key": true,
+"elem": "CO_SCNAM",
+"domain": "CO_SCNAM",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Structure",
+"check": ""
+},
+{
+"name": "SCZUO",
+"key": true,
+"elem": "CO_SCZUO",
+"domain": "CO_SCZUO",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Assignment",
+"check": ""
+}
+]
+},
+"TSC0E": {
+"text": "Text table for assignments",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "LANGU",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "SCTYP",
+"key": true,
+"elem": "CO_SCTYP",
+"domain": "CO_SCTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Structure type",
+"check": ""
+},
+{
+"name": "SCNAM",
+"key": true,
+"elem": "CO_SCNAM",
+"domain": "CO_SCNAM",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Structure",
+"check": "TSC0A"
+},
+{
+"name": "SCZUO",
+"key": true,
+"elem": "CO_SCZUO",
+"domain": "CO_SCZUO",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Assignment",
+"check": "TSC0D"
+},
+{
+"name": "ZTEXT",
+"key": false,
+"elem": "TEXT30",
+"domain": "TEXT30",
+"type": "CHAR",
+"len": 30,
+"dec": 0,
+"text": "Text (30 Characters)",
+"check": ""
+}
+]
+},
+"PA0078": {
+"text": "HR Master Record: Infotype 0078 (Loan Payments",
+"category": "TRANSP",
+"delivery": "A",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "PERNR",
+"key": true,
+"elem": "PERSNO",
+"domain": "PERSNO",
+"type": "NUMC",
+"len": 8,
+"dec": 0,
+"text": "Personnel number",
+"check": "PA0003"
+},
+{
+"name": "SUBTY",
+"key": true,
+"elem": "SUBTY",
+"domain": "SUBTY",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Subtype",
+"check": ""
+},
+{
+"name": "OBJPS",
+"key": true,
+"elem": "OBJPS",
+"domain": "OBJPS",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Identification",
+"check": ""
+},
+{
+"name": "SPRPS",
+"key": true,
+"elem": "SPRPS",
+"domain": "SPRPS",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Lock Indicator for HR Master Data Record",
+"check": ""
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": true,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "SEQNR",
+"key": true,
+"elem": "SEQNR",
+"domain": "NUM03",
+"type": "NUMC",
+"len": 3,
+"dec": 0,
+"text": "Number of Infotype Record With Same Key",
+"check": ""
+},
+{
+"name": "AEDTM",
+"key": false,
+"elem": "AEDAT",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Last Changed On",
+"check": ""
+},
+{
+"name": "UNAME",
+"key": false,
+"elem": "AENAM",
+"domain": "USNAM",
+"type": "CHAR",
+"len": 12,
+"dec": 0,
+"text": "Name of Person Who Changed Object",
+"check": ""
+},
+{
+"name": "HISTO",
+"key": false,
+"elem": "HISTO",
+"domain": "CHAR1",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Historical Record Flag",
+"check": ""
+},
+{
+"name": "ITXEX",
+"key": false,
+"elem": "ITXEX",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Text Exists for Infotype",
+"check": ""
+},
+{
+"name": "REFEX",
+"key": false,
+"elem": "PRFEX",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reference Fields Exist (Primary/Secondary Costs)",
+"check": ""
+},
+{
+"name": "ORDEX",
+"key": false,
+"elem": "ORDEX",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Confirmation Fields Exist",
+"check": ""
+},
+{
+"name": "ITBLD",
+"key": false,
+"elem": "ITBLD",
+"domain": "CHAR2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Infotype Screen Control",
+"check": ""
+},
+{
+"name": "PREAS",
+"key": false,
+"elem": "PREAS",
+"domain": "PREAS",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reason for Changing Master Data",
+"check": "T530E"
+},
+{
+"name": "FLAG1",
+"key": false,
+"elem": "NUSED",
+"domain": "NUSED",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved Field/Unused Field",
+"check": ""
+},
+{
+"name": "FLAG2",
+"key": false,
+"elem": "NUSED",
+"domain": "NUSED",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved Field/Unused Field",
+"check": ""
+},
+{
+"name": "FLAG3",
+"key": false,
+"elem": "NUSED",
+"domain": "NUSED",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved Field/Unused Field",
+"check": ""
+},
+{
+"name": "FLAG4",
+"key": false,
+"elem": "NUSED",
+"domain": "NUSED",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Reserved Field/Unused Field",
+"check": ""
+},
+{
+"name": "RESE1",
+"key": false,
+"elem": "NUSED2",
+"domain": "NUSED2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reserved Field/Unused Field of Length 2",
+"check": ""
+},
+{
+"name": "RESE2",
+"key": false,
+"elem": "NUSED2",
+"domain": "NUSED2",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Reserved Field/Unused Field of Length 2",
+"check": ""
+},
+{
+"name": "GRPVL",
+"key": false,
+"elem": "PCCE_GPVAL",
+"domain": "PCCE_GPVAL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Grouping Value for Personnel Assignments",
+"check": ""
+},
+{
+"name": "ZAHLA",
+"key": false,
+"elem": "DZAHLA",
+"domain": "SUBTY_591A",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Payment type",
+"check": "T591A"
+},
+{
+"name": "DLART",
+"key": false,
+"elem": "DLART",
+"domain": "SUBTY_591A",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Loan type",
+"check": "T591A"
+},
+{
+"name": "OBJID",
+"key": false,
+"elem": "OBJPS",
+"domain": "OBJPS",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Object Identification",
+"check": ""
+},
+{
+"name": "BETRG",
+"key": false,
+"elem": "DBTRG",
+"domain": "P_AMT07",
+"type": "CURR",
+"len": 13,
+"dec": 2,
+"text": "Payment Amount",
+"check": ""
+},
+{
+"name": "BTRCU",
+"key": false,
+"elem": "WAERS",
+"domain": "WAERS",
+"type": "CUKY",
+"len": 5,
+"dec": 0,
+"text": "Currency Key",
+"check": "T500W"
+},
+{
+"name": "PRIOD",
+"key": false,
+"elem": "DPERI",
+"domain": "PRIOD",
+"type": "CHAR",
+"len": 6,
+"dec": 0,
+"text": "Loan period",
+"check": ""
+},
+{
+"name": "ZAHLD",
+"key": false,
+"elem": "DZAHLD",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Payment Date",
+"check": ""
+}
+]
+},
+"T506A": {
+"text": "Loan Categories",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DLART",
+"key": true,
+"elem": "DLART",
+"domain": "SUBTY_591A",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Loan type",
+"check": "T591A"
+},
+{
+"name": "DLTYP",
+"key": false,
+"elem": "DLTYP",
+"domain": "DLTYP",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Loan category",
+"check": ""
+},
+{
+"name": "SYNCL",
+"key": false,
+"elem": "SYNCL",
+"domain": "PCLO_SYNCL",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Mapping third-party loans",
+"check": ""
+},
+{
+"name": "POSTI",
+"key": false,
+"elem": "POSTI",
+"domain": "CHAR001",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Indicator for Posting Loan Wage Types",
+"check": ""
+}
+]
+},
+"T506D": {
+"text": "Conditions for Employee Loans",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "DLART",
+"key": true,
+"elem": "DLART",
+"domain": "SUBTY_591A",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Loan type",
+"check": "T506A"
+},
+{
+"name": "DKOND",
+"key": true,
+"elem": "DKOND",
+"domain": "DKOND",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Loan conditions",
+"check": ""
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "ZSOLL",
+"key": false,
+"elem": "DZSOLL",
+"domain": "DEC2_4",
+"type": "DEC",
+"len": 6,
+"dec": 4,
+"text": "Debit Interest",
+"check": ""
+},
+{
+"name": "PERMO",
+"key": false,
+"elem": "PERMO",
+"domain": "PERMO",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Period Parameters",
+"check": "T549R"
+},
+{
+"name": "ZFPER",
+"key": false,
+"elem": "DFPER",
+"domain": "PABRP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "First period in year",
+"check": ""
+},
+{
+"name": "ZNPER",
+"key": false,
+"elem": "DNPER",
+"domain": "PABRP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Interval Before Next Period",
+"check": ""
+},
+{
+"name": "RFPER",
+"key": false,
+"elem": "DFPER",
+"domain": "PABRP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "First period in year",
+"check": ""
+},
+{
+"name": "RNPER",
+"key": false,
+"elem": "DNPER",
+"domain": "PABRP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Interval Before Next Period",
+"check": ""
+},
+{
+"name": "AFPER",
+"key": false,
+"elem": "DFPER",
+"domain": "PABRP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "First period in year",
+"check": ""
+},
+{
+"name": "ANPER",
+"key": false,
+"elem": "DNPER",
+"domain": "PABRP",
+"type": "NUMC",
+"len": 2,
+"dec": 0,
+"text": "Interval Before Next Period",
+"check": ""
+},
+{
+"name": "GWVOR",
+"key": false,
+"elem": "GWVOR",
+"domain": "XFELD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Interest rate advantage",
+"check": ""
+},
+{
+"name": "ZREFR",
+"key": false,
+"elem": "REFRZ",
+"domain": "DEC2_4",
+"type": "DEC",
+"len": 6,
+"dec": 4,
+"text": "Reference Interest Rate",
+"check": ""
+},
+{
+"name": "MODEL",
+"key": false,
+"elem": "MODE1",
+"domain": "MODEL",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Payment Model",
+"check": "T549W"
+},
+{
+"name": "COINT",
+"key": false,
+"elem": "PCLO_COINT",
+"domain": "DEC2_4",
+"type": "DEC",
+"len": 6,
+"dec": 4,
+"text": "Company Reference Interest Rate",
+"check": ""
+},
+{
+"name": "METHD",
+"key": false,
+"elem": "IMETH",
+"domain": "PCLO_INT_METHOD",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "Interest Calculation Method",
+"check": ""
+},
+{
+"name": "NO110_FLAG",
+"key": false,
+"elem": "PCLO_NO110",
+"domain": "FLAG",
+"type": "CHAR",
+"len": 1,
+"dec": 0,
+"text": "No Deduction of Interest and Repayment from WT /110",
+"check": ""
+}
+]
+},
+"T506T": {
+"text": "Loan Condition Texts",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRSL",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "DLART",
+"key": true,
+"elem": "DLART",
+"domain": "SUBTY_591A",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Loan type",
+"check": "T591A"
+},
+{
+"name": "DKOND",
+"key": true,
+"elem": "DKOND",
+"domain": "DKOND",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Loan conditions",
+"check": "T506D"
+},
+{
+"name": "ATEXT",
+"key": false,
+"elem": "DARTX",
+"domain": "TEXT25",
+"type": "CHAR",
+"len": 25,
+"dec": 0,
+"text": "Loan Conditions Text",
+"check": ""
+}
+]
+},
+"T506S": {
+"text": "HR Loans: Value Date for Each Payroll Area",
+"category": "TRANSP",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "*"
+},
+{
+"name": "ABKRS",
+"key": true,
+"elem": "ABKRS",
+"domain": "ABKRS",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Payroll Area",
+"check": "T549A"
+},
+{
+"name": "ENDDA",
+"key": true,
+"elem": "ENDDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "End Date",
+"check": ""
+},
+{
+"name": "BEGDA",
+"key": false,
+"elem": "BEGDA",
+"domain": "DATUM",
+"type": "DATS",
+"len": 8,
+"dec": 0,
+"text": "Start Date",
+"check": ""
+},
+{
+"name": "VDATE",
+"key": false,
+"elem": "PY_VDATE",
+"domain": "PCLO_VDATE",
+"type": "CHAR",
+"len": 4,
+"dec": 0,
+"text": "Indicator for Determining Value Date",
+"check": ""
+}
+]
+},
+"T687T": {
+"text": "Account Determination: Account Key Texts",
+"category": "POOL",
+"delivery": "C",
+"fields": [
+{
+"name": "MANDT",
+"key": true,
+"elem": "MANDT",
+"domain": "MANDT",
+"type": "CLNT",
+"len": 3,
+"dec": 0,
+"text": "Client",
+"check": "T000"
+},
+{
+"name": "SPRAS",
+"key": true,
+"elem": "SPRAS",
+"domain": "SPRAS",
+"type": "LANG",
+"len": 1,
+"dec": 0,
+"text": "Language Key",
+"check": "T002"
+},
+{
+"name": "KAPPL",
+"key": true,
+"elem": "KAPPL",
+"domain": "KAPPL",
+"type": "CHAR",
+"len": 2,
+"dec": 0,
+"text": "Application",
+"check": "T681A"
+},
+{
+"name": "KVSL1",
+"key": true,
+"elem": "KVSL1",
+"domain": "KVSCHL",
+"type": "CHAR",
+"len": 3,
+"dec": 0,
+"text": "Account key",
+"check": "T687"
+},
+{
+"name": "VTEXT",
+"key": false,
+"elem": "VTXTK",
+"domain": "TEXT20",
+"type": "CHAR",
+"len": 20,
+"dec": 0,
+"text": "Name",
+"check": ""
+}
+]
 }
 }

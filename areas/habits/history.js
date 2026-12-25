@@ -1,7 +1,7 @@
 // What people add and correct in the master data during the two years, one record at a time, through the change transactions. So each change has its document (CDHDR, CDPOS).
 // How often each happens is our own choice, not measured.
 import { addDays, daysBetween, pad, weekday } from '../../core/util.js';
-import { contact, details, external, mailbox, partNumber, phone, place } from './master.js';
+import { contact, details, external, mailbox, open, partNumber, phone, place } from './master.js';
 import { PAYABLES } from './settings.js';
 import { luck } from '../../modules/habits.js';
 
@@ -41,7 +41,7 @@ export function history(h) {
     const people = db.count('PA0001') ? db.query(`SELECT DISTINCT p."PERNR" n,p."BUKRS" b FROM "PA0001" p WHERE p."MANDT"=? AND p."ENDDA"='99991231' AND p."PERSK" LIKE 'S%' ORDER BY 1`, db.mandt).filter(p => db.select('PA0000', { PERNR: p.n, ENDDA: '99991231' })[0]?.STAT2 === '3') : [];
     for (const a of db.select('ANLA', { ERDAT: { op: '>=', v: c.start }, DEAKT: ['', '00000000'], XLOEV: '' }, { order: 'BUKRS, ANLN1, ANLN2' })) {
       const id = a.BUKRS + a.ANLN1 + a.ANLN2; if (done.has(id) || a.ERDAT >= e.date) continue; done.add(id); const mine = luck({ sys }, 'asset/' + id); const x = { ...a, TXT50: db.one('ANLT', { SPRAS: 'E', BUKRS: a.BUKRS, ANLN1: a.ANLN1, ANLN2: a.ANLN2 })?.TXT50 || '' };
-      const set = Object.fromEntries(Object.entries(small({ ...details(x, mine, 0.6), ...place(x, mine, people) })).filter(([k]) => HEADS.includes(k) || PLACES.includes(k))); if (Object.keys(set).length) run(e, 'AS02', here(by.assetacc, e, 0), { bukrs: a.BUKRS, anln1: a.ANLN1, anln2: a.ANLN2, set });
+      const set = Object.fromEntries(Object.entries(small({ ...details(x, mine, 0.6), ...open(db, { BUKRS: a.BUKRS, ANLN1: a.ANLN1, ANLN2: a.ANLN2 }, place(x, mine, people)) })).filter(([k]) => HEADS.includes(k) || PLACES.includes(k))); if (Object.keys(set).length) run(e, 'AS02', here(by.assetacc, e, 0), { bukrs: a.BUKRS, anln1: a.ANLN1, anln2: a.ANLN2, set });
     }
   }
 }

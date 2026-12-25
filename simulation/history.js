@@ -15,6 +15,8 @@ if (has('logistics')) { for (const k of ['quantityChanged', 'priceChanged', 'ite
 const atDealer = has('sales') ? 0.5 : 0.3; if (has('sales')) { for (const [k, x] of Object.entries({ requisitionShare: 1.25, itemDeleted: 1.7, noReceipt: 1.8, noInvoice: 1.2, invoiceBeforeReceipt: 1.4, quantityChanged: 1.3, priceChanged: 1.2 })) M[k] *= x; V.invoicePriceDiffers *= 1.5; }
 // The hard cases buy small things that come fast. The slow suppliers of the other orders are a little slower, nearer to the measured one in ten that needs more than 34 days.
 if (has('edges')) V.deliveryPace = V.deliveryPace.map(([p, x]) => [p, p >= 0.9 ? x * 1.12 : x]);
+// The problems that cross areas bring about a thousand order lines that are never consignment and seldom disputed. The normal orders make up for that as well.
+if (has('chains')) { for (const [k, x] of Object.entries({ consignment: 1.6, noInvoice: 1.25, invoiceBeforeReceipt: 1.35, requisitionShare: 1.2, quantityChanged: 1.2, priceChanged: 1.25 })) M[k] *= x; V.invoicePriceDiffers *= 1.2; V.deliveryPace = V.deliveryPace.map(([p, x]) => [p, p >= 0.9 ? x * 1.28 : p >= 0.5 ? x * 1.08 : x]); }
 
 // Events in time order. Equal times keep the order they were planned in.
 class Queue {
@@ -181,12 +183,12 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
     if (inv.blocked?.length) plan(e, rng.int(3, 40), f => sys.db.count('RBKP_BLOCKED', { BELNR: inv.belnr, GJAHR: inv.gjahr }) && (sys.approvals?.pay ?? ((e, u, p) => run(e, 'MRBR', u, p)))(f, mostly(U.ap), { belnr: inv.belnr, gjahr: inv.gjahr }));
     if (rng.chance(M.creditMemo) && !inv.blocked?.length) plan(e, rng.int(5, 25), f => { const l = lines[0], back = WHOLE.has(l.it.meins) ? Math.max(1, Math.round(l.n * 0.1)) : r3(Math.round(l.n) / 10); if (back <= 0 || back > l.n) return; const x = run(f, 'MIRO', user, { ...p, credit: true, bldat: f.date, budat: f.date, xblnr: 'CN' + xblnr.slice(-8), items: [{ ...l.x, menge: back, wrbtr: Math.max(0.01, r2(l.x.wrbtr * back / l.n)) }] }); if (x.ok) l.it.billed = r3(l.it.billed - back); });
     // The same bill is typed in again by a colleague, with the number written a little differently, so SAP's check stays quiet.
-    if (dupDay(e)) plan(e, rng.int(4, 30), f => { const gross = r2(sum(lines, l => l.x.wrbtr)); if (gross < 8000 || (po.v.waers || 'INR') !== 'INR') return; const x = run(f, 'FB60', mostly(U.ap), { bukrs: po.bukrs, lifnr: po.v.lifnr, bldat, budat: f.date, xblnr: rng.pick([xblnr + 'A', xblnr.replace(/^(\D*)/, '$1 ').trim(), xblnr.replace(/\D/g, ''), '0' + xblnr]).slice(0, 16), items: [{ hkont: m.repairAccount || '0000451000', kostl: stock.centre(rng, lines[0].it.matnr && mats.get(lines[0].it.matnr).matkl, lines[0].it.werks), wrbtr: gross, mwskz: lines[0].x.mwskz }] }); if (x.ok && x.result) seen.dupInvoice.push([po.bukrs, inv, x.result, xblnr]); });
+    const gross = r2(sum(lines, l => l.x.wrbtr)); if (gross >= 8000 && (po.v.waers || 'INR') === 'INR' && dupDay()) plan(e, rng.int(4, 30), f => { const x = run(f, 'FB60', mostly(U.ap), { bukrs: po.bukrs, lifnr: po.v.lifnr, bldat, budat: f.date, xblnr: rng.pick([xblnr + 'A', xblnr.replace(/^(\D*)/, '$1 ').trim(), xblnr.replace(/\D/g, ''), '0' + xblnr]).slice(0, 16), items: [{ hkont: m.repairAccount || '0000451000', kostl: stock.centre(rng, lines[0].it.matnr && mats.get(lines[0].it.matnr).matkl, lines[0].it.werks), wrbtr: gross, mwskz: lines[0].x.mwskz }] }); if (x.ok && x.result) seen.dupInvoice.push([po.bukrs, inv, x.result, xblnr]); });
   }
-  let dupLeft = rng.int(5, 11); const dupDay = () => dupLeft > 0 && rng.chance(0.004) && dupLeft--;
+  let dupLeft = rng.int(7, 12); const dupDay = () => dupLeft > 0 && rng.chance(0.0016) && dupLeft--; // spread over the two years
 
   // ---- what happens every day, week and month
-  const splits = new Set(); const splitDays = days - 40 > 0 ? days - 39 : days, splitGoal = Math.min(rng.fork('split').int(4, 9), splitDays); while (splits.size < splitGoal) splits.add(addDays(c.start, rng.int(0, splitDays - 1)));
+  const splits = new Set(); const splitDays = days - 40 > 0 ? days - 39 : days, splitGoal = Math.min(rng.fork('split').int(6, 11), splitDays); while (splits.size < splitGoal) splits.add(addDays(c.start, rng.int(0, splitDays - 1)));
   const limitOf = () => { const r = sys.db.query(`SELECT "ATFLV" v FROM "AUSP" WHERE "OBJEK"='01S1'`)[0]; return Number(r.v); };
   const jitter = t => t.slice(0, 2) + pad(rng.int(0, 2), 2) + pad(rng.int(0, 59), 2); // jobs start when a server is free
   const services = (m.services || []).map(s => ({ ...s, typical: Math.round(s.typical * V.serviceSize[s.bukrs] / 100) * 100 }));
@@ -258,7 +260,8 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
   }
   function split(e, again = 0) { // One need, cut into orders that each stay under the approval limit
     const lim = limitOf(), k = rng.int(2, 3), s = rawSource(e, lim, k), pos = []; if (!s) return again < 8 ? plan(e, 15, f => split(f, again + 1)) : 0;
-    for (let i = 0; i < k; i++) { const po = order({ ...e, time: pad(143000 + i * 400 + rng.int(0, 59), 6) }, { want: [{ s, menge: qty(lim * (0.86 + rng.next() * 0.1), s, mats.get(s.matnr)) }], calm: true }); if (po) pos.push(po.ebeln); }
+    const price = s.netpr / (s.peinh || 1), under = n => n * price <= lim ? n : Math.floor(lim * 0.97 / price); // round quantities must not lift it above the limit
+    for (let i = 0; i < k; i++) { const po = order({ ...e, time: pad(143000 + i * 400 + rng.int(0, 59), 6) }, { want: [{ s, menge: under(qty(lim * (0.86 + rng.next() * 0.1), s, mats.get(s.matnr))) }], calm: true }); if (po) pos.push(po.ebeln); }
     if (pos.length > 1) seen.split.push(pos);
   }
   function service(e) {
@@ -295,8 +298,8 @@ export function history(sys, c, { days = daysBetween(c.start, c.end) + 1, log = 
   if (!thin) everyday({ sys, c, q, rng, run, posted, mostly, clock, off, last, U, m, vendors, plantCo, seen, order, big, stock, plan });
 
   // Every area plans its own work. Each draws from its own random stream. An area with early: true also has work from before our two years.
-  const h = { sys, c, q, last, U, m, run, present, off, workday, clock, plan, posted, mostly, later, vendors, mats, plantCo, order, release, approved, seen, stock, group: kind => pools[kind], before };
-  const areas = when => { for (const a of AREAS) if (!!a.early === when && (!thin || ['edges', 'finance', 'approvals'].includes(a.name))) a.history?.({ ...h, rng: sys.rng.fork('area/' + a.name) }); };
+  const h = { thin, sys, c, q, last, U, m, run, present, off, workday, clock, plan, posted, mostly, later, vendors, mats, plantCo, order, release, approved, seen, stock, group: kind => pools[kind], before };
+  const areas = when => { for (const a of AREAS) if (!!a.early === when && (!thin || ['edges', 'chains', 'group', 'finance', 'approvals'].includes(a.name))) a.history?.({ ...h, rng: sys.rng.fork('area/' + a.name) }); };
   areas(true); if (!thin) earlier(); money({ sys, c, q, last, U, run, off, clock, customers: !has('sales') }); areas(false);
 
   // The orders that were open at the start, and the work of the last months that they need

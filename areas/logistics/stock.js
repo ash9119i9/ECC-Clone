@@ -12,6 +12,8 @@ function book(ctx, i) { const k = KINDS[KIND[i.BSTAR]], w = { MATNR: i.MATNR, WE
 function status(ctx, h, more = {}) {
   const l = itemsOf(ctx, h).filter(i => !i.XLOEK && !i.XNZAE), s = f => l.every(f) ? 'L' : l.some(f) ? 'A' : ''; ctx.db.update('IKPF', { IBLNR: h.IBLNR, GJAHR: h.GJAHR }, { ZSTAT: s(i => i.XZAEL), DSTAT: s(i => i.XDIFF), ...more });
 }
+// Is a count of this material open there? MI01 refuses a second one until the first is posted
+export const inCount = (db, m) => db.select('ISEG', { MATNR: m.matnr, WERKS: m.werks, LGORT: m.lgort, XDIFF: '', XLOEK: '', XNZAE: '' }, { fields: ['MENGE', 'BUCHM', 'XZAEL'] }).some(x => !x.XZAEL || r3(x.MENGE - x.BUCHM));
 // MI01 { werks, lgort, gidat (planned day), sperr (movements blocked while counting), text, items: [{ matnr, charg?, bstar? }] }
 function MI01(ctx, p) {
   const { db } = ctx, bukrs = db.one('T001K', { BWKEY: p.werks })?.BUKRS, date = p.gidat || ctx.date; if (!db.one('T001L', { WERKS: p.werks, LGORT: p.lgort || '' })) ctx.error('M7', '039', 'Enter a storage location'); if (!p.items?.length) ctx.error('VL', '323', 'Select at least one item');

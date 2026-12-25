@@ -24,7 +24,7 @@ const BASE_FUNCTION = { buyer: 'Purchase officer', planthead: 'Plant head', find
 // The people of one company. The same seed gives the same people, so master() and customizing() can name them as creators.
 const cache = new Map();
 export function roster(c) {
-  if (cache.has(c.seed)) return cache.get(c.seed);
+  const id = c.seed + '/' + (c.scale || ''); if (cache.has(id)) return cache.get(id);
   const r = new Rng(c.seed).fork('roster'), first = r.shuffle(FIRST), last = r.shuffle(LAST), ids = new Set(), people = []; let made = 0;
   const person = (job, bukrs, werks, x = {}) => {
     const f = first[made % first.length], l = last[made++ % last.length];
@@ -33,7 +33,7 @@ export function roster(c) {
   }, add = (...a) => { people.push(person(...a)); return people.at(-1); };
   const recent = d => d >= '20230601' && d.slice(4) < '1101' ? '2024' + d.slice(4) : d; // people also came in the year before the period
   const day = (a, b) => addDays(`${r.int(a, b)}0101`, r.int(0, 360));
-  for (const [job, n, bukrs, werks] of [...JOBS, ...AREAS.flatMap(a => a.jobs || [])]) for (let i = 0; i < n; i++) add(job, bukrs, werks, { created: i === 0 && (r.chance(0.7) || ['master', 'basis', 'buyer'].includes(job)) || ['findir', 'controller'].includes(job) ? addDays('20140310', r.int(0, 25)) : recent(day(2015, 2023)) });
+  for (const [job, n, bukrs, werks] of [...JOBS, ...AREAS.flatMap(a => typeof a.jobs === 'function' ? a.jobs(c) : a.jobs || [])]) for (let i = 0; i < n; i++) add(job, bukrs, werks, { created: i === 0 && (r.chance(0.7) || ['master', 'basis', 'buyer'].includes(job)) || ['findir', 'controller'].includes(job) ? addDays('20140310', r.int(0, 25)) : recent(day(2015, 2023)) });
   // People who left or moved. Their users are still there.
   const gone = [['master', '1000', '', 20140312], ['basis', '1000', '', 20140303], ...r.shuffle([['buyer', '1000', '1010'], ['ap', '1000', ''], ['requester', '1000', '1010'], ['warehouse', '1000', '1020'], ['requester', '2000', '2010']]).slice(0, r.int(1, 4))];
   for (const [job, bukrs, werks, created] of gone) {
@@ -41,7 +41,7 @@ export function roster(c) {
   }
   // Those who come, go and change jobs during the two years
   people.plan = staffing(c, people, (like, created) => person(like.job, like.bukrs, like.werks, { created }));
-  cache.set(c.seed, people); return people;
+  cache.set(id, people); return people;
 }
 // Who would have created master data or settings on that day.
 export function creator(c, r, date, job) {

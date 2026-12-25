@@ -20,7 +20,7 @@ export function master(sys, c) {
   const X = sys.edges.stock = {}, r = sys.rng.fork('edges/06/master'), near = () => r.int(94, 108) / 100, mat = x => material(sys, c, r, { ...x, price: r2(x.price * near()) }), from = (v, m, f = 1, o) => { offer(sys, c, r, v, m, m.price * f, o); return v; };
   // ---- The depot takes consumables from the shelf before the paper work is done. Only these may go below zero, together with plant and storage location (MARC-XMCNG, T001K-XBKNG, T001L-XBLGO)
   const dealer = [vendor(sys, c, r, { trade: 'Industrial Supplies', ekgrp: '002' }), vendor(sys, c, r, { trade: 'Safety Products', ekgrp: '002', webre: '' })];
-  X.below = [['Cleaning rags, bale 10 kg', 640, 10, '6310', 9], ['Cutting disc 125 x 1.6 mm', 38, .06, '6804', 90], ['Leather gloves, pair', 92, .2, '4203', 70], ['Degreaser, can 5 l', 780, 5.2, '3402', 12], ['Marking paint white 1 l', 310, 1.3, '3208', 16], ['Packing cord 6 mm, roll', 145, .8, '5607', 24]]
+  X.below = [['Cleaning rags, bale 10 kg', 640, 10, '6310', 9], ['Cutting disc 125 x 1.6 mm', 38, .06, '6804', 90], ['Leather gloves, pair', 92, .2, '4203', 70], ['Degreaser, can 5 l', 780, 5.2, '3402', 12], ['Marking paint white 1 l', 310, 1.3, '3208', 16], ['Packing cord 6 mm, roll', 145, .8, '5607', 24], ['Hand cleaner, tub 3 kg', 265, 3.2, '3402', 14], ['Thread seal tape 12 mm', 22, .02, '3920', 110]]
     .map(([txt, price, kg, hsn, use], i) => { const m = mat({ txt, mtart: 'HIBE', matkl: '02006', price, kg, hsn, werks: '1020', lgort: '0003', use, marc: { XMCNG: 'X' } }); m.v = from(dealer[i % 2], m); return m; });
 
   // ---- Bought at home and abroad: each origin has its own price and its own stock value
@@ -29,34 +29,37 @@ export function master(sys, c) {
 
   // ---- Several suppliers for one material, each with a quota. Others offer the same parts but have none
   const v = ['Fasteners', 'Forgings', 'Stampings', 'Precision Parts', 'Engineering Stores'].map(trade => vendor(sys, c, r, { trade, zterm: r.pick(['Z030', 'Z045']) })); X.sellers = v;
-  X.shared = [['Clamp ring 80 mm', 74, .4, 120], ['Spacer bush 25 x 32 x 20', 19, .05, 500], ['Mounting bracket type C', 128, 1.1, 90], ['Locking plate 3 mm', 23, .12, 400], ['Lifting eye M16 forged', 96, .3, 100]].map(([txt, price, kg, use], i) => {
-    const m = mat({ txt, price, kg, matkl: '01003', hsn: '7326', use, marc: { USEQU: '4' } }), l = [v[i % 5], v[(i + 1) % 5], v[(i + 2) % 5], v[(i + 3) % 5]]; m.sellers = l; for (const x of l) from(x, m, near()); return m; });
+  X.shared = [['Clamp ring 80 mm', 74, .4, 120], ['Spacer bush 25 x 32 x 20', 19, .05, 500], ['Mounting bracket type C', 128, 1.1, 90], ['Locking plate 3 mm', 23, .12, 400], ['Lifting eye M16 forged', 96, .3, 100], ['Retaining clip 45 mm', 14, .02, 300], ['Hinge pin 10 x 80', 31, .05, 160], ['Cover plate 120 x 60', 58, .4, 80], ['Tie rod M10 x 220', 44, .15, 120], ['Drain plug 1/2 inch', 27, .06, 150], ['Fan cowl clamp', 82, .35, 60], ['Pressed washer 30 mm', 9, .01, 500]].map(([txt, price, kg, use], i) => {
+    const m = mat({ txt, price, kg, matkl: '01003', hsn: '7326', use, step: i < 5 ? 1 : 2, marc: { USEQU: '4' } }), l = [v[i % 5], v[(i + 1) % 5], v[(i + 2) % 5], v[(i + 3) % 5]]; m.sellers = l; for (const x of l) from(x, m, near()); return m; });
 
   // ---- Bought in cans, coils or packets first, and counted in kilos, metres or pieces later
-  X.unit = [['Epoxy primer grey', 1860, 20, '3208', 'KG', 20, 11], ['Sealing cord 8 mm', 1240, 6, '4016', 'M', 100, 8], ['Welding electrode 3.15 mm', 720, 5, '8311', 'KG', 5, 26], ['Hose sleeve, bag of 50', 450, .9, '3917', 'EA', 50, 14]].map(([txt, price, kg, hsn, to, n, use]) => { const m = mat({ txt, mtart: 'HIBE', matkl: '02006', price, kg, hsn, use, meins: to === 'EA' ? 'SET' : 'EA' }); m.v = from(dealer[0], m); return Object.assign(m, { to, n }); });
+  X.unit = [['Epoxy primer grey', 1860, 20, '3208', 'KG', 20, 11], ['Sealing cord 8 mm', 1240, 6, '4016', 'M', 100, 8], ['Welding electrode 3.15 mm', 720, 5, '8311', 'KG', 5, 26], ['Hose sleeve, bag of 50', 450, .9, '3917', 'EA', 50, 14], ['Cutting fluid, can', 2240, 21, '3403', 'L', 20, 7], ['Copper wire 2.5 mm, coil', 1980, 4, '7408', 'M', 90, 6], ['Grease cartridges, pack of 12', 2160, 5.4, '2710', 'EA', 12, 9], ['Emery cloth, roll', 640, 2.1, '6805', 'M', 25, 12]].map(([txt, price, kg, hsn, to, n, use]) => { const m = mat({ txt, mtart: 'HIBE', matkl: '02006', price, kg, hsn, use, meins: to === 'EA' ? 'SET' : 'EA' }); m.v = from(dealer[0], m); return Object.assign(m, { to, n }); });
   X.fresh = mat({ txt: 'Zinc spray 400 ml', mtart: 'HIBE', matkl: '02006', price: 265, kg: .5, hsn: '3208', use: 40, from: addDays(c.start, -60) }); X.fresh.v = dealer[1];
   X.carton = mat({ txt: 'Welding tip 1.2 mm', mtart: 'HIBE', matkl: '02006', price: 18, kg: .02, hsn: '8515', use: 260, units: [['KAR', 100]] }); X.carton.v = from(dealer[1], X.carton, 97, { meins: 'KAR', umrez: 100 }); // in cartons from the first day
 
+  X.pins = mat({ txt: 'Split pin 4 x 40', mtart: 'HIBE', matkl: '02006', price: 1.6, kg: .004, hsn: '7318', use: 900, units: [['KAR', 500]] }); X.pins.v = from(dealer[0], X.pins, 490, { meins: 'KAR', umrez: 500 });
+
   // ---- Parts that sometimes go back
-  X.castings = [['Bearing cover rough 90 mm', 410, 2.6], ['Pump bracket casting', 690, 4.8], ['Coupling guard pressed', 265, 1.4]].map(([txt, price, kg]) => { const m = mat({ txt, price, kg, matkl: '01003', hsn: '7325' }); m.v = from(v[r.int(0, 4)], m); return m; });
+  X.castings = [['Bearing cover rough 90 mm', 410, 2.6], ['Pump bracket casting', 690, 4.8], ['Coupling guard pressed', 265, 1.4], ['Stuffing box casting', 830, 5.1], ['Foot plate welded', 340, 3.7]].map(([txt, price, kg]) => { const m = mat({ txt, price, kg, matkl: '01003', hsn: '7325' }); m.v = from(v[r.int(0, 4)], m); return m; });
 }
 
 export function opening(sys, c) {
   const X = sys.edges.stock, some = (l, f) => l.map(m => ({ matnr: m.matnr, werks: m.werks, lgort: m.lgort, menge: Math.ceil(m.use * f) }));
-  openingStock(sys, c, [...some(X.below, 1.3), ...some(X.shared, 1.5), ...some(X.unit, 1.6), ...some([X.carton], 1.4), ...X.split.flatMap(m => Object.keys(m.types).map((t, i) => ({ matnr: m.matnr, werks: '1010', lgort: '0001', menge: Math.ceil(m.use * (i ? .6 : 1)), charg: t })))], 'Stock small parts');
+  openingStock(sys, c, [...some(X.below, 1.3), ...some(X.shared, 1.5), ...some(X.unit, 1.6), ...some([X.carton, X.pins], 1.4), ...X.split.flatMap(m => Object.keys(m.types).map((t, i) => ({ matnr: m.matnr, werks: '1010', lgort: '0001', menge: Math.ceil(m.use * (i ? .6 : 1)), charg: t })))], 'Stock small parts');
 }
 
 export function history(h) {
   const { sys, c, rng: r, U, last } = h, X = sys.edges.stock, { db } = sys, B = buying(h, r), { at, ok } = B, day = n => addDays(c.start, n), days = daysBetween(c.start, c.end), months = Math.floor(days / 30.4), by = U.by, share = (list, f) => list.map(f);
 
   // ---- Consumables at the depot. Once a month they are bought, every week or two somebody takes some. Now and then more is taken than the books have, because the delivery stands there and is not booked yet.
-  const slots = r.shuffle(X.below.flatMap((_, i) => Array.from({ length: months - 4 }, (_, k) => [i, k + 1]))), plan = new Map(), taken = new Set(), book = (kind, n) => { while (n && slots.length) { const [i, k] = slots.pop(); if ([k - 2, k - 1, k, k + 1, k + 2].some(z => taken.has(i + '/' + z)) || (kind === 'late' && k > months - 7)) continue; taken.add(i + '/' + k); plan.set(i + '/' + k, kind); n--; } };
-  book('late', r.int(1, 2)); book('early', r.int(3, 4)); book('back', r.int(2, 3)); book('long', 1);
+  const slots = r.shuffle(X.below.flatMap((_, i) => Array.from({ length: months - 4 }, (_, k) => [i, k + 1]))), plan = new Map(), taken = new Set(), book = (kind, n) => { while (n && slots.length) { const [i, k] = slots.pop(); if ([k - 2, k - 1, k, k + 1, k + 2].some(z => taken.has(i + '/' + z)) || (['late', 'long'].includes(kind) && k > months - 7)) continue; taken.add(i + '/' + k); plan.set(i + '/' + k, kind); n--; } };
+  { const i = r.int(0, X.below.length - 1); plan.set(`${i}/${months - 3}`, 'never'); taken.add(`${i}/${months - 3}`); } // one delivery is still not booked at the end
+  book('late', r.int(5, 7)); book('long', 3); book('early', r.int(3, 4)); book('back', r.int(2, 3));
   X.below.forEach((m, i) => { m.busy = false; for (let k = 0; k < months; k++) {
     const kind = plan.get(i + '/' + k), d = day(Math.round(k * 30.4) + 2 + i * 3);
     at(d, e => {
       if (m.busy) return; // the last delivery is still not booked
-      const want = Math.max(1, Math.round(Math.max(m.use * 1.1, m.use * 2.1 - Math.max(0, B.stock(m))) * r.int(90, 112) / 100)), netpr = r2(m.price * (1 + k * .004) * r.int(98, 105) / 100), later = kind === 'late' ? r.int(42, 75) : kind === 'long' ? r.int(13, 20) : r.int(2, 5);
+      const want = Math.max(1, Math.round(Math.max(m.use * 1.1, m.use * 2.1 - Math.max(0, B.stock(m))) * r.int(90, 112) / 100)), netpr = r2(m.price * (1 + k * .004) * r.int(98, 105) / 100), later = kind === 'never' ? 999 : kind === 'late' ? r.int(34, 75) : kind === 'long' ? r.int(13, 20) : r.int(2, 5);
       B.order(e, m.v, [{ m, menge: want, netpr: m.v.webre ? undefined : netpr }], (f, o) => {
         const come = addDays(e.date, r.int(6, 9)), receive = (g, more) => { if (B.receive(g, o, more)) at(addDays(g.date, r.int(2, 7)), x => B.bill(x, o)); m.busy = false; };
         if (!kind) return at(come, g => receive(g)); m.busy = true;
@@ -69,33 +72,34 @@ export function history(h) {
   } });
 
   // ---- Split valuation: an order names the type, and the goods lie apart by type
-  const wrong = new Set(), chances = []; for (let k = 2; k < months - 2; k++) X.split.forEach((m, i) => { if ((k + i) % 2 === 0) chances.push(k * 10 + i); }); for (const x of r.shuffle(chances).slice(0, r.int(2, 3))) wrong.add(x); const undone = r.pick(chances.filter(x => !wrong.has(x) && x < (months - 5) * 10));
+  const wrong = new Set(), chances = []; for (let k = 2; k < months - 2; k++) X.split.forEach((m, i) => { if ((k + i) % 2 === 0) chances.push(k * 10 + i); }); for (const x of r.shuffle(chances).slice(0, r.int(6, 8))) wrong.add(x); const undone = r.shuffle(chances.filter(x => !wrong.has(x) && x < (months - 5) * 10)).slice(0, 3);
   X.split.forEach((m, i) => { const have = t => db.one('MCHB', { MATNR: m.matnr, WERKS: '1010', LGORT: '0001', CHARG: t })?.CLABS || 0;
     for (let k = 0; k < months; k++) {
       const d = day(Math.round(k * 30.4) + 5 + i * 4), abroad = (k + i) % 4 === 0 && k > 0, slot = k * 10 + i;
       if ((k + i) % 2 === 0) at(d, e => {
         const v = abroad ? X.abroad : X.home, right = abroad ? ABROAD : HOME, bad = wrong.has(slot), t = bad ? (abroad ? HOME : ABROAD) : right, menge = Math.round(m.use * (abroad ? 1.5 : 1.6) * r.int(90, 110) / 100), go = (e, t) => B.whole(e, v, [{ m, menge, bwtar: t }], abroad ? r.int(26, 38) : r.int(6, 11));
-        if (slot !== undone) return go(e, t); // the wrong type is noticed in time: the item is deleted and ordered again
+        if (!undone.includes(slot)) return go(e, t); // the wrong type is noticed in time: the item is deleted and ordered again
         B.order(e, v, [{ m, menge, bwtar: abroad ? HOME : ABROAD }], (f, o) => at(addDays(f.date, 1), g => ok(g, 'ME22N', U.buyers[+v.lifnr % U.buyers.length], { ebeln: o.ebeln, items: [{ ebelp: '00010', loekz: 'L' }] }) && go(g, right)));
       });
       for (const w of [6, 14, 21, 28]) at(addDays(d, w), e => { const a = have(HOME), b = have(ABROAD), t = r.chance(.75) === a > 0 ? HOME : ABROAD, n = Math.min(t === HOME ? a : b, Math.max(1, m.use / 4 * r.int(80, 120) / 100)); if (n >= 1) B.use(e, m, n, SHOP, { charg: t }); });
     } });
 
   // ---- Quotas. The need of the month goes to the supplier whose turn it is. Some buyers order where they always did.
-  const L = r.shuffle(X.shared), ends = [L[0], ...(r.chance(.5) ? [L[1]] : [])], again = L[2], starts = L[3], early = r.int(5, 8), beside = new Map(); for (const m of r.shuffle(L.filter(m => !ends.includes(m))).slice(0, 2).concat(r.shuffle(L).slice(0, 1))) (beside.get(m) || beside.set(m, new Set()).get(m)).add(r.int(m === starts ? early + 3 : 3, ends.includes(m) ? 6 : months - 3));
+  const L = r.shuffle(X.shared), again = L.splice(0, 3), starts = L.splice(0, 1)[0], ends = L.slice(0, r.int(6, 7)), early = r.int(5, 8), beside = new Map(), own = (m, a, b) => { const l = beside.get(m) || beside.set(m, new Set()).get(m), k = r.int(a, b); l.add(m.step > 1 ? k - k % 2 : k); }; L.push(...again, starts);
+  for (const m of r.shuffle(L).slice(0, r.int(7, 9))) own(m, m === starts ? early + 3 : 4, ends.includes(m) ? 5 : months - 3); for (const m of r.shuffle(ends).slice(0, 2)) own(m, 21, months - 2); // after the quota has ended anybody may deliver
   if (inBuild('logistics')) for (const m of L) { // the buyers who keep the quotas (MEQ1) come with that area
-    const [a, b, d, other] = m.sellers, quotas = [[a, 50], [b, 30], [d, 20]], make = (e, items, vdatu, bdatu) => ok(e, 'MEQ1', r.pick(by.sourcing || U.buyers), { matnr: m.matnr, werks: '1010', vdatu, bdatu, items: items.map(([v, quote]) => ({ lifnr: v.lifnr, quote })) }), stop = ends.includes(m) ? day(r.int(290, 420)) : m === again ? day(r.int(300, 460)) : '99991231';
-    if (m === starts) at(day(early * 30), e => make(e, quotas, addDays(e.date, 1))); else at(day(1), e => make(e, r.chance(.5) ? quotas : quotas.slice(0, 2), e.date, stop)); if (m === again) at(addDays(stop, -8), e => make(e, [[a, 40], [d, 60]], addDays(stop, 1)));
-    for (let k = 0; k < months; k++) { const on = day(Math.round(k * 30.4) + 4 + X.shared.indexOf(m) * 5);
-      at(on, e => { const menge = Math.max(10, Math.round(m.use * r.int(85, 115) / 1000) * 10), side = beside.get(m)?.has(k) || (m === starts && k === 2), user = db.one('MARC', { MATNR: m.matnr, WERKS: '1010' }) && U.planners[+m.matnr % U.planners.length];
+    const [a, b, d, other] = m.sellers, quotas = [[a, 50], [b, 30], [d, 20]], make = (e, items, vdatu, bdatu) => ok(e, 'MEQ1', r.pick(by.sourcing || U.buyers), { matnr: m.matnr, werks: '1010', vdatu, bdatu, items: items.map(([v, quote]) => ({ lifnr: v.lifnr, quote })) }), stop = ends.includes(m) ? day(r.int(240, 580)) : again.includes(m) ? day(r.int(300, 460)) : '99991231';
+    if (m === starts) at(day(early * 30), e => make(e, quotas, addDays(e.date, 1))); else at(day(1), e => make(e, r.chance(.5) ? quotas : quotas.slice(0, 2), e.date, stop)); if (again.includes(m)) at(addDays(stop, -8), e => make(e, [[a, 40], [d, 60]], addDays(stop, 1)));
+    for (let k = 0; k < months; k += m.step) { const on = day(Math.round(k * 30.4) + 4 + X.shared.indexOf(m) * 5 % 29);
+      at(on, e => { const menge = Math.max(10, Math.round(m.use * m.step * r.int(85, 115) / 1000) * 10), side = beside.get(m)?.has(k) || (m === starts && k === 2), user = db.one('MARC', { MATNR: m.matnr, WERKS: '1010' }) && U.planners[+m.matnr % U.planners.length];
         if (side) return B.whole(e, other, [{ m, menge }]);
         const pr = ok(e, 'ME51N', user, { items: [{ matnr: m.matnr, werks: '1010', menge, lgort: '0001', ekgrp: '001', lfdat: addDays(e.date, 12) }] }); if (!pr) return;
         const go = f => { const x = db.one('EBAN', { BANFN: pr.banfn, BNFPO: '00010' }); if (x.FRGRL) return h.approved(f, pr.banfn, go); const v = m.sellers.find(v => v.lifnr === x.FLIEF) || a; B.whole(f, v, [{ m, menge, banfn: pr.banfn, bnfpo: 10, eindt: x.LFDAT }]); }; at(addDays(e.date, 1), f => go(f)); });
-      for (const w of [5, 12, 20, 27]) at(addDays(on, w), e => { const have = B.stock(m); if (have > 0) B.use(e, m, Math.min(have, m.use / 4 * r.int(80, 118) / 100), r.pick([SHOP, SHOP, '0000101200'])); }); }
+      for (const w of m.step > 1 ? [5, 12, 20, 27, 35, 44, 52] : [5, 12, 20, 27]) at(addDays(on, w), e => { const have = B.stock(m); if (have > 0) B.use(e, m, Math.min(have, m.use / 4 * r.int(80, 118) / 100), r.pick([SHOP, SHOP, '0000101200'])); }); }
   }
 
   // ---- The base unit changes. The stock is used up first, because SAP asks for that. The supplier still sells the same can, so his price stays and only the conversion is new.
-  const change = r.shuffle(X.unit), keep = change.length - r.int(2, 4); change.forEach((m, i) => {
+  const change = r.shuffle(X.unit), keep = change.length - r.int(6, 7); change.forEach((m, i) => {
     const when = i < keep ? null : day(r.int(230, 560)), rounds = Math.floor(days / 45); m.now = 1;
     for (let k = 0; k < rounds; k++) { const d = day(k * 45 + 8 + i * 3); if (when && d > addDays(when, -40) && d <= addDays(when, 6)) continue;
       at(d, e => { if (m.hold) return; B.whole(e, m.v, [{ m, menge: Math.max(2, Math.round(m.use * 1.45 * r.int(90, 110) / 100)) }], undefined, undefined, 26); });
@@ -108,10 +112,10 @@ export function history(h) {
   // Changed before anything was posted. And one that is ordered in cartons and counted in pieces from the start
   at(day(r.int(20, 60)), e => { const m = X.fresh; if (!ok(e, 'MM02', U.masterData[0], { matnr: m.matnr, meins: 'SET', umrez: 1, umren: 1 })) return; m.meins = 'SET'; });
   for (let k = 3; k < months; k += 2) at(day(Math.round(k * 30.4)), e => { const m = X.fresh, v = m.v; if (m.meins === 'SET') B.whole(e, v, [{ m, menge: m.use * 2, netpr: m.price }], 7, f => { for (const w of [2, 12, 25, 40]) at(addDays(f.date, w), g => B.use(g, m, Math.min(B.stock(m), m.use / 2), PLANT_SERVICE)); }); });
-  for (let k = 0; k < months; k++) { const m = X.carton, d = day(Math.round(k * 30.4) + 9); at(d, e => B.whole(e, m.v, [{ m, menge: r.int(2, 3) }])); for (const w of [8, 17, 26]) at(addDays(d, w), e => B.use(e, m, Math.min(B.stock(m), m.use / 3 * r.int(80, 115) / 100), SHOP)); }
+  for (const m of [X.carton, X.pins]) for (let k = 0; k < months; k++) { const d = day(Math.round(k * 30.4) + (m === X.pins ? 17 : 9)); at(d, e => B.whole(e, m.v, [{ m, menge: r.int(2, 3) }])); for (const w of [8, 17, 26]) at(addDays(d, w), e => B.use(e, m, Math.min(B.stock(m), m.use / 3 * r.int(80, 115) / 100), SHOP)); }
 
   // ---- Bad parts go back after the bill was paid. Some suppliers send a credit memo or new parts, from others nobody has asked for it.
-  const ways = [...Array(r.int(3, 5)).fill('none'), ...Array(r.int(1, 2)).fill('credit'), ...Array(r.int(1, 2)).fill('again'), ...Array(2).fill('')]; r.shuffle(ways).forEach((way, i) => at(day(12 + Math.round(i * (days - 170) / ways.length) + r.int(0, 20)), e => { const m = X.castings[i % 3], menge = r.int(3, 9) * 10;
+  const ways = [...Array(r.int(7, 9)).fill('none'), ...Array(r.int(2, 3)).fill('credit'), ...Array(2).fill('again'), ...Array(2).fill('')]; r.shuffle(ways).forEach((way, i) => at(day(12 + Math.round(i * (days - 170) / ways.length) + r.int(0, 20)), e => { const m = X.castings[i % 5], menge = r.int(3, 9) * 10;
     B.order(e, m.v, [{ m, menge }], (f, o) => at(addDays(e.date, r.int(7, 12)), g => { const got = B.receive(g, o); if (!got) return; at(addDays(g.date, r.int(2, 6)), x => { const inv = B.bill(x, o); if (!inv) return; for (const w of [9, 70, 100]) at(addDays(x.date, w), y => B.use(y, m, Math.min(Math.max(0, B.stock(m) - menge * .4), menge * .3), '0000101200'));
       if (way) B.paid(x, o, inv, y => at(addDays(y.date, r.int(3, 16)), z => { const n = Math.min(B.stock(m), Math.max(2, Math.round(menge * r.int(8, 30) / 100))); if (n < 1 || !B.back(z, o, n)) return; if (way === 'credit') at(addDays(z.date, r.int(6, 18)), w => B.bill(w, o, got, { credit: true, menge: n })); if (way === 'again') at(addDays(z.date, r.int(6, 15)), w => B.receive(w, o, { menge: n })); })); }); })); }));
 }

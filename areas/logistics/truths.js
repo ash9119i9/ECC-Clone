@@ -28,7 +28,7 @@ export function derive(sys, c) {
   for (const [o, used] of few(near.sort((a, b) => b[1] - a[1]), 12)) add('MAVERICK_PO_DECOY', `${o.e}/${o.i}`, { note: used ? 'The contract was used up on that day' : 'No contract was valid on that day' });
 
   // Delivery costs: billed twice, or never billed
-  const fi = x => { const b = q(`SELECT BUKRS,BELNR,GJAHR FROM BKPF WHERE AWTYP='RMRP' AND AWKEY=?`, x.belnr + x.gjahr)[0]; return b && !db.one('RBKP', { BELNR: x.belnr, GJAHR: x.gjahr }).STBLG ? `${b.BUKRS}/${b.BELNR}/${b.GJAHR}` : null; };
+  const fi = x => { const b = q(`SELECT BUKRS,BELNR,GJAHR FROM BKPF WHERE MANDT='800' AND AWTYP='RMRP' AND AWKEY=?`, x.belnr + x.gjahr)[0]; return b && !db.one('RBKP', { BELNR: x.belnr, GJAHR: x.gjahr }).STBLG ? `${b.BUKRS}/${b.BELNR}/${b.GJAHR}` : null; };
   for (const [a, b, xblnr] of N?.freightTwice || []) { const k = [fi(a), fi(b)]; if (k[0] && k[1]) add('FREIGHT_DUPLICATE', k.sort().join('+'), { note: `Consignment note ${xblnr}` }); }
   const bills = q(`SELECT z.EBELN e, z.EBELP i, GROUP_CONCAT(DISTINCT z.BELNR||z.GJAHR) l FROM EKBZ z WHERE z.VGABE='2' AND z.KSCHL IN ('FRA1','FRC1') GROUP BY z.EBELN,z.EBELP,z.STUNR,z.ZAEHK HAVING COUNT(DISTINCT z.BELNR)=2 AND SUM(z.MENGE)<=(SELECT ${NET('y', '1')} FROM EKBZ y WHERE y.MANDT=z.MANDT AND y.EBELN=z.EBELN AND y.EBELP=z.EBELP AND y.STUNR=z.STUNR AND y.ZAEHK=z.ZAEHK)+0.0005 ORDER BY 1,2`);
   for (const x of few(bills, 6)) { const k = x.l.split(',').map(y => fi({ belnr: y.slice(0, 10), gjahr: y.slice(10) })); if (k[0] && k[1]) add('FREIGHT_DUPLICATE_DECOY', k.sort().join('+'), { note: 'Two bills for two part deliveries' }); }
@@ -60,8 +60,8 @@ function idle(sys, add) {
 
 // Bins that no longer agree with the stock. It runs with the other old damage, after the books were checked.
 export function damage(sys) {
-  const { db } = sys, r = sys.rng.fork('logistics damage'), list = r.shuffle(db.select('LQUA', { LGNUM: WH, LGTYP: { op: '<', v: '900' }, AUSME: 0, EINME: 0, BESTQ: '', GESME: { op: '>', v: 4 } }, { order: 'LQNUM' })), done = new Set();
-  for (const x of list) { if (done.size >= r.int(1, 3)) break; if (done.has(x.MATNR)) continue; const d = Math.max(1, Math.floor(x.GESME * r.int(10, 60) / 100)) * (r.chance(0.5) ? 1 : -1), n = r3(x.GESME + d); done.add(x.MATNR); db.update('LQUA', { LGNUM: x.LGNUM, LQNUM: x.LQNUM }, { GESME: n, VERME: n });
+  const { db } = sys, r = sys.rng.fork('logistics damage'), list = r.shuffle(db.select('LQUA', { LGNUM: WH, LGTYP: { op: '<', v: '900' }, AUSME: 0, EINME: 0, BESTQ: '', GESME: { op: '>', v: 4 } }, { order: 'LQNUM' })), done = new Set(), many = r.int(6, 8);
+  for (const x of list) { if (done.size >= many) break; if (done.has(x.MATNR)) continue; const d = Math.max(1, Math.floor(x.GESME * r.int(10, 60) / 100)) * (r.chance(0.5) ? 1 : -1), n = r3(x.GESME + d); done.add(x.MATNR); db.update('LQUA', { LGNUM: x.LGNUM, LQNUM: x.LQNUM }, { GESME: n, VERME: n });
     sys.truth.push({ kind: 'QUANT_MISMATCH', sub: 'transactions', key: `${WH}/${x.MATNR}`, expected: { difference: d }, note: 'The bins and the storage location show different quantities' }); }
 }
 

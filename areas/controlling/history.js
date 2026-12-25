@@ -24,8 +24,9 @@ export function history(h) {
   const ap = () => mostly(U.ap), bill = (e, r, { bukrs, v, items, text, back = true }) => { const budat = back ? posted(e) : e.date; return run(e, 'FB60', ap(), { bukrs, lifnr: v.lifnr, bldat: addDays(budat, -r.int(1, 9)), budat, xblnr: ref(r, e, v), bktxt: text.slice(0, 25), items: items.map(i => ({ sgtxt: text.slice(0, 50), ...i })) }); };
   const planted = new Set([...notes.gone, ...notes.wrong, ...notes.twins.flat(), ...(notes.pairs || []).flat(), notes.cabinet, ...notes.project].map(a => a.bukrs + a.anln1 + a.anln2));
   // Assets in use, with their value and place. Those with a hidden problem stay as they are.
+  const others = new Set(sys.group?.plants.map(p => p.werks)); // the new plants look after their own assets (areas/group/08-assets.js)
   const active = (e, more = '') => db.query(`SELECT a."BUKRS" bukrs, a."ANLN1" anln1, a."ANLN2" anln2, a."ANLKL" anlkl, a."TXT50" txt50, a."ZUGDT" zugdt, a."IVDAT" ivdat, a."INKEN" inken, z."KOSTL" kostl, z."WERKS" werks, z."ADATU" adatu, v."KANSW"+v."ANSWL" cost, v."KNAFA"+v."NAFAP" acc FROM "ANLA" a JOIN "ANLZ" z ON z."MANDT"=a."MANDT" AND z."BUKRS"=a."BUKRS" AND z."ANLN1"=a."ANLN1" AND z."ANLN2"=a."ANLN2" AND z."BDATU"='99991231'
-    JOIN "ANLC" v ON v."MANDT"=a."MANDT" AND v."BUKRS"=a."BUKRS" AND v."ANLN1"=a."ANLN1" AND v."ANLN2"=a."ANLN2" AND v."AFABE"='01' AND v."GJAHR"=? WHERE a."DEAKT"='00000000' AND a."ANLKL"<>'00004000' AND a."BUKRS" IN (${BUKRS.map(b => `'${b}'`).join(',')}) ${more} ORDER BY a."BUKRS",a."ANLN1",a."ANLN2"`, fiscal(e.date).gjahr).filter(a => a.cost > 0 && !planted.has(a.bukrs + a.anln1 + a.anln2));
+    JOIN "ANLC" v ON v."MANDT"=a."MANDT" AND v."BUKRS"=a."BUKRS" AND v."ANLN1"=a."ANLN1" AND v."ANLN2"=a."ANLN2" AND v."AFABE"='01' AND v."GJAHR"=? WHERE a."DEAKT"='00000000' AND a."ANLKL"<>'00004000' AND a."BUKRS" IN (${BUKRS.map(b => `'${b}'`).join(',')}) ${more} ORDER BY a."BUKRS",a."ANLN1",a."ANLN2"`, fiscal(e.date).gjahr).filter(a => a.cost > 0 && !planted.has(a.bukrs + a.anln1 + a.anln2) && !others.has(a.werks));
   const nameOf = a => a.anln1.replace(/^0+/, '') + (a.anln2 === '0000' ? '' : '-' + a.anln2), monthEnd = d => addDays(next(d.slice(0, 6) + '01'), -1);
 
   // ---------- Month end. One month a department's cost centre is locked over the last night, so its assets are left out of the depreciation run.
@@ -84,14 +85,15 @@ export function history(h) {
   for (const d of months) { if (d.slice(4, 6) === '03') plan(d, rp.int(12, 20), e => { run(e, 'KP06', co(0), { gjahr: d.slice(0, 4), plans: costPlan(db, rp, d.slice(0, 4), 1.06, behind(d)) }); run(e, 'KP46', co(0), { gjahr: d.slice(0, 4), plans: figurePlan() }); }); if (d.slice(4, 6) === '09') plan(d, rp.int(8, 18), e => run(e, 'KP06', co(0), { gjahr: d.slice(0, 4), versn: '001', plans: costPlan(db, rp, d.slice(0, 4), 1 + rp.int(-3, 9) / 100, behind(d)) })); }
 
   // ---------- Loans. The term loan pays most of what the machines cost and goes back in quarterly instalments. The cash credit covers the days between paying and being paid: it is drawn when the account runs low and goes back as soon as money comes in.
+  const size = b => share(b) * (b === '1000' && sys.group ? 1 + 0.25 * sum(sys.group.plants, p => p.weight) : 1); // the new plants need more money between paying and being paid
   const TERM = acc(165000), CREDIT = acc(165100), rs = fork('loan'), spent = { 1000: 0, 2000: 0 }, due = { 1000: 0, 2000: 0 }, owed = (b, hkont) => Math.max(0, r2(-balance(db, b, hkont, sys.now))), round = (v, to = 1e5) => Math.max(0, Math.round(v / to) * to);
   const entry = (e, b, text, hkont, debit, wrbtr) => wrbtr > 0 && run(e, 'FB50', U.accountant, { bukrs: b, budat: e.date, text, items: [{ hkont, shkzg: debit ? 'S' : 'H', wrbtr }, { hkont: ACC.bank, shkzg: debit ? 'H' : 'S', wrbtr }] });
   for (let d = c.start; d <= last; d = addDays(d, 1)) for (const b of BUKRS) {
     at(d, '234500', () => { due[b] += owed(b, CREDIT) * 0.0965 / 365; });
-    const cash = e => balance(db, b, ACC.bank, e.date) + Math.min(0, balance(db, b, ACC.bankOut, e.date) + balance(db, b, acc(113101), e.date)), draw = (e, have) => entry(e, b, 'Cash credit drawn', CREDIT, false, round((5.5e7 + 2.5e7 * rs.next()) * share(b) - have));
+    const cash = e => balance(db, b, ACC.bank, e.date) + Math.min(0, balance(db, b, ACC.bankOut, e.date) + balance(db, b, acc(113101), e.date)), draw = (e, have) => entry(e, b, 'Cash credit drawn', CREDIT, false, round((5.5e7 + 2.5e7 * rs.next()) * size(b) - have));
     if (!off(d)) at(d, '184500', e => { const have = cash(e); if (have < 0) draw(e, have); }); // large payments of the afternoon, before the bank takes them
     if (!off(d)) at(d, clock(), e => {
-      const s = share(b), have = cash(e), used = owed(b, CREDIT);
+      const s = size(b), have = cash(e), used = owed(b, CREDIT);
       if (have < 3.5e7 * s) draw(e, have);
       else if (used && have > (7 + 2 * rs.next()) * 1e7 * s) entry(e, b, 'Cash credit repaid', CREDIT, true, Math.min(used, round(have - (4.5e7 + 1.5e7 * rs.next()) * s)));
     });
@@ -102,8 +104,8 @@ export function history(h) {
     at(nth(d, 4), clock(), e => { const v = r2(owed(b, TERM) * 0.0915 / 12); if (v > 0) entry(e, b, 'Interest term loan', acc(240000), true, v); });
     if (['01', '04', '07', '10'].includes(d.slice(4, 6))) at(nth(d, 5), clock(), e => { const back = round(owed(b, TERM) * 0.05); if (back) entry(e, b, 'Term loan instalment', TERM, true, back); });
     if (['02', '05', '08', '11'].includes(d.slice(4, 6))) at(nth(d, 10), clock(), e => {
-      const draw = round(spent[b] * 0.72), idle = !owed(b, CREDIT) && balance(db, b, ACC.bank, e.date) > 1.1e8 * share(b); spent[b] = 0; if (draw && !idle) entry(e, b, 'Term loan drawn', TERM, false, draw);
-      if (idle) entry(e, b, 'Term loan paid back early', TERM, true, Math.min(owed(b, TERM), round(2.5e7 * share(b))));
+      const draw = round(spent[b] * 0.72), idle = !owed(b, CREDIT) && balance(db, b, ACC.bank, e.date) > 1.1e8 * size(b); spent[b] = 0; if (draw && !idle) entry(e, b, 'Term loan drawn', TERM, false, draw);
+      if (idle) entry(e, b, 'Term loan paid back early', TERM, true, Math.min(owed(b, TERM), round(2.5e7 * size(b))));
     });
   }
 
@@ -151,6 +153,12 @@ export function history(h) {
     if (U.by.assetacc && sys.allowed(man, 'F-92') && buyer.length && rd.chance(0.4)) { const k = rd.pick(buyer), code = k.r === home(a.bukrs) ? 'A1' : 'A3'; return run(e, 'F-92', man, { ...id, kunnr: k.k, mwskz: db.count('T007A', { KALSM: 'TAXINN', MWSKZ: code }) ? code : undefined, budat, revenue, text: 'Sold ' + nameOf(a) }); }
     if (run(e, 'ABAON', man, { ...id, budat, revenue, text: 'Sold ' + nameOf(a) }).ok) plan(e, rd.int(0, 12), f => entry(f, a.bukrs, 'Sale of asset ' + nameOf(a), acc(825000), false, revenue));
   });
+  // Old machines of the factory leave too: worn out, or sold to a dealer. Maintenance keeps its own record of them and is not always told.
+  const old = fork('old machines'); if (sys.master.maintenance) for (const d of old.shuffle(months.slice(1, -1)).slice(0, Math.round(old.int(13, 16) * Math.min(1, months.length / 24)))) plan(d, old.int(2, 24), e => {
+    const linked = new Set(db.query(`SELECT DISTINCT "ANLNR" a FROM "ILOA" WHERE "MANDT"=? AND "BUKRS"='1000' AND "ANLNR"<>''`, db.mandt).map(x => x.a)), list = active(e).filter(a => a.bukrs === '1000' && a.anln2 === '0000' && linked.has(a.anln1) && a.zugdt < addDays(e.date, -1500) && usable(a.bukrs, e.date).includes(a.kostl)).sort((a, b) => (a.cost + a.acc) / a.cost - (b.cost + b.acc) / b.cost); if (!list.length) return;
+    const a = old.pick(list.slice(0, 12)), id = { bukrs: '1000', anln1: a.anln1, anln2: a.anln2 }, budat = posted(e), why = old.pick(['Worn out', 'Scrapped', 'Sold to dealer', 'Replaced by new one', 'Damaged']) + ' ' + nameOf(a), revenue = Math.round(a.cost * old.int(3, 14) / 1e5) * 1000;
+    if (!why.startsWith('Sold') || revenue < 1000) return run(e, 'ABAVN', man, { ...id, budat, text: why.replace('Sold to dealer', 'Scrapped') }); if (run(e, 'ABAON', man, { ...id, budat, revenue, text: why }).ok) plan(e, old.int(0, 12), f => entry(f, '1000', 'Sale of asset ' + nameOf(a), acc(825000), false, revenue));
+  });
   const rv = fork('move');
   for (const d of months) for (let i = rv.int(0, 3); i > 0; i--) plan(d < c.start ? c.start : d, rv.int(2, 26), e => { const list = active(e).filter(a => ['00003000', '00003200', '00003300', '00002000'].includes(a.anlkl) && a.adatu < addDays(e.date, -60)); if (!list.length) return; const a = rv.pick(list), open = usable(a.bukrs, e.date).filter(k => k !== a.kostl && k !== LATE.kostl && (a.anlkl !== '00002000' || plantOf(k) === a.werks)); if (!open.includes(a.kostl) && !usable(a.bukrs, e.date).includes(a.kostl) || !open.length) return; run(e, 'AS02', man, { bukrs: a.bukrs, anln1: a.anln1, anln2: a.anln2, from: e.date.slice(0, 6) + '01', set: place(rv, rv.pick(open)) }); });
   // The yearly count in January and February takes those that were not counted for the longest time. What cannot be found keeps its old date.
@@ -169,9 +177,9 @@ export function history(h) {
     const rp = fork('campaign' + e.date + name), campaign = type === 'ZMKT' && rp.chance(0.6) && (bukrs === '1000' ? rp.pick([['10', '01'], ['10', '01'], ['20', '02'], ['20', '03']]) : ['30', '05']); // paid by one group of customers
     const made = run(e, 'KO01', user, { auart: type, bukrs, text: `${name} ${e.date.slice(4, 6)}/${e.date.slice(0, 4)}`, kostv, by: 'Dept ' + kostv.slice(4), rules: type !== 'ZINV' && setup ? [{ konty: 'KS', kostl: kostv, prozs: 100 }] : undefined }); if (!made.ok) return; if (campaign && setup) run(e, 'KO02', user, { aufnr: made.result.aufnr, rules: [{ konty: 'PSG', pa: { VKORG: bukrs, VTWEG: campaign[0], KDGRP: campaign[1] }, prozs: 100 }] }); const { aufnr } = made.result, budget = type === 'ZINV' || ro.chance(0.75);
     if (budget) run({ ...e, time: later(e.time) }, 'KO22', user, { aufnr, gjahr: fiscal(e.date).gjahr, value }); plan(e, ro.int(0, 2), f => run(f, 'KO02', user, { aufnr, release: true }));
-    const nr = budget ? ++budgets : 0, forced = nr === 2 || nr === 5, factor = forced ? 1.22 : ro.weighted([[0.55 + ro.next() * 0.35, 6], [0.92 + ro.next() * 0.07, 2], [1.06 + ro.next() * 0.35, 1.6]]), n = ro.int(2, 6), goal = value * factor; let day = 3, rest = goal;
+    const nr = budget ? ++budgets : 0, forced = nr === 2 || nr === 5, above = nr > 5 && nr % 10 === 2 /* some always go over their budget, whatever the dice say */, dice = forced ? 1.22 : ro.weighted([[0.55 + ro.next() * 0.35, 6], [0.92 + ro.next() * 0.07, 2], [1.06 + ro.next() * 0.35, 1.6]]), factor = above ? Math.max(dice, 1.24) : dice, n = ro.int(2, 6), goal = value * factor; let day = 3, rest = goal;
     for (let i = 0; i < n; i++) { const v = i === n - 1 ? rest : rest * (0.25 + ro.next() * 0.35); rest -= v; day += ro.int(3, 26); const [key, hkont] = ro.weighted(COSTS[type].map(([a, b, w]) => [[a, b], w])); plan(e, day, f => bill(f, ro, { bukrs, v: vendors[vendors[key].bukrs.includes(bukrs) ? key : 'adv'], text: name, back: false, items: [{ hkont: acc(hkont), aufnr, wrbtr: Math.max(500, Math.round(v)), mwskz: tax(vendors[key], bukrs) }] })); }
-    if (budget && factor > 1.05 && (forced ? nr === 5 : ro.chance(0.5))) plan(e, Math.round(day * 0.7), f => run(f, 'KO24', user, { aufnr, gjahr: fiscal(f.date).gjahr, value: Math.ceil(value * (factor - 0.98) / 5000) * 5000 }));
+    if (budget && dice > 1.05 && (forced ? nr === 5 : ro.chance(0.5) && !above)) plan(e, Math.round(day * 0.7), f => run(f, 'KO24', user, { aufnr, gjahr: fiscal(f.date).gjahr, value: Math.ceil(value * (factor - 0.98) / 5000) * 5000 }));
     ending(e, day + ro.int(8, 35), { aufnr, type, bukrs, kostv, user, name });
   };
   // Finished orders are settled and closed. An investment order hands its costs to a new asset.

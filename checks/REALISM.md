@@ -1,5 +1,230 @@
 # How close is this database to a real ECC 6.0?
 
+## Round 9: the large company (25 December 2026)
+
+`--scale large` adds sixteen plants to the normal company: eleven factories, three distribution centres and two service plants, all in company code 1000. They work through the same transactions as the normal plants. This section says what they lack or simplify, and what was written from memory.
+
+### Plants, people, payroll, maintenance and fixed assets
+
+**From memory, not looked up**
+- Postal codes, dialling codes and names of the industrial estates of the towns are close to the real ones, the house numbers are invented. The names of the people fit the region.
+- One GST registration for each state (J_1BBRANCH). The section code for tax deducted is still one for the whole company. Two plants in the same state share one business place.
+- Values of T161V and T161W for stock transfer orders, the codes of the sales offices, the unloading and transport zones.
+- Professional tax follows the table of Maharashtra for everybody. In reality each state has its own, and some have none (Haryana, Punjab until 2018, Rajasthan).
+- State insurance and provident fund: the prefixes of the offices look right, the numbers behind them are invented.
+
+**Simplified on purpose**
+- The new plants have four payroll areas (RW west, RS south, RN north, RE east). SAP splits one posting run over several documents when it gets too large. Here one run makes one document, and a document can have at most 999 lines. One area for 2,000 people and 160 cost centres would break that limit.
+- The plants came into this HR system one after the other in 2023. That is why their personnel numbers lie together and older records were entered on that day.
+- Users of the new plants stay for the whole two years. Only people without a user join and leave.
+- Leave of the new plants is typed in by the HR department. Nobody there uses the portal for it.
+- Maintenance has about one order for each factory and day. A real factory of 200 people would have more.
+- Work by service firms is paid as an overhead and is not on the maintenance orders.
+- Fixed assets of the new plants: the central asset accountant keeps all of them, the plants have none of their own. Bills for assets come from the suppliers that the normal plants use.
+- An asset that moves to a plant in another state gets a new place and cost centre only. In reality GST needs a tax invoice between the two registrations.
+- Machines that have an equipment record are not moved between plants. What is moved are vehicles, furniture, computers, office equipment, tools and racks.
+- The names of the plants' buildings and the values of land and buildings are guesses that fit the size of the plant.
+- A bill for assets carries the plant on its asset lines (BSEG-WERKS), so that the tax goes to the business place of that plant. From memory: whether SAP fills this field in F-90 by itself was not looked up.
+
+### Suppliers, customers and materials
+
+**Well known (public SAP help, table browsers such as se80.co.uk / leanx.eu, everyday use)**
+- Tables and fields: LFA1 LFB1 LFM1 LFBK BNKA LFBW ADRC, KNA1 KNB1 KNVV KNVP KNKK KNMT KNVI, MARA MAKT MARM MARC MARD MBEW MLAN MVKE, MAST STKO STPO STAS, MAPL PLKO PLPO PLAS, MKAL, EINA EINE EORD A017 KONH KONP, KEKO KEPH.
+- PIR category 0, source list with fixed supplier (FLIFN), price control S for made goods and V for bought ones, price unit PEINH, MRP types PD / VB / ND, lot sizes EX / FX / W2 / MB, special procurement key in MARC-SOBSL with T460A, plant transfer = procurement type U in T460A.
+- GSTIN = 2 digits state + PAN + entity number + Z + check character. Ours have the right shape and on purpose a wrong check character, so none can be the number of a real firm.
+- IFSC = 4 letters bank, a zero, 6 characters branch.
+- Opening: 561 for stock, clearing account against ledger account; open items by F-22/F-27 (customers) and FB60/FB65 (suppliers), one line per bill with its own due date.
+
+**From memory, not checked against a source**
+- Procurement keys 'PA', 'PB' … for transfer from another plant are our own (customer) keys. SAP delivers '40' as the example; a company with several supplying plants makes one key per supplying plant.
+- HSN codes per kind of goods: chapter level is certain (72/73 steel, 84 machines, 85 electrical, 40 rubber, 32 paints, 48 cartons). The last four digits were picked from memory of the tariff.
+- 12 % or 18 % for cartons (4819): both appear in real info records of 2023 to 2025 because the rate depends on the kind of box. Our data has both.
+- Prices of steel, bearings, motors, castings and panels: order of size of the Indian market of 2023/24, estimated.
+- Number intervals: own external intervals for the new plants in the same number range objects (KREDITOR, DEBITOR, MATERIALNR). Common after a carve-in of plants, the exact limits are ours.
+- Payment behaviour, share of unused records (5.5 % of suppliers, 5 % of customers, 2 % of materials) and of double suppliers (1 %): plain estimates, no source.
+- Material status in MARC-MMSTA for a blocked part: key from the existing customizing of this company.
+
+**Left out on purpose**
+- Duty conditions for imported goods (group ZIMP): the info records hold the price in foreign money only.
+- One production version per product. A second version with other lot size limits would be normal for perhaps one product in ten.
+
+**Quality (added later)**
+- Inspection types 01 (goods receipt for a purchase order), 03 (in production), 04 (goods receipt from production), QMAT, plan type Q, QPMK, PLMK: well known.
+- Characteristics and tolerances (run-out 0.05 mm, noise 68 to 78 dB, paint 80 micron) and the shares (60 % of the products, 30 % of the machined parts, 6 to 10 raw materials a factory): estimates from memory.
+- Opening stock: products 20 to 38 days of use, raw parts 32 to 52 days plus long delivery times. About 90 days of cost per factory, usual for machine builders as far as remembered.
+
+### Buying and production
+
+- **Two ways to an order.** Parts of parts lists come from the planning run (MDBT once a week per factory, requisitions with ESTKZ B, one order per supplier on Monday). Everything else is ordered at its reorder point, twice a week per plant. A real company would often use ME59N for the first way; here a buyer writes ME21N with reference to the requisition.
+- **Shares** (late, partial, missing, changed, disputed) are those of the measured company (simulation/calibration.json), for the orders that don't come from the planning run, as checks/measure.js counts them. Orders of the planning run are calmer: 7 % come in two parts, 8 % of the bills have another price.
+- **Reorder points** follow the sales plan first and after two months what really left the store. SAP does this with the forecast (MP38 and automatic reorder point, MRP type VM). Here MARC-MINBE is not rewritten, so a real planner would see an older number there. Our own simplification.
+- **Overheads of an order.** Each new plant has its own cost centres for the overhead rates. In SAP the credit key of the costing sheet holds one cost centre per valuation area; here the plant decides. The split 41/26/19/14 between maintenance, quality, planning and tools is invented.
+- **Month end** runs for all new factories together in the night of the 1st: CO43, KKAO, KKS1, CO88 with a list of plants. In SAP these are variants per plant or the schedule manager. From memory.
+- **Shop floor.** Machines have a limited capacity per shift and an order waits until its parts are there (missing parts check). After some days the scheduler makes the lot smaller (CO02). Orders that wait longer than about six weeks are deleted.
+- **Scrap** is about two pieces in a hundred over an order, half a piece in a hundred for finished products. From memory of machine shops, not measured.
+- **Stock counts** are cycle counts of one store a month and a larger one in March. About eight counted items in a hundred differ, by up to 3.5 %. From memory.
+- **Departments** fetch what they need once a week with movement type 201, without a reservation. Real plants use reservations (MB21) for a part of it.
+- **Not there in the new plants:** subcontracting, batches, make to order, co-products and serial numbers in production. They exist in the normal plants only.
+- **Forecast.** MP38 runs monthly for each factory and counts sales and transfers. The planner never goes below nine tenths of the sales plan (own rule, field KOPRW, as a corrected value in MP30 would do), otherwise a month with missing parts would lower the forecast and then production.
+- **Planning horizon** of the weekly MDBT is 26 weeks here, not the whole horizon, to keep the run short. Safety stocks and delivery times are written once at the start (9 days of need for own parts, 14 and more for bought ones) and not kept up by anybody.
+- **Late deliveries.** About six lines in a hundred outside the planning run come 20 to 45 days too late. Invented so that the measured share within 34 days (90 %) fits.
+
+### Selling and money
+
+- **Transfer between two states with tax.** Both plants belong to company code 1000 but have a GSTIN per state, so the transfer is a taxable supply (IGST). Inside a state nothing is taxed. In a real system the sender makes a tax invoice from the delivery (SD billing for a stock transport order, or J_1IG_INV) and the receiver books the input tax with J_1IG_INV as well. Here both sides are plain G/L documents (FB50): sender 175090 to 175012, receiver 154012 to 175090, the invoice number in the reference and the purchase order in the assignment, cleared every month by F.13. From memory, not checked against a system. The amounts and the tax that is paid on the 20th are right, the billing document is missing.
+- **The value of a transfer** is the standard price of the goods moved. A real company often invoices at cost plus ten percent. From memory.
+- **Goods go in two steps** (351, then 101) without a delivery, as between the two old plants. Most real distribution centres use a delivery (movement type 641).
+- **Repairs** are normal orders with labour hours and spare parts, blocked for billing until the machine is ready. SAP also has a repair order of its own (RAS) with the customer's machine in special stock. That is missing.
+- **Customer money on the statement.** About two customers in five are found by the statement (FF_5) by the invoice numbers in the text. The others are typed in with F-28. The external code NCOL for money of customers is invented: every Indian bank has its own.
+- **Dealer incentives** are set aside every month and given as F-27 credit memos every quarter. SAP would use rebate agreements (VBO1).
+- **Orders by message.** Only the five largest makers of machines send their orders by EDI; about one customer in five uses the dealer portal, the rest call, write or mail.
+- **Cash credit.** The large company uses the same cash credit and the same rules as the normal one, with limits that grow with the weight of the new plants (areas/controlling/history.js). A real company of this size has several banks; here the new plants use the bank account of company code 1000.
+- **Number of machines.** The machines of a work centre are counted from the plan: minutes of the routings times what is sold in a month, two shifts, 60 % use (areas/group/machines.js). The 60 % are from experience, not from a source. A real plant would also send work out or run a third shift.
+- **Dividend.** It grows with the weight of the new plants (areas/finance/duties.js), about 16 M rupees a year per weight 1, so that the money doesn't pile up. The share of the profit is a guess.
+- **Dear products.** A factory whose products are all expensive (boilers) gets shorter orders and a few more of them, so that every plant sells the same amount per weight.
+- A haulier works under a framework order for half a year. While the next one waits for its release, no freight can be posted for his lorries, and after five weeks nobody tries again. When a top approver is away for months, the substitute may not approve twice, so several hundred shipments stay without costs (SHIPMENT_NO_COST). In reality somebody would push such a contract through sooner.
+
+### Overheads and the problems of a group
+
+**What is there**
+- Overheads of the new plants (21-overheads): electricity from the board of each state with a summer peak, rents, guards, phones, canteens; key figures KB31N (heads, space, phones, computers, meter readings), cost plan KP06/KP46, distribution of power (KSV5) and assessment of the service cost centres (KSU5) by plant on working days 6 and 7.
+- Fourteen kinds of problems that only a group with many plants can have (22 to 25, definitions in areas/group/KINDS.md). Each starts with one wrong entry in a transaction and goes on for weeks: receipts, bills, issues, payments follow from it. Every kind has look-alikes with an ordinary reason.
+- A tool that compares plants finds them; a tool that looks at one plant sees nothing wrong.
+
+**From memory, not from a public source**
+- Tax on transfers between states (IGST, distinct persons under one PAN) is posted by hand on a transit account with the material document as reference; in many companies this comes from an add-on.
+- That the same bill in another way of writing (INV/24-25/7296, INV7296) passes the check for double invoices: message F5 117/M8 462 compares XBLNR as it is typed, with company code, date and currency.
+- That the assessment of a month which was forgotten is taken up by the next run only when the cycle is cumulative (T811C-KUMUFLAG).
+- Profit centre of a sale: from the material in the delivering plant (MARC-PRCTR), without substitution.
+- Shares: how often such mistakes happen in a group is a guess (3 to 6 of a kind in two years).
+
+**Simplifications**
+- The shared electricity board is one supplier for each state; a real board has one consumer number per meter.
+- The look-alikes are fewer than in real life, where nearly every hit of a simple rule has an ordinary reason.
+- Excise registration before July 2017 (J_1I tables) exists for plants 1010 and 1020 only, not for the older ones of the new plants.
+- The large company's own programs (stock file for the outside warehouse, open receipts) still run for plant 1010 only: the warehouse firm serves that plant.
+
+## Round 8: problems that cross areas (24 December 2026)
+
+`areas/chains/` hides problems whose cause lies in one area and whose damage shows in others, fraud over months, and problems that hide each other. The answers name the cause, the chain of documents and the amount. The gaps of the earlier rounds that could be closed safely are closed.
+
+### Chains that start in the factory (topics 11 to 15)
+
+True to SAP as far as known from public sources: the tables and fields the chains run over (STPO, STAS, PLPO, COST, MARM, EINA, QAMR, QAVE, MCH1, SER01, SER05, OBJK, JCDS, MHIS, QMIH, AFKO, VBFA, KEKO), the movement types (101, 201, 261, 321, 451/453, 551), the order of the steps, the settlement of production differences.
+
+From memory, please check against a real system before relying on it:
+- CS02: a change of the base quantity (STKO-BMENG) and an item that ends (STAS-LKENZ) or starts are kept as one change document of the parts list. The exact split over CDPOS rows of a real system is not known.
+- KP26 writes no change document here (a real system keeps plan line items, if they are switched on). A slip in an activity price can only be seen in COST itself and in what follows.
+- IP02 locks a plan: MPLA-LVORM ("locked against calls") and the system status I0320 on the plan. A real system keeps the deletion flag and "inactive" apart.
+- IP10 skip: who skipped a call and when stands in MHIS-FIXDU and FIXDA. The values of the other status fields of a skipped call (TERMK, TSTAT) are left empty.
+- ILOA-PPSID (the work centre of a machine) is filled only for the ten to twelve machines of topic 15. The other machines of the plant don't name their work centre.
+
+Simplified:
+- The bought parts of these cases lie in a storage location of their own (1010/0006 "Line store"), so counts and normal issues don't touch them.
+- A cost estimate is made for one product on a date nobody else uses, because CK24 takes all estimates of a date.
+- The count difference is posted as counted; nobody counts wrong in these cases.
+- A complaint of a customer is only seen in the return or credit request (order reason 101) and sometimes an internal notification Q3. There is no Q1 (customer complaint), because the system has no such notification type.
+- The credit for a late delivery is a credit memo request with order reason 105 (goodwill) and a customer reference such as "LATE 4711". There are no contracts with penalties behind it.
+- The supplier's credit for a bad batch is a vendor credit memo without order (F-41); batch and notification number stand in its text.
+- Finished products that are bought outside have procurement type X; there is one supplier with an info record for each.
+
+### Chains that start in trade, finance, interfaces or people (21 to 26)
+
+What is like a real system
+- One wrong entry stands at the start (TCURR, EINE, MLAN, KNA1, KNB1, KONP, CSKS, a fixed key figure, PA0001, PA0014, AFRU, or messages that fail). Everything after it is made by the normal transactions and runs: receipts, bills, payment run, dunning, payroll, assessment, credit and debit memos. No row of a consequence is written by hand.
+- The cause is put right later, but documents that exist already keep their values. Some cases are never put right.
+- The later correction, where there is one, happens the way a company does it: credit memo, KB11N, a new info record price, a rate typed again.
+
+From memory, please check against a real system
+- OB08 as the way the rate is typed in, and the program name in its log.
+- The wording of message M3 897 (locked material) in the status of a failed message.
+- KS02 lets the profit centre be changed though the cost centre has postings. In a real system this is a warning or an error, by the settings of the controlling area.
+- GST: a wrong rate on a supplier's bill, and IGST instead of CGST and SGST, as things that must be put right in the return. The rates (18 and 12 %) are those of the simulator for the years 2024 to 2026.
+
+Simplified
+- The entry of a key figure (KB31N) writes no line items (COEPR). A wrong figure is therefore found in the totals (COSR) and in the header of the entry (COBK).
+- The cost estimate and the settings of the margin report are changed directly with their change documents, because KKS02 and KE52 are not among the transactions.
+- The suppliers, customers, machines and cost centres of these cases are their own and do little else, so their accounts are quieter than real ones.
+- In the thin build the topics run the payment run, the assessment and the payroll of their payroll area (RP) themselves, when nobody else did.
+- Tax codes G2 and H1 exist only with CGST and SGST, so suppliers from other states never have a reduced rate.
+
+### Fraud hidden over months and several people (31 to 37)
+
+Realistic
+- Every step is a normal transaction by a user who has the role and is at work that day. Nobody in the data says that something is wrong.
+- The people who do it are never new or leaving staff, so a pattern does not break off by itself.
+- Around each case stand ordinary documents: other suppliers with monthly bills, other issues from the same shelf, other customers with receipts.
+- Traces wander. The supplier portal changes telephones and a returned payment changes bank accounts, so a link between a supplier and an employee may be visible only in the change documents (CDPOS).
+
+Simplified
+- Year end: bills that were kept back are entered after the year end with an old document date. They are not parked across the year, because FBV0 refuses another fiscal year here.
+- Costs at the year end are judged per area of the cost centre hierarchy (CSKS-KHINR), not per company. A large company would look at profit centres or plants.
+- Billing before the goods issue works only with order-related billing. An invoice from a delivery without goods issue is refused (VF066), and VL09 is refused after the invoice (VL186), so these two ways are not built.
+- Repairs reach the asset through account 199990 and ABZON, not through an order that is settled again.
+- The value of overtime is the monthly basic pay / 208 x 2 per hour. No other wage types are counted.
+- A pair counts as one hand from 4 evenings and 5 bills on, when at most 300 seconds lie between the last entry of the first name and the posting of the second. SM20 terminals are not compared.
+- The thin build runs the monthly payroll and the depreciation of the old year itself when topics 35 or 36 need them and nobody else did.
+
+From memory, not looked up
+- The role Z_MM_STOCK_DEPUTY and its authorisations are invented; the authorisation objects (M_ISEG_WIB, M_ISEG_WZL, M_ISEG_WDB, M_MSEG_BWA, M_MSEG_WWA) are from memory.
+- Receipt texts such as "NEFT <name>" and receivers such as STORES or SELF follow common habit, no source.
+- The order type ZVF and item category ZVFN (a copy of TAN with FKREL B) are invented. That cash sales (BV, item category BVN) are billed from the order and still delivered is from memory.
+- The role Z_SD_DOWN_PAYMENT (F-37 for billing clerks) is invented. F-37 as a noted item (UMSKZ F, BSTAT S) follows what the project area does.
+- KNA1-KONZS as the group key and KNA1-KNRZA as the other payer, used for honest look-alikes of lapping.
+
+### Several problems on one document (41 to 46)
+
+What is like a real system
+- All documents come from the transactions that exist already (ME21N, ME22N, ME12, ME31K, ME32K, MIGO, MIRO, MR8M, MRBR, MI01/MI04/MI07, MR21, FB50, FB60, F-41, FB08, F-44, F-48, F-54, F110). No row of a consequence is written by hand.
+- Two errors that cancel out pass MIRO, because the tolerances look at each item and both items stay inside them.
+- The check for double bills compares company, supplier, reference, date, currency and amount. Another spelling, company, currency or supplier number gets past it.
+- A reversed bill that was already paid leaves an open debit on the supplier. The payment run sets it off against the next bills. Without next bills it stays.
+- A bill at the right price after MR21 changes the stock a second time, because the bill always corrects the difference between order price and bill on the stock that is there.
+
+From memory, not confirmed in documentation
+- The release of a price block is found in the change documents of class INCOMINGINVOICE (RSEG-SPGRP). The class exists in the simulator already; F only reads it.
+- MIRO without goods-receipt-based invoice verification accepts a quantity above the receipt and blocks only above tolerance DQ.
+- An order against an ended contract gives a warning, not an error (ME 876), as the simulator had it.
+
+Simplified
+- The suppliers of these cases do little else, so their accounts are quieter than those of real suppliers.
+- Bills shared by two companies are entered once in each company, not with a cross-company document.
+- The amount of BILL_TWICE_ELSEWHERE is in the currency of the company of the second entry (EUR for 3000).
+
+### Rare kinds more often
+
+- The rare kinds now come 6 to 12 times where a pump maker of this size can believably have them so often. The answer key is still made by the rules over the finished tables; only the amount of business behind them grew. `checks/RARE.md` has the counts and the reasons for the kinds that stay below 6.
+- **More faults than a real company of this size.** Six to twelve cases of every kind in two years is a dense mix, made for learning. A real company has a few kinds often and most kinds never.
+- **From memory, not looked up:** the message types with change pointers besides MATMAS, CREMAS and DEBMAS (BOMMAT, INFREC, COSMAS, COND_A), their function names `MASTERIDOC_CREATE_SMD_*` and which fields they watch (TBDA2, TBDME); the names of the SAP programs in the unlogged changes; the field values of the derived roles (AGR_DEFINE-PARENT_AGR, AGR_1251-MODIFIED).
+- **Run ID of a pay correction** (REGUH-LAUFI, 6 characters): payroll area, month and a letter or digit. Which characters SAP picks here was not checked.
+- **Simplified:** the wide support roles hold only the objects that make them wide; a real one has hundreds of lines. The external helpers with SAP_ALL only show usage counts of a few system transactions.
+
+### Known gaps closed
+
+**Confirmed on public pages**
+
+- Kinds of loan payment 0050, 0100, 0120, 0150, 0200, 0250, 0300, 0700, 0730, and that they are subtypes of infotype 78 although they are entered on a tab of infotype 45; 91xx and 92xx for own loan types, repayment type I and A (help.sap.com, SAP Library "Loans"; sapdatasheet.org, IMG activities OHAWDL031 to OHAWDL037).
+- Field lists of MAKV, MAKZ, TSC0*, HUMSEG, PA0078, T506* (sapdatasheet.org).
+
+- TKB1A-ABAUP (settlement to order item) with domain ABREMPKZ: blank not allowed, 1 optional, 2 required (sapdatasheet.org). The profile FERT has 1.
+- Infotype 0078 is called Loan Payments (help.sap.com). Its dialog module and structure in T582A follow the pattern of the other infotypes.
+
+**Checks of co-products**
+
+- Cost and ledger are compared per order, because the ledger line has no field for the order item. Item by item, areas/production/books.js checks three things: each share document follows the settlement rule of the order, the items together got what the order had cost by then, and output per item agrees with the ledger line of its material. A wrong rule passes on purpose, that is the hidden kind COPRODUCT_SPLIT_WRONG.
+- An order with co-products settles nothing to a material itself. Its costs wait for CO8A or CO8B.
+
+**From memory**
+
+- Handling units: object number HU + VENUM, object type HU, the number of status I0511, the texts of the statuses.
+- Co-products: object prefix OP for the order item, business transaction KOAO for the preliminary settlement, program and job names of CO8A and CO8B, AFPO-OBJNP filled only where the order has co-products, equivalence numbers taken as shares of the cost of the whole lot.
+- Loans: the instalment pattern in T506D (first period 01, every period), PA0078-OBJID as the sequential number of the loan. PA0078-PRIOD is empty, its meaning was not found. The wage types SAP uses for loan payments (T506W) are not set up.
+
+**Still open**
+
+- The generated tables of profitability analysis are not in TADIR: no public page says which package they get.
+- Loans carry no interest, and there is no tax on the advantage.
+
 ## Round 7: approvals (24 December 2026)
 
 `areas/approvals/` runs SAP Business Workflow live: the work item is there before the decision, the document waits, and a person with the right to do so decides, a substitute when that person is away. Before, the workflow tables were written after the two years from the finished documents, with at most two levels.
@@ -154,7 +379,7 @@ There is no real ECC to compare with, so this system is the source system. This 
 - Reversal reasons 03 and 04 with T041C-XNEGP are the ones SAP delivers. Company 1000 and 3000 allow negative postings, 2000 does not.
 - Changes of posting periods are logged in DBTABLOG, but without the old content (field LOGDATA cannot be stored here).
 - Tax code H1 follows the change of the Indian GST rates on 22 September 2025 from 12 to 5 percent. The tax date is in BSET-TXDAT.
-- Services bought abroad have tax code V0. The GST that the receiver of the service owes for them (reverse charge) is left out.
+- The GST that the receiver owes (reverse charge) is there since round 8: tax codes R1 to R4, tax owed and input tax in the same document, paid in cash with the monthly return (`areas/finance/reverse.js`).
 - The year-end accounts are no cost elements, so controlling has no part in these entries.
 
 ### 06 Stock and buying
@@ -197,13 +422,13 @@ There is no real ECC to compare with, so this system is the source system. This 
 
 ### 09 Production, projects, maintenance
 
-- Co-products (a second item in AFPO with a settlement rule of its own) are left out. By-products are there: a negative quantity in the BOM (STPO-MENGE), RESB with SHKZG S and movement 531.
+- Co-products are there since round 8: order type ZCO1 with a second item in AFPO, apportionment structure, preliminary settlement to the items (`areas/production/coproducts.js`). By-products: a negative quantity in the BOM (STPO-MENGE), RESB with SHKZG S and movement 531.
 - Turnings are valued at a fixed price for a kilo and credited to the order. The scrap dealer's collection is booked as consumption of the stores (201), without revenue.
 - A replaced BOM item has a deletion entry in STAS and a change number (AENR). The object of the change number in AEOI (AETYP 01, OBJKT M and BOM number) has a form from memory.
 - CO02 can exchange a component from which nothing was taken yet. In SAP the user reads the master data of the order again, which has the same result here.
 - Messages CO 149, CC 102, CC 105 and LR 013, 021, 118, 119 have numbers from memory.
 - Time sheet: CATW writes CATSDB and the row for maintenance in CATSPM, and the nightly CAT9 makes confirmations of them (AFRU-CATSBELNR). The entries need no approval (status 30 at once). SAP takes the document number BELNR from a range of its own, here it is the counter. The program names in TSTC for both transactions are from memory.
-- IW45, which cancels a confirmation of maintenance, is not built, so hours that were booked twice stay on the order.
+- Hours that were booked twice are cancelled with IW45 since round 8, some only after the month was closed.
 - Pieces of an order that was completed too early are nowhere in the stock. Nobody has counted them in later.
 - Rework is confirmed as rework (AFRU-RMNGA) and the same pieces are confirmed again as good after it. Rework orders (PP02) come from the normal work of production.
 - The reasons 0010 to 0050 (scrap) and 0110 to 0130 (rework) in TRUG are company settings.
@@ -213,9 +438,9 @@ There is no real ECC to compare with, so this system is the source system. This 
 - Customer wage types have their own numbers (1000 to 4999). The technical ones follow the Indian payroll (/3F2, /3F5, /3F6, /3L1, /3L2, /LRP) as far as we know them, the texts are ours. /3F6 stands for all office charges of the provident fund.
 - The German wage types (country grouping 01) are only set up. The German company gets its pay journal from outside, nobody there has a personnel number.
 - The correction run (PUOC_40) writes payment type C and a result without a period (FPPER 000000). That is from memory.
-- Loans: a real system calculates /LRP and /LBD from infotype 45 with interest. Ours are free of interest, and loan payments (infotype 78) are missing in our dictionary, so the rest of a loan is taken off with a wage type of our own (4070).
+- Loans are free of interest. Payments are in PA0078 since round 8 (0100 paid out, 0250 taken from the last pay, 0300 taken over under a new personnel number). Payroll takes the 0250 rows off with wage type 4070, our own.
 - Infotype 712 (main personnel assignment) is not filled, the meaning of its fields in this release is not clear to us. Infotype 31 links the two numbers.
-- The loan types in PA0045-DLART have no texts of their own, the tables T506* are missing in our dictionary. The texts are those of the subtypes in T591S.
+- Loan types 9110 to 9140 are the company's own, with T506A, T506D and T506T. The texts of the types are in T591S.
 
 ### 11 Own programs
 
@@ -279,8 +504,8 @@ There is no real ECC to compare with, so this system is the source system. This 
 Still open:
 
 - **Not found in public sources:** 15 points in `facts.md`.
-- **Empty or missing:** RBKP-SGTXT is never filled. The generated tables of profitability analysis are not in TADIR. Factory calendars are in the code, not in TFACS.
-- **Not built:** history of handling units. (Free goods, pallets and hierarchy pricing came with round 5.)
+- **Empty or missing:** The generated tables of profitability analysis are not in TADIR. (RBKP-SGTXT is filled on about one bill in four since round 8.)
+- Free goods, pallets and hierarchy pricing came with round 5, the history of handling units with round 8.
 - **Little tested:** project stock has no test of its own, and no inspection lot for order or project stock occurs in Ravi Pumps.
 - **Production delays:** 39 % of the PP01 orders end after their basic end date in the builder's run. We have no real company to compare this with.
 - **From memory:** derivation tables of profitability analysis, lengths of the GST fields, workflow task names, project number ranges and coding mask, requirement classes, costing variant PPC4, planned order type KD, stock determination codes, packing item types, customs codes, names of several number ranges, authorization objects of the new roles.

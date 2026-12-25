@@ -9,7 +9,7 @@ const REVENUE = new Set([PS.revenue, '0000888000', '0000808000']); // everything
 const childrenOf = (db, list) => { const out = []; for (; list.length;) { list = db.select('PRHI', { UP: list }, { order: 'POSNR' }).map(x => x.POSNR); out.push(...list); } return out; };
 export const wbsOf = (db, objnr) => objnr.startsWith('PR') ? objnr.slice(2) : db.one('AFVC', { AUFPL: objnr.slice(2, 12), APLZL: objnr.slice(12) })?.PROJN;
 // All objects that carry costs of these elements: the elements themselves and the activities assigned to them
-export const objectsOf = (db, list) => list.length ? [...list.map(x => 'PR' + x), ...db.select('AFVC', { PROJN: list }, { order: 'AUFPL, APLZL', fields: ['OBJNR'] }).map(x => x.OBJNR)] : [];
+export const objectsOf = (db, list) => list.length ? [...list.map(x => 'PR' + x), ...db.select('AFVC', { PROJN: list }, { order: '+AUFPL, +APLZL' /* the plus keeps SQLite from reading the whole table in this order */, fields: ['OBJNR'] }).map(x => x.OBJNR)] : [];
 export const wholeOf = (db, pspnr) => [pspnr, ...childrenOf(db, [pspnr])];
 
 /* Actual amount of some objects from the totals tables. what: 'cost' everything but revenue and settlement, 'revenue', 'all'. until: YYYYPPP */
@@ -24,7 +24,7 @@ export const projectBalance = (db, list) => actual(db, objectsOf(db, list), 'all
 // ---------- Commitments: what was ordered or asked for and has not arrived. The totals are in COSP with value type 21 (requisition) and 22 (order). The lines (COOI) are built by controlling on the last day, by the same rules.
 export function commitments(db, objnr) {
   const w = objnr.startsWith('PR') ? { PS_PSP_PNR: objnr.slice(2), NPLNR: '' } : { AUFPL: objnr.slice(2, 12), APLZL: objnr.slice(12) }, out = [];
-  for (const k of db.select('EKKN', w, { order: 'EBELN, EBELP' })) {
+  for (const k of db.select('EKKN', w, { order: '+EBELN, +EBELP, +ZEKKN' })) {
     const po = db.one('EKPO', { EBELN: k.EBELN, EBELP: k.EBELP }); if (po.LOEKZ || po.ELIKZ || po.EREKZ || !k.SAKTO) continue; const vg = po.WEPOS ? '1' : '2'; let q = 0, v = 0; for (const h of db.select('EKBE', { EBELN: k.EBELN, EBELP: k.EBELP, VGABE: vg }, { fields: ['SHKZG', 'MENGE', 'DMBTR'] })) { const s = h.SHKZG === 'S' ? 1 : -1; q += s * h.MENGE; v += s * h.DMBTR; }
     const open = po.PSTYP === '9' ? r2(po.NETWR - v) : r2(po.NETWR * Math.max(0, 1 - q / po.MENGE)); if (open > 0.5) out.push({ wrttp: '22', vorga: 'RMBE', kstar: k.SAKTO, date: db.select('EKET', { EBELN: k.EBELN, EBELP: k.EBELP }, { order: 'ETENR', limit: 1 })[0]?.EINDT || po.AEDAT, value: open, ebeln: k.EBELN, ebelp: k.EBELP });
   }
@@ -48,7 +48,7 @@ export function rows(db, objnr) {
 export function refresh(ctx, objects) {
   const { db } = ctx, carriers = new Set();
   for (const o of new Set(objects)) {
-    db.delete('COSP', { OBJNR: o, WRTTP: ['21', '22'] }); const sums = new Map(), bukrs = '1000'; for (const c of commitments(db, o)) { const { gjahr, monat } = ctx.fiscal(bukrs, c.date), k = [c.wrttp, gjahr, c.kstar, c.vorga].join('|'), a = sums.get(k) || {}; a[pad(monat, 3)] = r2((a[pad(monat, 3)] || 0) + c.value); sums.set(k, a); }
+    db.delete('COSP', { LEDNR: '00', OBJNR: o, WRTTP: ['21', '22'] }); const sums = new Map(), bukrs = '1000'; for (const c of commitments(db, o)) { const { gjahr, monat } = ctx.fiscal(bukrs, c.date), k = [c.wrttp, gjahr, c.kstar, c.vorga].join('|'), a = sums.get(k) || {}; a[pad(monat, 3)] = r2((a[pad(monat, 3)] || 0) + c.value); sums.set(k, a); }
     for (const [k, a] of sums) { const [WRTTP, GJAHR, KSTAR, VRGNG] = k.split('|'); db.insert('COSP', { LEDNR: '00', OBJNR: o, GJAHR, WRTTP, VERSN: '000', KSTAR, VRGNG, BEKNZ: 'S', TWAER: 'INR', PERBL: '016', ...Object.fromEntries(Object.entries(a).flatMap(([p, v]) => ['WTG', 'WOG', 'WKG'].map(f => [f + p, v]))) }); }
     write(db, o); const c = carrier(db, wbsOf(db, o)); if (c) carriers.add(c);
   }
@@ -98,7 +98,7 @@ export function assigned(db, pspnr) {
   for (const x of db.select('RPSCO', { OBJNR: objectsOf(db, list), WRTTP: ['04', '21', '22'], BELTP: '1', VORGA: { op: '<>', v: 'KOAO' } })) for (let i = 1; i <= 16; i++) v += x['WLP' + pad(i, 2)]; return r2(v + credit(db, objectsOf(db, list)));
 }
 // The settlement to an asset in accounting is a credit with business transaction COIN. It does not free any budget.
-const credit = (db, objects) => { let v = 0; for (const x of db.select('COSP', { OBJNR: objects, WRTTP: '04', KSTAR: PS.capitalised })) for (const f of WKG) v -= x[f]; return v; };
+const credit = (db, objects) => { let v = 0; for (const x of db.select('COSP', { LEDNR: '00', OBJNR: objects, WRTTP: '04', KSTAR: PS.capitalised })) for (const f of WKG) v -= x[f]; return v; };
 function assign(ctx, pspnr) { const { db } = ctx, k = { LEDNR: '0001', OBJNR: 'PR' + pspnr, TRGKZ: 'N', WRTTP: '42', VERSN: '000', VORGA: 'KBFC', TWAER: 'INR' }, v = assigned(db, pspnr); if (db.count('BPGE', k)) db.update('BPGE', k, { WTGES: v, WLGES: v }); else if (v) db.insert('BPGE', { ...k, WTGES: v, WLGES: v }); write(db, 'PR' + pspnr); }
 /* Availability control. The limits come from TBPFC for the budget profile of the project. Action 1 warns, 2 warns and tells the manager by mail, 3 refuses. Returns the warning, if any. */
 export function available(ctx, pspnr, amount) {

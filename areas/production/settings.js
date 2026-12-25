@@ -135,3 +135,5 @@ export function settings(sys, c) {
 export const OVERHEAD = { material: 3, production: 36 };
 // Production overhead pays for the cost centres that serve the shops: maintenance, quality laboratory, production planning, tool room. Shares of what they cost, in percent.
 export const SUPPORT = [['0000101400', 41], ['0000101500', 26], ['0000101900', 19], ['0000101700', 14]];
+// The cost centres that carry the overheads of a plant, and the one that pays for scrap found by the laboratory. Plants of the large company have their own (db.overheads, written by areas/group).
+export const overheadsOf = (db, werks) => db.overheads?.get(werks) || { material: COST_CENTRE.stores, support: SUPPORT, quality: COST_CENTRE.quality };

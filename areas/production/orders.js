@@ -3,10 +3,11 @@ import { r2, r3, pad, sum, addDays } from '../../core/util.js';
 import { goodsMovement } from '../../modules/mm-inventory.js';
 import { costTotals } from '../../modules/fi-post.js';
 import { coPost, status, isStatus, orderObject, activityObject } from '../co.js';
-import { KSTAR, KOKRS, STATUS as S, ACTIVITIES, OVERHEAD, SUPPORT, COSTED } from './settings.js';
+import { KSTAR, KOKRS, STATUS as S, ACTIVITIES, OVERHEAD, COSTED, overheadsOf } from './settings.js';
 import { explode, routing, versionFor, versions, need, kind, activityPrice, centreByName } from './structure.js';
 import { openLot } from './quality.js';
 import { configOf } from './mto.js';
+import { joint, resplit } from './coproducts.js';
 import { schedule, finishOf, workday, require, release, kept, load, splits, dropPlanned } from './shop.js';
 
 export const opObject = (aufpl, aplzl) => 'OV' + pad(aufpl, 10) + pad(aplzl, 8);
@@ -39,18 +40,18 @@ export function createOrder(ctx, p) {
     db.insert('AFVV', { ...key, MEINH: k.MEINS, UMREN: 1, UMREZ: 1, BMSCH: 1, VGE01: 'MIN', VGW01: o.VGW01, VGE02: 'MIN', VGW02: o.VGW02, VGE03: 'MIN', VGW03: o.VGW03, MGVRG: menge, FSAVD: from, FSAVZ: t0, FSEDD: to, FSEDZ: until, SSAVD: from, SSAVZ: t0, SSEDD: to, SSEDZ: until, NTANF: from, NTANZ: t0, NTEND: to, NTENZ: until, ILE01: 'MIN', ILE02: 'MIN', ILE03: 'MIN' });
     ACTIVITIES.forEach((l, j) => { const h = r3(o['VGW0' + (j + 1)] * (j ? menge : 1) / 60), y = h * activityPrice(db, o.centre.kostl, l, gjahr, monat); if (h) { cost('COSS', KSTAR[l], y, h, activityObject(o.centre.kostl, l)); activity += y; } });
   });
-  const list = p.items ? p.items.map((x, i) => ({ matnr: x.matnr, q: x.menge, unit: kind(db, x.matnr, werks).MEINS, type: kind(db, x.matnr, werks).MTART, posnr: pad((i + 1) * 10, 4), ausch: 0 })) : b.parts.map(x => ({ ...x, q: need(x, menge) }));
+  const list = p.items ? p.items.map((x, i) => ({ matnr: x.matnr, q: x.menge, unit: kind(db, x.matnr, werks).MEINS, type: kind(db, x.matnr, werks).MTART, posnr: pad((i + 1) * 10, 4), ausch: 0 })) : b.parts.filter(x => !x.co).map(x => ({ ...x, q: need(x, menge) }));
   list.forEach((x, i) => {
     const op = Math.min(route.parts.has(x.node) ? at.get(route.parts.get(x.node)) ?? 0 : 0, Math.max(0, route.ops.length - 1)), m = db.select('MBEW', { MATNR: x.matnr, BWKEY: werks, BWTAR: '' }, { fields: ['VPRSV', 'STPRS', 'VERPR', 'PEINH'] })[0], price = m ? (m.VPRSV === 'S' ? m.STPRS : m.VERPR) / (m.PEINH || 1) : 0, by = x.q < 0, q = Math.abs(x.q); // by: a by-product, received with 531 and credited to the order
     db.insert('RESB', { RSNUM: rsnum, RSPOS: i + 1, BDART: 'AR', MATNR: x.matnr, WERKS: werks, LGORT: x.bulk ? '' : '0001', BDTER: due[op]?.from || gstrp, BDMNG: q, MEINS: x.unit, SHKZG: by ? 'S' : 'H', WAERS: 'INR', ERFMG: q, ERFME: x.unit, NOMNG: q, AUFNR: aufnr, AFPOS: 1, BAUGR: x.below || matnr, BWART: by ? '531' : '261', POSTP: 'L', POSNR: x.posnr, ...(x.node && { STLTY: x.stlty || 'M', STLNR: x.stlnr, STLKN: x.node, STPOZ: x.item, STLAL: '01' }), AUSCH: x.ausch, SCHGT: x.bulk ? 'X' : '', RGEKZ: mc && k.RGEKZ && !x.bulk && !by ? 'X' : '', SANKA: x.bulk ? '' : 'X', KZVBR: 'V', KNTTP: '', ...(x.own && mine), AUFPL: aufpl, PLNFL: '000000', APLZL: op + 1, VORNR: route.ops[op]?.VORNR || '0010', OBJNR: 'OK' + pad(rsnum, 10) + pad(i + 1, 4), GPREIS: r2(price), PEINH: 1, EKGRP: '' });
     if (by) cost('COSP', KSTAR.output, -q * price); else if (!x.bulk) { const y = x.q * price; cost('COSP', x.type === 'HALB' || x.type === 'FERT' ? KSTAR.semiUse : x.type === 'VERP' ? KSTAR.packUse : KSTAR.rawUse, y); if (x.type !== 'HALB' && x.type !== 'FERT') base += y; }
   });
   // Planned cost (value type 01) and the settlement rule: everything to the material
-  if (base) cost('COSS', KSTAR.materialOverhead, base * OVERHEAD.material / 100, 0, 'KS10000000101600'); if (activity) cost('COSS', KSTAR.productionOverhead, activity * OVERHEAD.production / 100, 0, 'KS1000' + SUPPORT[0][0]);
+  if (base) cost('COSS', KSTAR.materialOverhead, base * OVERHEAD.material / 100, 0, 'KS1000' + overheadsOf(db, werks).material); if (activity) cost('COSS', KSTAR.productionOverhead, activity * OVERHEAD.production / 100, 0, 'KS1000' + overheadsOf(db, werks).support[0][0]);
   for (const x of plan.values()) { const y = r2(x.v); costTotals(ctx, x.t, { OBJNR: objnr, GJAHR: gjahr, WRTTP: '01', KSTAR: x.kstar, VRGNG: 'KKP1', ...(x.t === 'COSS' && { PAROB: x.from }), BEKNZ: y < 0 ? 'H' : 'S', TWAER: 'INR' }, pad(monat, 3), { WTG: y, WOG: y, WKG: y, ...(x.q && { MEG: r3(x.q) }) }); }
   db.insert('COBRA', { OBJNR: objnr, ERNAM: ctx.user, ERDAT: ctx.date, KTEXT: k.text.slice(0, 40), ABSCH: '', URSCH: 'A1', APROF: 'FERT' }); db.insert('COBRB', { OBJNR: objnr, BUREG: 0, LFDNR: 1, PERBZ: 'GES', PROZS: 100, AVORG: 'KOAO', KONTY: 'MA', KOKRS, WERKS: werks, BUKRS: '1000', MATNR: matnr, POSNR: 1, ...(owner && { KDAUF: owner.vbeln, KDPOS: owner.posnr }) });
   if (kept(db) && route.ops.length) require(ctx, { aufpl, objnr, start: gstrp, finish: gltrp }, route.ops.map((o, i) => ({ ...o, ...due[i], APLZL: i + 1, lot: menge, open: menge })));
-  db.insert('RKPF', { RSNUM: rsnum, KZVER: 'F', XCALE: '', RSDAT: gstrp, USNAM: ctx.user, BWART: '261', AUFNR: aufnr, KOKRS });
+  db.insert('RKPF', { RSNUM: rsnum, KZVER: 'F', XCALE: '', RSDAT: gstrp, USNAM: ctx.user, BWART: '261', AUFNR: aufnr, KOKRS }); const both = b?.parts.filter(x => x.co) || []; if (both.length) joint(ctx, { aufnr, objnr, rsnum, matnr, werks, menge, date: gstrp }, both, list.length); // other products of the same order
   status(ctx, objnr, [S.CRTD, S.PRC, S.SETC]); if (pl) { db.delete('PLAF', { PLNUM: p.plnum }); dropPlanned(db, p.plnum); }
   return { aufnr, aufpl, rsnum, ...(owner && { owner }), ops: route.ops.length, matnr, menge, route: route.ops, due };
 }
@@ -71,9 +72,10 @@ export function missing(ctx, rsnum) {
 export function changeOrder(ctx, p) {
   const { db } = ctx, a = order(ctx, p.aufnr), o = a.OBJNR, is = s => isStatus(db, o, s), key = { AUFNR: a.AUFNR }, h = db.select('AFKO', key, { fields: ['RSNUM', 'GAMNG', 'AUFPL', 'PLNBEZ', 'PLNNR', 'PLNAL'] })[0]; let short = [];
   if (is(S.CLSD)) ctx.error('RU', '494', `Order ${a.AUFNR} is closed`);
-  if (p.menge) { if (is(S.TECO)) ctx.error('BS', '013', `System status TECO is active (ORD ${a.AUFNR})`); const f = p.menge / h.GAMNG; db.update('AFKO', key, { GAMNG: p.menge }); db.update('AFPO', key, { PSMNG: p.menge }); for (const v of operations(ctx, h.AUFPL)) { db.update('AFVV', { AUFPL: v.AUFPL, APLZL: v.APLZL }, { MGVRG: p.menge }); if (kept(db)) { const b = db.one('KBED', { AUFPL: v.AUFPL, APLZL: v.APLZL }); if (b) db.update('KBED', { BEDID: b.BEDID, BEDZL: b.BEDZL }, { MGVRG: p.menge, KBEASOLL: Math.round(b.KBEASOLL * f * 10) / 10, KBEAREST: Math.round(b.KBEAREST * f * 10) / 10 }); } }
-    for (const b of db.select('RESB', { RSNUM: h.RSNUM }, { fields: ['RSNUM', 'RSPOS', 'BDMNG', 'ENMNG', 'MEINS'] })) { const n = b.MEINS === 'EA' ? Math.ceil(b.BDMNG * f - 1e-6) : r3(b.BDMNG * f); db.update('RESB', { RSNUM: b.RSNUM, RSPOS: b.RSPOS }, { BDMNG: n, ERFMG: n, KZEAR: b.ENMNG >= n ? 'X' : '' }); } }
-  if (p.menge) for (const t of ['COSP', 'COSS']) for (const x of db.select(t, { OBJNR: o, WRTTP: '01' })) { // the planned costs follow the new quantity
+  if (p.menge) { if (is(S.TECO)) ctx.error('BS', '013', `System status TECO is active (ORD ${a.AUFNR})`); const f = p.menge / h.GAMNG; db.update('AFKO', key, { GAMNG: p.menge }); for (const i of db.select('AFPO', key, { fields: ['POSNR', 'PSMNG'] })) db.update('AFPO', { ...key, POSNR: i.POSNR }, { PSMNG: +i.POSNR === 1 ? p.menge : Math.round(i.PSMNG * f) }); for (const v of operations(ctx, h.AUFPL)) { db.update('AFVV', { AUFPL: v.AUFPL, APLZL: v.APLZL }, { MGVRG: p.menge }); if (kept(db)) { const b = db.one('KBED', { AUFPL: v.AUFPL, APLZL: v.APLZL }); if (b) db.update('KBED', { BEDID: b.BEDID, BEDZL: b.BEDZL }, { MGVRG: p.menge, KBEASOLL: Math.round(b.KBEASOLL * f * 10) / 10, KBEAREST: Math.round(b.KBEAREST * f * 10) / 10 }); } }
+    for (const b of db.select('RESB', { RSNUM: h.RSNUM }, { fields: ['RSNUM', 'RSPOS', 'BDMNG', 'ENMNG', 'MEINS', 'KZKUP'] })) { const n = b.MEINS === 'EA' ? Math.ceil(b.BDMNG * f - 1e-6) : r3(b.BDMNG * f); db.update('RESB', { RSNUM: b.RSNUM, RSPOS: b.RSPOS }, { BDMNG: n, ERFMG: n, KZEAR: b.KZKUP || b.ENMNG >= n ? 'X' : '' }); } }
+  if (p.split) resplit(ctx, a.AUFNR, o, p.split); // other equivalence numbers for the products of the order
+  if (p.menge) for (const t of ['COSP', 'COSS']) for (const x of db.select(t, { LEDNR: '00', OBJNR: o, WRTTP: '01' })) { // the planned costs follow the new quantity
     const set = {}; for (const [k, v] of Object.entries(x)) if (v && /^(WTG|WOG|WKG|MEG)\d/.test(k)) set[k] = (k[0] === 'M' ? r3 : r2)(v * p.menge / h.GAMNG); if (Object.keys(set).length) db.update(t, Object.fromEntries(db.table(t).keys.map(k => [k, x[k]])), set); }
   // The order is read again after a change of the BOM: { from, to, menge for one piece }. Only a part of which nothing was taken yet can be replaced.
   if (p.exchange) {
@@ -115,7 +117,7 @@ export function withdraw(ctx, { aufnr, budat = ctx.date, items, backflush = fals
 /* 531: by-products of the order go to the store and take their value off its costs. items: [{ rspos, menge }], else the planned quantity for share (received pieces / lot). */
 function byproducts(ctx, { aufnr, budat = ctx.date, items, share = 1 }) {
   const { db } = ctx, a = order(ctx, aufnr), h = db.select('AFKO', { AUFNR: aufnr }, { fields: ['RSNUM'] })[0]; if (!isStatus(db, a.OBJNR, S.REL)) ctx.error('RU', '125', `Order ${aufnr} is not released`);
-  const list = db.select('RESB', { RSNUM: h.RSNUM, XLOEK: '', SHKZG: 'S' }, { order: 'RSPOS' }).map(b => ({ b, n: items ? items.find(i => i.rspos === b.RSPOS)?.menge || 0 : r3(Math.round(b.BDMNG * share * 10) / 10) })).filter(x => x.n > 0); if (!list.length) return { mblnr: '' };
+  const list = db.select('RESB', { RSNUM: h.RSNUM, XLOEK: '', SHKZG: 'S', KZKUP: '' }, { order: 'RSPOS' }).map(b => ({ b, n: items ? items.find(i => i.rspos === b.RSPOS)?.menge || 0 : r3(Math.round(b.BDMNG * share * 10) / 10) })).filter(x => x.n > 0); if (!list.length) return { mblnr: '' };
   const doc = goodsMovement(ctx, { bwart: '531', budat, bldat: budat, items: list.map(({ b, n }) => ({ matnr: b.MATNR, werks: b.WERKS, lgort: b.LGORT || '0001', menge: n, aufnr, RSNUM: b.RSNUM, RSPOS: b.RSPOS, AUFPL: b.AUFPL, APLZL: b.APLZL, AUFPS: 1 })) });
   for (const s of db.select('MSEG', { MBLNR: doc.mblnr, MJAHR: doc.mjahr }, { fields: ['RSPOS', 'MENGE', 'DMBTR'] })) { const { b } = list.find(x => x.b.RSPOS === s.RSPOS), n = r3(b.ENMNG + s.MENGE); db.update('RESB', { RSNUM: b.RSNUM, RSPOS: b.RSPOS, RSART: b.RSART }, { ENMNG: n, ENWRT: r2(b.ENWRT + s.DMBTR), KZEAR: n >= b.BDMNG ? 'X' : '' }); }
   status(ctx, a.OBJNR, [S.GMPS]); return doc;
@@ -126,13 +128,13 @@ function putBack(ctx, { aufnr, items, budat = ctx.date }) {
   const { db } = ctx, h = db.one('AFKO', { AUFNR: aufnr }), doc = goodsMovement(ctx, { bwart: '262', budat, bldat: budat, items: items.map(i => ({ ...i, aufnr, RSNUM: h.RSNUM, RSPOS: i.rspos, AUFPL: h.AUFPL })) });
   for (const s of db.select('MSEG', { MBLNR: doc.mblnr, MJAHR: doc.mjahr }, { fields: ['RSPOS', 'MENGE', 'DMBTR'] })) { const b = db.one('RESB', { RSNUM: h.RSNUM, RSPOS: s.RSPOS }), n = r3(b.ENMNG - s.MENGE); db.update('RESB', { RSNUM: h.RSNUM, RSPOS: s.RSPOS }, { ENMNG: n, ENWRT: r2(b.ENWRT - s.DMBTR), KZEAR: n >= b.BDMNG ? 'X' : '' }); } return doc;
 }
-// Goods receipt for the order: 101, or 102 with cancel. Into inspection stock when the material wants that. final: nothing more will come.
-function MIGO_GO(ctx, { aufnr, menge, budat = ctx.date, lgort, cancel, smbln, sjahr, final }) {
-  const { db } = ctx, a = order(ctx, aufnr), key = { AUFNR: aufnr }, p = db.select('AFPO', key, { fields: ['MATNR', 'PWERK', 'LGORT', 'PSMNG', 'WEMNG', 'WEWRT', 'UEBTO', 'UEBTK', 'INSMK', 'MEINS', 'SOBKZ', 'KDAUF', 'KDPOS'] })[0], sg = cancel ? -1 : 1; if (!isStatus(db, a.OBJNR, S.REL)) ctx.error('RU', '125', `Order ${aufnr} is not released`); if (isStatus(db, a.OBJNR, S.TECO) && !cancel) ctx.error('BS', '013', `System status TECO is active (ORD ${aufnr})`);
+// Goods receipt for the order: 101, or 102 with cancel. posnr: which of its products. Into inspection stock when the material wants that. final: nothing more will come.
+function MIGO_GO(ctx, { aufnr, posnr = 1, menge, budat = ctx.date, lgort, cancel, smbln, sjahr, final }) {
+  const { db } = ctx, a = order(ctx, aufnr), key = { AUFNR: aufnr }, all = db.select('AFPO', key, { order: 'POSNR', fields: ['POSNR', 'MATNR', 'PWERK', 'LGORT', 'PSMNG', 'WEMNG', 'WEWRT', 'UEBTO', 'UEBTK', 'INSMK', 'MEINS', 'SOBKZ', 'KDAUF', 'KDPOS', 'ELIKZ', 'OBJNP'] }), p = all.find(x => +x.POSNR === +posnr) || ctx.error('CO', '017', `Order ${aufnr} not found (check entry)`), sg = cancel ? -1 : 1; if (!isStatus(db, a.OBJNR, S.REL)) ctx.error('RU', '125', `Order ${aufnr} is not released`); if (isStatus(db, a.OBJNR, S.TECO) && !cancel) ctx.error('BS', '013', `System status TECO is active (ORD ${aufnr})`);
   const total = r3(p.WEMNG + sg * menge), max = p.PSMNG * (1 + p.UEBTO / 100); if (total > max + 1e-9 && !p.UEBTK) ctx.error('M7', '022', `OR Ordered quantity exceeded by ${r3(total - max)} ${p.MEINS} : ${p.MATNR} ${p.PWERK}`); if (total < 0) ctx.error('M7', '021', `Deficit of PR Actual quantity ${-total} ${p.MEINS} : ${p.MATNR} ${p.PWERK}`);
-  const inspect = p.INSMK === 'X' && a.AUART !== 'PP02', doc = goodsMovement(ctx, { bwart: cancel ? '102' : '101', budat, bldat: budat, items: [{ matnr: p.MATNR, werks: p.PWERK, lgort: lgort || p.LGORT, menge, aufnr, ...(p.SOBKZ === 'E' && { sobkz: 'E', vbeln: p.KDAUF, posnr: p.KDPOS }), insmk: inspect ? 'X' : '', smbln, sjahr, AUFPS: 1, ELIKZ: total >= p.PSMNG || final ? 'X' : '' }] }), s = db.select('MSEG', { MBLNR: doc.mblnr, MJAHR: doc.mjahr }, { limit: 1, fields: ['DMBTR'] })[0], done = total >= p.PSMNG || !!final;
-  db.update('AFPO', { ...key, POSNR: 1 }, { WEMNG: total, WEWRT: r2(p.WEWRT + sg * s.DMBTR), ELIKZ: done ? 'X' : '', LTRMI: budat }); db.update('AFKO', key, { GETRI: budat });
-  status(ctx, a.OBJNR, done ? [S.DLV, S.GMPS] : total ? [S.PDLV, S.GMPS] : [], done ? [S.PDLV] : [S.DLV]);
+  const inspect = p.INSMK === 'X' && a.AUART !== 'PP02', doc = goodsMovement(ctx, { bwart: cancel ? '102' : '101', budat, bldat: budat, items: [{ matnr: p.MATNR, werks: p.PWERK, lgort: lgort || p.LGORT, menge, aufnr, ...(p.SOBKZ === 'E' && { sobkz: 'E', vbeln: p.KDAUF, posnr: p.KDPOS }), insmk: inspect ? 'X' : '', smbln, sjahr, AUFPS: posnr, ...(p.OBJNP && { aufps: posnr }), ELIKZ: total >= p.PSMNG || final ? 'X' : '' }] }), s = db.select('MSEG', { MBLNR: doc.mblnr, MJAHR: doc.mjahr }, { limit: 1, fields: ['DMBTR'] })[0], done = total >= p.PSMNG || !!final, ready = done && all.every(x => x === p || x.ELIKZ);
+  db.update('AFPO', { ...key, POSNR: posnr }, { WEMNG: total, WEWRT: r2(p.WEWRT + sg * s.DMBTR), ELIKZ: done ? 'X' : '', LTRMI: budat }); db.update('AFKO', key, { GETRI: budat });
+  status(ctx, a.OBJNR, ready ? [S.DLV, S.GMPS] : total ? [S.PDLV, S.GMPS] : [], ready ? [S.PDLV] : [S.DLV]);
   const lot = inspect && !cancel ? openLot(ctx, { art: '04', aufnr, matnr: p.MATNR, werks: p.PWERK, menge, mblnr: doc.mblnr, mjahr: doc.mjahr, budat, lgort: lgort || p.LGORT, plnnr: db.select('AFKO', key, { fields: ['PLNNR'] })[0].PLNNR, insmk: 'X' }) : ''; return { ...doc, lot };
 }
 

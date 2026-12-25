@@ -58,43 +58,44 @@ export function opening(sys, c) {
   // Bought together: a few pairs of the same kind on one bill. Each has its own serial number.
   for (let i = 0; i < r.int(6, 9); i++) { const x = r.pick(old.filter(a => [3200, 2000].includes(a.k) && a.sernr && !a.main && !a.pair)), s = String(+x.sernr.replace(/\D/g, '') + 1), b = { ...x, sernr: x.sernr.replace(/\d+/, s) }; x.pair = b.pair = true; old.push(b); notes.pairs = [...(notes.pairs || []), [x, b]]; }
   // The same thing entered a second time some weeks later
-  for (let i = r.int(2, 4); i > 0; i--) { const x = r.pick(old.filter(a => [2000, 3200, 3300].includes(a.k) && a.sernr && !a.main && !a.pair && a.aktiv > '20170401')), b = { ...x, twin: true, late: r.int(12, 50) }; x.pair = b.pair = true; old.push(b); notes.twins.push([x, b]); }
+  for (let i = r.int(8, 11); i > 0; i--) { const x = r.pick(old.filter(a => [2000, 3200, 3300].includes(a.k) && a.sernr && !a.main && !a.pair && a.aktiv > '20170401')), b = { ...x, twin: true, late: r.int(12, 50) }; x.pair = b.pair = true; old.push(b); notes.twins.push([x, b]); }
   // Entered in a class where it does not belong
   for (let i = r.int(3, 5); i > 0; i--) { const to = r.pick([3000, 3000, 2000, 3300]), x = r.pick(old.filter(a => a.k === 3200 && /^(Laptop|Desktop|Server|Colour)/.test(a.txt50) && a.aktiv > '20190401' && !a.pair && !a.wrong)); Object.assign(x, { wrong: 3200, k: to, anlkl: CLASS[to].anlkl }); notes.wrong.push(x); }
   const cabinet = add('1000', { ...invent(r, 3000), txt50: 'Steel cabinet for server room', value: r.int(30, 60) * 1000, kostl: acc(109300) }, day(2019, 2022)); notes.cabinet = cabinet;
   // Money in projects that are not finished, or were finished without anyone telling the accountant
-  for (const [n, y] of [[r.int(2, 4), [2021, 2022]], [r.int(2, 3), [2023, 2023]]]) for (let i = 0; i < n; i++) { const w = r.pick(['Solar roof phase', 'Effluent plant', 'New paint line', 'Pump test bed', 'Warehouse mezzanine', 'Fire hydrant ring', 'Compressor house', 'Parking shed']) + ' ' + r.int(1, 4), a = add('1000', { k: 4000, anlkl: CLASS[4000].anlkl, txt50: w, typbz: '', herst: '', sernr: '', value: r.int(12, 260) * 10000, kostl: r.pick([acc(101200), acc(101400), acc(101800)]) }, day(...y)); a.stuck = y[1] < 2023; notes.project.push(a); }
+  for (const [n, y] of [[r.int(6, 8), [2020, 2022]], [r.int(2, 3), [2023, 2023]]]) for (let i = 0; i < n; i++) { const w = r.pick(['Solar roof phase', 'Effluent plant', 'New paint line', 'Pump test bed', 'Warehouse mezzanine', 'Fire hydrant ring', 'Compressor house', 'Parking shed', 'Rain water tank', 'Boundary wall', 'Dust collector', 'Cable trench']) + ' ' + r.int(1, 4), a = add('1000', { k: 4000, anlkl: CLASS[4000].anlkl, txt50: w, typbz: '', herst: '', sernr: '', value: r.int(12, 260) * 10000, kostl: r.pick([acc(101200), acc(101400), acc(101800)]) }, day(...y)); a.stuck = y[1] < 2023; notes.project.push(a); }
   // Nobody has seen these for years. They are fully written off, so nothing in the monthly run reminds anyone.
   const life = a => CLASS[a.k].terms['01'][0], spent = old.filter(a => [3000, 3200, 3300].includes(a.k) && !a.pair && !a.wrong && a.aktiv < `${2020 - life(a)}0401`), gone = r.shuffle(spent).slice(0, r.int(8, 14)); for (const a of gone) { a.gone = true; notes.gone.push(a); }
   for (const a of old) if (!a.gone && ![1000, 1100, 4000, 5000, 6000].includes(a.k)) a.ivdat = a.aktiv > '20230701' ? '' : `${r.pick(['2022', '2023', '2024'])}0${r.int(1, 2)}${pad(r.int(3, 26), 2)}`;
   for (const a of gone) a.ivdat = `${r.int(Math.max(2016, +a.aktiv.slice(0, 4) + 1), 2020)}0${r.int(1, 2)}${pad(r.int(3, 26), 2)}`;
   // Left on a cost centre that was closed, and standing in one plant but charged to another
   for (const a of r.shuffle(spent.filter(a => !a.gone && a.bukrs === '1000')).slice(0, r.int(3, 6))) { const k = r.pick(own.closed.filter(x => x.bukrs === a.bukrs)) || null; if (k) { a.kostl = k.kostl; a.werks = k.werks; if (a.aktiv > k.to) a.aktiv = addDays(k.to, -400); } }
-  for (const a of r.shuffle(old.filter(a => a.k === 2000 && a.bukrs === '1000' && !a.main && !a.pair && !closed[a.kostl] && plantOf(a.kostl))).slice(0, r.int(3, 6))) a.werks = plantOf(a.kostl) === '1010' ? '1020' : '1010';
+  for (const a of r.shuffle(old.filter(a => a.k === 2000 && a.bukrs === '1000' && !a.main && !a.pair && !closed[a.kostl] && plantOf(a.kostl))).slice(0, r.int(9, 12))) a.werks = plantOf(a.kostl) === '1010' ? '1020' : '1010';
 
   for (const a of r.shuffle(old.filter(a => a.k === 3200 && a.bukrs === '1000' && !plantOf(a.kostl) && !closed[a.kostl])).slice(0, 5)) a.werks = '1010'; // head office computers that stand in the factory
 
   for (const a of old) { const f = a.aktiv < '20140401' ? '20140320' : addDays(a.aktiv, a.late || r.int(0, 12)); a.on = f; }
+  const late = []; for (const a of sys.group?.oldAssets?.() || []) (a.aktiv > TAKEOVER ? late : old).push(a); // the new plants (areas/group/08-assets.js) bring theirs, with place, day and person
   old.sort((a, b) => a.on < b.on ? -1 : a.on > b.on ? 1 : (a.main ? 1 : 0) - (b.main ? 1 : 0));
   for (const a of old) {
-    const w = a.werks ?? plantOf(a.kostl), at = place(r, a.kostl, w), sub = a.main && a.main.anln1, area = Object.fromEntries(['01', '15', '20'].map(x => [x, a.k === 1000 || a.k === 4000 ? 0 : upTo(a.k, x, a.aktiv, a.value, 2023)]));
-    Object.assign(a, run('AS91', TAKEOVER, { ...at, bukrs: a.bukrs, anlkl: a.anlkl, txt50: a.txt50, typbz: a.typbz, herst: a.herst, sernr: a.sernr, invnr: sub || [1000, 4000, 6000].includes(a.k) ? '' : `INV-${pad(old.indexOf(a) + 101, 5)}`, anln1: sub || undefined, menge: a.k === 5000 ? r.int(2, 12) : a.k === 2000 ? 1 : 0, aktiv: a.aktiv, year: '2023', cost: a.k === 5000 ? Math.round(a.value) : a.value, ivdat: a.ivdat, on: a.on, by: maker(c, r, a.on, a.on < '20180401' ? 'ap' : a.on < '20210401' ? 'accountant' : 'assetacc'), acc: area }));
+    const w = a.werks ?? plantOf(a.kostl), at = a.at || place(r, a.kostl, w), sub = a.main && a.main.anln1, area = Object.fromEntries(['01', '15', '20'].map(x => [x, a.k === 1000 || a.k === 4000 ? 0 : upTo(a.k, x, a.aktiv, a.value, 2023)]));
+    Object.assign(a, run('AS91', TAKEOVER, { ...at, bukrs: a.bukrs, anlkl: a.anlkl, txt50: a.txt50, typbz: a.typbz, herst: a.herst, sernr: a.sernr, invnr: a.invnr ?? (sub || [1000, 4000, 6000].includes(a.k) ? '' : `INV-${pad(old.indexOf(a) + 101, 5)}`), anln1: sub || undefined, menge: a.k === 5000 ? r.int(2, 12) : a.k === 2000 ? 1 : 0, aktiv: a.aktiv, year: '2023', cost: a.k === 5000 ? Math.round(a.value) : a.value, ivdat: a.ivdat, on: a.on, by: a.by || maker(c, r, a.on, a.on < '20180401' ? 'ap' : a.on < '20210401' ? 'accountant' : 'assetacc'), acc: area }));
   }
   for (const b of c.companies) { run('OASV', TAKEOVER, { bukrs: b.bukrs, budat: TAKEOVER, offset: [{ hkont: acc(165000), share: 0.35 }, { hkont: ACC.equity, share: 0.2 }, { hkont: ACC.retained, share: 0.45 }] }, U.batch, '183000'); run('AJRW', '20240401', { bukrs: b.bukrs, gjahr: '2024' }, U.batch, '001000'); }
 
   // ---------- April to November 2024: purchases and the monthly depreciation
-  const steps = []; for (let i = 0; i < 38; i++) steps.push([addDays('20240402', r.int(0, 238)), 'buy']); for (let m = 4; m <= 11; m++) steps.push([addDays(m === 12 ? '20250101' : `2024${pad(m + 1, 2)}01`, -1), 'run', m - 3]); for (const [d, fn] of abroad) if (d < TAKEOVER) fn(); else steps.push([d, 'abroad', fn]); steps.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1);
+  const steps = []; for (let i = 0; i < 38; i++) steps.push([addDays('20240402', r.int(0, 238)), 'buy']); for (const a of late) steps.push([a.aktiv, 'buy', a]); for (let m = 4; m <= 11; m++) steps.push([addDays(m === 12 ? '20250101' : `2024${pad(m + 1, 2)}01`, -1), 'run', m - 3]); for (const [d, fn] of abroad) if (d < TAKEOVER) fn(); else steps.push([d, 'abroad', fn]); steps.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1);
   for (const [date, what, period] of steps) {
     if (what === 'abroad') { period(); continue; }
     if (what === 'run') { for (const b of c.companies) run('AFAB', date, { bukrs: b.bukrs, gjahr: '2024', peraf: period }, U.batch, '232000'); continue; }
-    const bukrs = r.chance(0.86) ? '1000' : '2000', x = invent(r, r.weighted([[2000, 9], [3000, 8], [3100, 2], [3200, 15], [3300, 5], [5000, 4], [6000, bukrs === '1000' ? 2 : 0]]), bukrs), a = run('AS01', date, { bukrs, ...x, ...place(r, x.kostl) }, man);
+    const mine = period, bukrs = mine ? mine.bukrs : r.chance(0.86) ? '1000' : '2000', x = mine || invent(r, r.weighted([[2000, 9], [3000, 8], [3100, 2], [3200, 15], [3300, 5], [5000, 4], [6000, bukrs === '1000' ? 2 : 0]]), bukrs), a = run('AS01', date, { bukrs, ...x, ...(mine ? mine.at : place(r, x.kostl)) }, man); if (mine) Object.assign(mine, a);
     run('ABZON', date, { bukrs, ...a, wrbtr: x.value, budat: date, text: x.txt50 }, man, '113000');
     const loan = Math.round(x.value * 0.7); run('FB50', date, { bukrs, budat: date, text: 'Payment of ' + x.txt50.slice(0, 20), items: [{ hkont: acc(199990), shkzg: 'S', wrbtr: x.value }, { hkont: acc(165000), shkzg: 'H', wrbtr: loan }, { hkont: ACC.bank, shkzg: 'H', wrbtr: r2(x.value - loan) }] }, U.accountant, '163000');
   }
   activityControl(db); own.planned = costPlan(db, r, '2024'); run('KP06', '20240401', { gjahr: '2024', plans: own.planned }, co); run('KP46', '20240401', { gjahr: '2024', plans: figurePlan() }, co);
 
   // ---------- Internal orders of earlier years. Some were never settled.
-  const stale = r.int(3, 6), fresh = r.int(3, 5);
+  const stale = r.int(8, 11), fresh = r.int(3, 5);
   for (const [created, now] of Array.from({ length: stale + fresh }, (_, i) => i >= stale ? [`2024${pad(r.int(5, 10), 2)}${pad(r.int(3, 25), 2)}`, true] : [`${r.int(2021, 2023)}${pad(r.int(4, 11), 2)}${pad(r.int(3, 25), 2)}`, false]).sort()) {
     const type = r.pick(['ZMKT', 'ZFAI', 'ZREP', 'ZREP']), kostv = type === 'ZREP' ? r.pick([acc(101400), acc(109100)]) : acc(103200), date = now ? addDays(created, 20) : TAKEOVER, value = r.int(30, 480) * 1000 + r.int(0, 999), name = r.pick(ORDER_WORDS[type]);
     const { aufnr } = run('KO01', created, { auart: type, bukrs: '1000', text: `${name} ${created.slice(0, 4)}`, kostv, release: true, rules: now ? [{ konty: 'KS', kostl: kostv, prozs: 100 }] : undefined }, co); notes.orders = [...(notes.orders || []), ...(now ? [{ aufnr, type, kostv, created }] : [])]; if (now) run('KO22', created, { aufnr, gjahr: '2024', value: Math.ceil(value * 1.3 / 10000) * 10000 }, co);

@@ -15,6 +15,8 @@ const fiscal = (db, bukrs, date) => byVariant(date, get(db, 'T001', { BUKRS: buk
 // The new general ledger (modules/fi-ledger.js) and profit centre accounting (areas/controlling/pca.js) hang in here: before the lines are written they give them their profit centre, after that they write their own documents.
 // cleared and reopened are called when open items are cleared and when a clearing is taken back.
 export const hooks = { before: [], after: [], cleared: [], reopened: [], vendor: [], parked: [], parkedEnd: [], unpark: [] }; // the last four for areas/approvals: a vendor was made or changed, a document was parked or changed, was posted or thrown away, is about to be posted
+// The plant a document is about: of its first line with a plant, else of a cost centre that belongs to one
+export const plantOf = (db, kokrs, lines) => { const w = lines.find(l => l.werks)?.werks; if (w) return w; const k = lines.find(l => l.kostl)?.kostl; return k && db.select('CSKS', { KOKRS: kokrs, KOSTL: k }, { fields: ['WERKS'], limit: 1 })[0]?.WERKS || ''; };
 export const signed = l => l.shkzg === 'S' ? l.dmbtr : -l.dmbtr;
 // Key of the classic ledger. The totals of an account are split by business area (RBUSA), so without it a query gives one row per area.
 const YEAR = { RLDNR: '00', RRCTY: '0', RVERS: '001', RPMAX: '016' }, other = s => s === 'S' ? 'H' : 'S';
@@ -96,7 +98,8 @@ export function post(ctx, doc) {
   for (const f of hooks.before) f(ctx, { bukrs, kokrs, gjahr }, lines, doc);
   // Tax lines and their base lines share a group number per tax code. In India, tax and partner lines carry the business place, and the section code where tax is withheld.
   const codes = [...new Set((doc.taxes || []).map(t => t.mwskz))], group = m => { const n = codes.indexOf(m); return n < 0 ? '' : pad(n + 1, 3); }, kalsm = codes.length && get(db, 'T005', { LAND1: t001.LAND1 }, 'KALSM')?.KALSM, kinds = Object.fromEntries(codes.map(m => [m, get(db, 'T007A', { KALSM: kalsm, MWSKZ: m }, 'MWART')?.MWART || '']));
-  const place = t001.LAND1 === 'IN' && db.select('J_1BBRANCH', { BUKRS: bukrs }, { fields: ['BRANCH'], limit: 1 })[0]?.BRANCH || '';
+  // The company's own place of business is the one with its address. A plant in another state has its own (T001W-J_1BBRANCH). Withheld tax is reported by the company's place for all.
+  const home = t001.LAND1 === 'IN' && db.select('J_1BBRANCH', { BUKRS: bukrs }, { fields: ['BRANCH'], order: 'ADRNR', limit: 1 })[0]?.BRANCH || '', site = home && plantOf(db, kokrs, lines), place = site && get(db, 'T001W', { WERKS: site }, 'J_1BBRANCH')?.J_1BBRANCH || home;
   let parker; if (doc.parked) { const k = { BUKRS: bukrs, BELNR: doc.parked.belnr, GJAHR: gjahr, BSTAT: 'V' }; parker = db.one('BKPF', k); if (!parker) ctx.error('FP', '076', `Parked document ${bukrs} ${doc.parked.belnr} ${gjahr} does not exist`); db.delete('BKPF', k); }
   const belnr = parker?.BELNR || ctx.number('RF_BELEG', t003.NUMKR, { sub: bukrs, year: gjahr }), id = { BUKRS: bukrs, BELNR: belnr, GJAHR: gjahr }, xblnr = (doc.xblnr || '').slice(0, 16), glvor = doc.glvor || 'RFBU';
   header(ctx, id, { ...doc, waers, xblnr, glvor, monat, hwaer: local, kursf: foreign ? kursf : 0, bvorg: doc.bvorg === true ? belnr + bukrs + gjahr.slice(2) : doc.bvorg, ppnam: parker?.USNAM });
@@ -104,7 +107,7 @@ export function post(ctx, doc) {
     const P = PARTNER[l.koart], k = !!P, tax = doc.taxes?.find(t => t.hkont === l.hkont && (!l.ktosl || t.ktosl === l.ktosl) && t.mwskz === l.mwskz);
     const own = l.skb1.XSALH ? { PSWSL: local, PSWBT: l.dmbtr } : { PSWSL: waers, PSWBT: l.wrbtr }; // XSALH: totals only in local currency
     const row = { ...id, BUZEI: pad(i + 1, 3), BSCHL: l.bschl, KOART: l.koart, SHKZG: l.shkzg, HKONT: l.hkont, SAKNR: k ? '' : l.hkont, LIFNR: l.lifnr, KUNNR: l.kunnr, ANLN1: l.anln1, ANLN2: l.anln1 ? l.anln2 || '0000' : '', UMSKZ: l.umskz, UMSKS: l.umskz ? specialClass(l.umskz) : '', DMBTR: l.dmbtr, WRBTR: l.wrbtr, ...own, MWSKZ: l.mwskz, KTOSL: l.ktosl || tax?.ktosl, VORGN: glvor,
-      BUZID: tax ? 'T' : LINE_KIND[l.ktosl] || (l.koart === 'S' ? 'S' : l.koart === 'A' ? 'A' : l.koart === 'K' ? 'K' : ''), HWBAS: tax ? r2(tax.hwbas) : 0, FWBAS: tax ? r2(tax.hwbas / kursf) : 0, MWART: tax ? kinds[l.mwskz] : '', TXGRP: k ? '' : group(l.mwskz), ...(place && (k || group(l.mwskz) || l.ktosl === 'WIT') && { BUPLA: place, SECCO: l.wt || l.ktosl === 'WIT' ? place : '' }), ...(l.bsec && { XCPDD: 'X' }), SGTXT: (l.sgtxt || '').slice(0, 50), ZUONR: l.zuonr ?? (l.ebeln ? l.ebeln + (l.ebelp || '') : k ? xblnr : doc.budat),
+      BUZID: tax ? 'T' : LINE_KIND[l.ktosl] || (l.koart === 'S' ? 'S' : l.koart === 'A' ? 'A' : l.koart === 'K' ? 'K' : ''), HWBAS: tax ? r2(tax.hwbas) : 0, FWBAS: tax ? r2(tax.hwbas / kursf) : 0, MWART: tax ? kinds[l.mwskz] : '', TXGRP: k ? '' : group(l.mwskz), ...(place && (k || group(l.mwskz) || l.ktosl === 'WIT') && { BUPLA: place, SECCO: l.wt || l.ktosl === 'WIT' ? home : '' }), ...(l.bsec && { XCPDD: 'X' }), SGTXT: (l.sgtxt || '').slice(0, 50), ZUONR: l.zuonr ?? (l.ebeln ? l.ebeln + (l.ebelp || '') : k ? xblnr : doc.budat),
       EBELN: l.ebeln, EBELP: l.ebelp, KOSTL: l.kostl, PRCTR: l.prctr, ...(l.network ? { NPLNR: l.aufnr, AUFPL: l.aufpl, APLZL: l.aplzl } : { AUFNR: l.aufnr }), PROJK: l.projk, PAOBJNR: l.paobjnr, KOKRS: l.kostl || l.prctr || l.aufnr || +l.projk || +l.paobjnr ? kokrs : '', MATNR: l.matnr, WERKS: l.werks, BWKEY: l.bwkey ?? (l.matnr ? l.werks : ''), MENGE: l.menge || 0, MEINS: l.menge ? l.meins : '',
       GVTYP: l.ska1.GVTYP, XBILK: l.ska1.XBILK, XKRES: l.skb1.XKRES, XOPVW: k ? '' : l.skb1.XOPVW, AUGDT: '', AUGBL: '',
       ...(k && { XUMSW: !l.umskz && TURNOVER.has(l.bschl) ? 'X' : '', ZFBDT: l.zfbdt || doc.bldat, ZTERM: l.zterm, ZBD1T: l.zbd1t || 0, ZBD2T: l.zbd2t || 0, ZBD3T: l.zbd3t || 0, ZBD1P: l.zbd1p || 0, ZBD2P: l.zbd2p || 0, SKFBT: l.zterm ? l.gross ?? l.wrbtr : 0, ...(l.wt && { QSSKZ: 'XX', QSSHB: sum(l.wt, w => Math.abs(w.WT_QSSHB)), QBSHB: sum(l.wt, w => Math.abs(w.WT_QBSHB)) }), ZLSPR: l.zlspr, ZLSCH: l.zlsch, REBZG: l.rebzg, REBZJ: l.rebzj, REBZZ: l.rebzz }) };
@@ -190,7 +193,7 @@ function checkCostObject(ctx, l, kokrs, bukrs, date) {
   // Revenue without a cost object goes to profitability analysis, which is not a posting here.
   if (l.costElement && !l.kostl && !l.aufnr && !+l.projk) { if (+l.paobjnr || ['11', '12'].includes(l.costElement.KATYP)) l.costElement = null; else ctx.error('KI', '235', `Account ${l.hkont} requires an assignment to a CO object`); }
   // An order takes the cost. A cost centre next to it is only information.
-  if (l.aufnr) { const o = get(db, 'AUFK', { AUFNR: l.aufnr }, 'OBJNR', 'BUKRS', 'PRCTR', 'LOEKZ', 'IDAT3', 'AUTYP', 'GSBER', 'FUNC_AREA'); if (!o) ctx.error('KO', '104', `Order ${l.aufnr} does not exist`); if (o.LOEKZ || o.IDAT3 && o.IDAT3 !== '00000000') ctx.error('RU', '494', `Order ${l.aufnr} is closed`); if (o.BUKRS && o.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${o.BUKRS}, not ${bukrs}`); l.objnr = o.OBJNR; l.autyp = o.AUTYP; l.area = o.GSBER; l.func = o.FUNC_AREA; if (o.AUTYP !== '20' || !+l.projk) l.prctr ||= o.PRCTR;
+  if (l.aufnr) { const o = get(db, 'AUFK', { AUFNR: l.aufnr }, 'OBJNR', 'BUKRS', 'PRCTR', 'LOEKZ', 'IDAT3', 'AUTYP', 'GSBER', 'FUNC_AREA'); if (!o) ctx.error('KO', '104', `Order ${l.aufnr} does not exist`); if (o.LOEKZ || o.IDAT3 && o.IDAT3 !== '00000000') ctx.error('RU', '494', `Order ${l.aufnr} is closed`); if (o.BUKRS && o.BUKRS !== bukrs) ctx.error('KI', '100', `The CO account assignment object belongs to company code ${o.BUKRS}, not ${bukrs}`); l.objnr = l.aufps && get(db, 'AFPO', { AUFNR: l.aufnr, POSNR: l.aufps }, 'OBJNP')?.OBJNP || o.OBJNR; /* a co-product has its own item of the order */ l.autyp = o.AUTYP; l.area = o.GSBER; l.func = o.FUNC_AREA; if (o.AUTYP !== '20' || !+l.projk) l.prctr ||= o.PRCTR;
     if (o.AUTYP === '20') { l.network = true; if (+l.aplzl) l.objnr = 'NV' + pad(l.aufpl ||= db.one('AFKO', { AUFNR: l.aufnr })?.AUFPL || 0, 10) + pad(l.aplzl, 8); } } // costs of a network lie on its activities
   // A WBS element must exist, take postings (account assignment element, for revenue a billing element) and be released. A network next to it goes first.
   if (+l.projk) {
@@ -226,7 +229,7 @@ function controlling(ctx, id, doc, lines, reversed) {
 // Totals of controlling: COSP for costs from outside, COSS for costs that move inside. One row per object, cost element and year, one column per period.
 // add: { WTG, WOG, WKG } in transaction, object and controlling area currency, optionally { MEG } a quantity.
 export function costTotals(ctx, table, key, period, add) {
-  bump(ctx.db, table, { LEDNR: '00', VERSN: '000', PERBL: '016', ...key }, Object.fromEntries(Object.entries(add).map(([f, v]) => [f + pad(period, 3), v])));
+  bump(ctx.db, table, { LEDNR: '00', VERSN: '000', PERBL: '016', HRKFT: '', ...(table === 'COSS' && { USPOB: '' }) /* the whole key, else a busy cost centre is read again and again */, ...key }, Object.fromEntries(Object.entries(add).map(([f, v]) => [f + pad(period, 3), v])));
 }
 
 // Withholding tax (TDS) on a vendor invoice or credit memo: the vendor item shrinks and a line to the TDS account is added.
@@ -234,7 +237,7 @@ export function costTotals(ctx, table, key, period, add) {
 // A reversal brings its WIT line along. Then the rows of the original document are copied with the opposite sign.
 function withhold(ctx, doc, lines, kursf, t001) {
   const { db } = ctx, vendors = lines.filter(l => ['31', '21', '22', '32'].includes(l.bschl)); if ((doc.opening && !doc.withhold) || !vendors.length) return;
-  const total = sum(vendors, l => l.wrbtr), gst = sum(doc.taxes || [], t => t.hwste) / kursf, given = lines.some(l => l.ktosl === 'WIT');
+  const total = sum(vendors, l => l.wrbtr), gst = sum(doc.taxes || [], t => t.shkzg === vendors[0].shkzg ? -t.hwste : t.hwste) / kursf, given = lines.some(l => l.ktosl === 'WIT');
   for (const l of vendors) {
     if (doc.stblg || given) {
       const belnr = doc.stblg || l.rebzg, rows = belnr ? db.select('WITH_ITEM', { BUKRS: doc.bukrs, BELNR: belnr, GJAHR: doc.stblg ? doc.stjah : l.rebzj, WT_ACCO: l.lifnr }) : [];

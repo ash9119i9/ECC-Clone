@@ -169,3 +169,33 @@ This system is the source system for the tool, because there is no real one. Rou
 | Fields | `dictionary/fifth-fields.json` | Comes from `dictionary/fetch_fields.py`, not edited by hand |
 
 `delivered` is always the last area, because it derives check tables from the data of all others.
+
+## Round 8: problems that cross areas, and fraud somebody hides (from 24 December 2026)
+`areas/chains/` holds them, one file per topic, `areas/chains/NN-name.js`, picked up by itself. A file exports the same parts as an area, plus `kinds: ['KIND', ...]` and, where no look-alike makes sense, `noLookAlike: ['KIND']`.
+
+- **An answer has a chain.** `sys.truth.push({ kind, sub, key, chain, amount, fact, note })`. `key` is the cause, the object somebody has to correct (for fraud: what the definition says). `chain` starts with the cause and lists what carries it on in time order, each step as `TABLE:KEY/KEY` with the first key fields after the client, for example `STPO:M/00001234/00000002`, `BKPF:1000/5100000206/2025`. At least three steps, in at least three areas where the kind says so. At most 40: the definition says which ones belong to it (for example all production orders that used the wrong part list, and the settlement of each). `amount` is the damage in company currency, by the rule in the definition.
+- **It really happens.** The cause is a wrong entry made by a transaction or a wrong setting. Everything after it comes from the normal transactions that work with the wrong value. Never write the consequence by hand.
+- **`derive` works by the definition**, with queries over the finished tables, so accidental cases count too.
+- **Ordinary explanations exist.** Look-alikes have the same symptom and a proper reason that can be seen in the tables (a change document, an approval, a contract, a cancelled document, a season).
+- **3 to 8 answers per kind** in every company, spread over the two years and over people and plants. Never fewer than 3.
+- Definitions go into `areas/chains/KINDS.md`, a section per builder. Test: `node areas/chains/check.js SEED NN`.
+
+## Round 9: the large company (from 25 December 2026)
+`node cli.js build ravi --scale large` builds the same company with sixteen more plants, into `systems/ravi-large`. The code is `areas/group/`, one file per topic, `areas/group/NN-name.js`, picked up by itself, with the parts of an area. Without the option every part returns at once: **a normal build stays exactly as it is**, row by row.
+
+- **The plan** is `areas/group/plan.js`: number, town, kind (`factory`, `dc`, `service`) and weight of each plant. `ECC_GROUP=2` builds a small part of it for tests.
+- **What the topics share** is `sys.group`. Each builder fills his part and may add fields, but not rename these:
+
+| Field | Shape |
+| --- | --- |
+| `plants` | the plan, plus `lgort: { raw, fin, spare }`, `prctr`, `kostl: { make: [...], store, office, repair, sales }`, `vstel`, `centres: [{ arbid, arbpl, kostl, lstar }]`, `users: { planner, scheduler, warehouse, operator, qa, buyer, requester, maintenance, sales, shipping, planthead }`, each a list of user names |
+| `vendors` | `{ lifnr, name, group, waers, zterm, taxCode, webre, regio, from, werks: [...] }` |
+| `materials` | `{ matnr, werks: [...], type: 'FERT'·'HALB'·'ROH'·'VERP'·'ERSA'·'HAWA', txt, meins, matkl, price, level, lot, plnnr, bom: [{ matnr, menge }] }` |
+| `sources` | `{ matnr, werks, lifnr, netpr, peinh, plifz, infnr, mwskz, weight }` |
+| `customers` | `{ kunnr, name, vkorg, vtweg, spart, zterm, regio, werks, share, limit, pay: { late, spread, short } }` |
+| `goods` | what a plant sells: `{ matnr, werks, vkorg, price, cost, meins, weight }` |
+
+- **Own number blocks and own objects.** Nothing of the normal company is changed or used up: its materials, suppliers, customers and stocks stay for its own work. The new plants may deliver to each other.
+- **Everything through the transactions**, as in the normal plants. Master data and settings may be written straight into the tables, as `setup/` and the areas do.
+- **Problems** come in two ways: the definitions in the `KINDS.md` files are general and find the cases in the new plants too, and the topics 21 to 29 cause problems there on purpose. The answer key covers all plants.
+- Test: `FAST=1 node areas/group/check.js ravi 60 2` (one or two minutes), then without `FAST`.

@@ -13,11 +13,13 @@ import { derive, damage } from './truth/derive.js';
 import { AREAS, each } from './areas/index.js';
 const modules = await Promise.all(['mm-purchasing', 'mm-inventory', 'mm-invoice', 'fi'].map(m => import(`./modules/${m}.js`)));
 
-export const home = seed => new URL(`./systems/${seed}/`, import.meta.url).pathname;
-export function build(seed = 'ravi', { days, size = 1, years, memory = false, plain = false, thin = false, log = () => {} } = {}) {
-  const c = company(seed), dir = home(seed), file = memory ? ':memory:' : dir + 'ecc.db', clock = [], step = (n, f) => { const t = performance.now(), r = f(); clock.push([n, Math.round(performance.now() - t)]); log(`${n}: ${clock.at(-1)[1]} ms`); return r; };
+// The large company lies next to the normal one: systems/ravi and systems/ravi-large
+export const nameOf = (seed, scale) => scale ? `${seed}-${scale}` : seed;
+export const home = name => new URL(`./systems/${name}/`, import.meta.url).pathname;
+export function build(seed = 'ravi', { days, size = 1, scale = '', years, memory = false, plain = false, thin = false, log = () => {} } = {}) {
+  const name = nameOf(seed, scale), c = company(seed, { scale }), dir = home(name), file = memory ? ':memory:' : dir + 'ecc.db', clock = [], step = (n, f) => { const t = performance.now(), r = f(); clock.push([n, Math.round(performance.now() - t)]); log(`${n}: ${clock.at(-1)[1]} ms`); return r; };
   if (!memory) { mkdirSync(dir, { recursive: true }); if (existsSync(file)) rmSync(file); }
-  const sys = new Ecc(file, { create: true, seed, truth: [] }); sys.home = memory ? null : dir; Object.assign(sys, { size, years }); // more orders per day and how many fiscal years back: areas/edges/15-age.js
+  const sys = new Ecc(file, { create: true, seed, truth: [] }); sys.home = memory ? null : dir; Object.assign(sys, { size, scale, years }); // more orders per day and how many fiscal years back: areas/edges/15-age.js
   sys.register(...modules.map(m => m.default), ...AREAS.map(a => a.handlers || {}));
   for (const m of modules) for (const [t, ...f] of m.indexes || []) sys.db.index(t, ...f);
   for (const a of AREAS) for (const [t, ...f] of a.indexes || []) sys.db.index(t, ...f);
@@ -26,7 +28,7 @@ export function build(seed = 'ravi', { days, size = 1, years, memory = false, pl
   const h = sys.batch(() => {
     step('settings', () => { customizing(sys, c); each('customizing', sys, c); }); step('users', () => users(sys, c)); step('master data', () => { master(sys, c); each('master', sys, c); }); if (!plain) step('landscape', () => { landscape(sys, c); each('landscape', sys, c); });
     const x = step('history', () => history(sys, c, { days, log, thin }));
-    step('usage', () => usage(sys, c)); if (!plain) step('jobs and messages', () => { postHistory(sys, c); each('after', sys, c); extractors(sys); }); step('answer key', () => { if (thin) return AREAS.find(a => a.name === 'edges')?.derive(sys, c); derive(sys, c, x.seen); each('derive', sys, c); });
+    step('usage', () => usage(sys, c)); if (!plain) step('jobs and messages', () => { postHistory(sys, c); each('after', sys, c); extractors(sys); }); step('answer key', () => { if (thin) { for (const a of AREAS) if (['edges', 'chains', 'group'].includes(a.name)) a.derive(sys, c); return; } derive(sys, c, x.seen); each('derive', sys, c); });
     return x;
   });
   const summary = { seed, steps: h.steps, refused: h.refused, clock };
@@ -39,6 +41,6 @@ export function build(seed = 'ravi', { days, size = 1, years, memory = false, pl
     writeFileSync(dir + 'sources.json', JSON.stringify(Object.fromEntries(sys.sources || [])));
     // The development and the test system (areas/edges/14-systems.js) have their own folders
     for (const x of Object.values(sys.systems || {})) { writeFileSync(x.dir + 'usage.json', JSON.stringify({ rows: x.usage })); writeFileSync(x.dir + 'sources.json', JSON.stringify(Object.fromEntries(x.sources))); if (x.db.sql.isTransaction) x.db.sql.exec('COMMIT'); x.db.sql.close(); }
-    writeFileSync(new URL(`./truth/answers/${seed}.json`, import.meta.url), JSON.stringify(sys.truth, null, 1));
+    writeFileSync(new URL(`./truth/answers/${name}.json`, import.meta.url), JSON.stringify(sys.truth, null, 1));
   } };
 }

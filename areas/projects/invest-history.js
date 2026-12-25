@@ -1,4 +1,4 @@
-// Own investments: programme, request, budget, orders, monthly settlement to the assets under construction, final assets. One element runs out of budget, one project is in use and was never made an asset.
+// Own investments: programme, request, budget, orders, monthly settlement to the assets under construction, final assets. One element runs out of budget, some projects are in use and were never made assets.
 import { addDays, pad, r2, sum } from '../../core/util.js';
 import { INVEST } from './settings.js';
 import { fy } from './schedule.js';
@@ -9,8 +9,10 @@ const POSITIONS = [['CAPEX', 'Investments of the factory', '', 1], ['CAPEX-BLD',
 /* kind, text, position, first day, days, money, elements: key, text, share, suppliers, service, class of the final asset or '' for costs of the department, trouble */
 const IDEAS = [
   ['hall', 'Extension of the assembly hall', 'CAPEX-BLD', '20250113', 290, [21, 30], [['01', 'Plans, permits, soil test', 0.03, 'testing', 1, ''], ['02', 'Foundation and structure', 0.62, 'civil', 1, '00001100'], ['03', 'Electrical installation', 0.2, 'panels', 0, '00001100'], ['04', 'Overhead crane 10 t', 0.15, 'machines', 0, '00002000']], 'returned'],
+  ['air', 'Compressed air station', 'CAPEX-BLD', '20250414', 130, [3, 5], [['01', 'Compressors and dryer', 0.7, 'machines', 0, '00002000'], ['02', 'Pipes in the halls', 0.3, 'pipes', 0, '00002000']], 'forgotten'],
   ['line', 'Machining line with two CNC centres', 'CAPEX-MCH', '20250609', 190, [15, 24], [['01', 'CNC machining centres', 0.76, 'machines', 0, '00002000'], ['02', 'Foundation and air supply', 0.17, 'civil', 1, '00002000'], ['03', 'Training of the operators', 0.07, 'testing', 1, '']], 'refused'],
   ['bench', 'Test bench for large units', 'CAPEX-MCH', '20250901', 140, [6, 10], [['01', 'Test bench, tank and piping', 0.7, 'pipes', 0, '00002000'], ['02', 'Measuring and control system', 0.3, 'panels', 0, '00002000']], 'forgotten'],
+  ['water', 'Fire water tank and ring main', 'CAPEX-BLD', '20260112', 120, [4, 6], [['01', 'Tank with foundation', 0.55, 'civil', 1, '00001100'], ['02', 'Ring main and hydrants', 0.45, 'pipes', 0, '00002000']], 'forgotten'],
   ['solar', 'Solar plant on the factory roof', 'CAPEX-ENV', '20260504', 290, [9, 15], [['01', 'Panels and inverters', 0.72, 'panels', 0, '00002000'], ['02', 'Steel structure and erection', 0.28, 'erection', 1, '00002000']], 'running'],
   ['store', 'High racks for the finished goods store', 'CAPEX-MCH', '20251117', 120, [4, 7], [['01', 'Racks and conveyors', 0.85, 'machines', 0, '00002000'], ['02', 'Fire protection', 0.15, 'pipes', 0, '00002000']], 'plain']];
 const mio = v => Math.round(v * 10) * 1e5;
@@ -20,7 +22,7 @@ export const money = (y, r) => ({ gjahr: y, items: POSITIONS.map(([posid, , , s]
 export function invest(h, { r: all, by, control, own, purchase, at, plan }) {
   const { sys, c, last, U, run } = h, { db } = sys, r = all.fork('invest'), man = by.projman.at(-1), chief = by.planthead?.[0] || U.plantHead?.[1000]; if (!sys.master.controlling) return;
   for (const [y, d] of [['2025', '20250402'], ['2026', '20260402']]) at(d, e => { programme((t, p) => run(e, t, control, p), own, by.projman[0], y); run(e, 'IM32', control, money(y, r)); });
-  const keep = r.int(4, 5), list = own.investments = IDEAS.filter(x => keep === 5 || x[0] !== 'store').map(([kind, text, posid, start, days, [a, b], parts, trouble], i) => ({ kind, text, posid, start: addDays(start, r.int(0, 20)), days: days + r.int(-10, 25), value: Math.round(r.int(a * 10, b * 10)) * 1e5, parts, trouble, i }));
+  const keep = r.int(6, 7), list = own.investments = IDEAS.filter(x => keep === 7 || x[0] !== 'store').map(([kind, text, posid, start, days, [a, b], parts, trouble], i) => ({ kind, text, posid, start: addDays(start, r.int(0, 20)), days: days + r.int(-10, 25), value: Math.round(r.int(a * 10, b * 10)) * 1e5, parts, trouble, i }));
   const numbers = new Map(); for (const x of list) { const y = x.start.slice(2, 4), n = (numbers.get(y) || 500) + 1; numbers.set(y, n); x.pspid = `IP-${y}${pad(n, 3)}`; go(x); }
   // A wish that the board refused, and one that nobody has decided yet
   at(addDays('20250915', r.int(0, 30)), e => { const k = run(e, 'IMA11', control, { text: 'Own foundry for castings', posid: 'CAPEX-BLD', gjahr: '2025', value: 85e6, plan: -4.2e6, back: 11.5 }); if (k.ok) plan(e, r.int(20, 50), f => run(f, 'IMA11', control, { posnr: k.result.posnr, refuse: true })); });

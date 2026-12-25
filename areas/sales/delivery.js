@@ -89,7 +89,7 @@ export function change(ctx, p) {
   });
   for (const bills of new Set(items.map(l => l.FKREL === 'A'))) db.update('VBUP', { VBELN: p.vbeln, ...(items.some(l => (l.FKREL === 'A') !== bills) && { POSNR: items.filter(l => (l.FKREL === 'A') === bills).map(l => l.POSNR) }) }, { WBSTA: 'C', GBSTA: bills ? 'B' : 'C', ...(picked && { KOSTA: 'C' }) });
   db.update('LIKP', { VBELN: p.vbeln }, { ...(picked && { KODAT: ctx.date, KOUHR: ctx.time }), WADAT_IST: budat, FKDAT: budat, AENAM: ctx.user, AEDAT: ctx.date }); db.update('VBUK', { VBELN: p.vbeln }, { ...(picked && { KOSTK: 'C' }), WBSTK: 'C', GBSTK: u.FKSTK ? 'B' : 'C' });
-  db.update('NAST', { KAPPL: 'V2', OBJKY: p.vbeln, VSTAT: '0' }, { VSTAT: '1', DATVR: ctx.date, UHRVR: ctx.time }); follow(ctx, p.vbeln, HU.gone); return { vbeln: p.vbeln, mblnr: doc.mblnr, mjahr: doc.mjahr };
+  db.update('NAST', { KAPPL: 'V2', OBJKY: p.vbeln, VSTAT: '0' }, { VSTAT: '1', DATVR: ctx.date, UHRVR: ctx.time }); follow(ctx, p.vbeln, HU.gone, doc); return { vbeln: p.vbeln, mblnr: doc.mblnr, mjahr: doc.mjahr };
 }
 /* VL09: takes the goods issue back, before the invoice: { vbeln, budat } */
 export function reverse(ctx, p) {
@@ -97,6 +97,6 @@ export function reverse(ctx, p) {
   const back = h.VBTYP === 'T', items = db.select('LIPS', { VBELN: p.vbeln }, { order: 'POSNR' }), issues = following(db, p.vbeln, '', 'R'), last = issues.map(f => f.MJAHR + f.VBELN).sort().at(-1), rows = issues.filter(f => f.MJAHR + f.VBELN === last) /* the older ones were taken back before */, bwart = back ? '652' : '602';
   const doc = goodsMovement(ctx, { bwart, budat: p.budat || ctx.date, bldat: ctx.date, xblnr: p.vbeln, vgart: 'WL', blart: 'WL', items: rows.map(f => ({ ...(f.BWART === '653' && { bwart: '654' }), smbln: f.VBELN, sjahr: f.MJAHR, smblp: f.POSNN.slice(2), VBELN_IM: p.vbeln, VBELP_IM: f.POSNV, KUNNR: h.KUNNR, KZBEW: 'L' })) });
   rows.forEach((f, i) => { const l = items.find(x => x.POSNR === f.POSNV); for (const [v, pv, from, stufe] of [[p.vbeln, l.POSNR, h.VBTYP, 0], [l.VGBEL, l.VGPOS, l.VGTYP, 1]]) flow(ctx, { v, pv, n: doc.mblnr, pn: pos(doc.lines[i][0]), from, to: 'h', q: f.RFMNG, meins: f.MEINS, value: f.RFWRT, waers: f.WAERS, matnr: f.MATNR, sign: '-', bwart, mjahr: doc.mjahr, stufe }); db.update('VBUP', { VBELN: p.vbeln, POSNR: l.POSNR }, { WBSTA: 'A', GBSTA: 'A' }); });
-  if (!back) for (const l of items) { need(ctx, l.MATNR, l.WERKS, 'd', l.LGMNG); inDelivery(ctx, { ...h, KUNNR: h.KUNAG }, l); } db.update('VBUK', { VBELN: p.vbeln }, { WBSTK: 'A', GBSTK: 'A' }); db.update('LIKP', { VBELN: p.vbeln }, { WADAT_IST: '', AENAM: ctx.user, AEDAT: ctx.date }); follow(ctx, p.vbeln, HU.packed); return doc;
+  if (!back) for (const l of items) { need(ctx, l.MATNR, l.WERKS, 'd', l.LGMNG); inDelivery(ctx, { ...h, KUNNR: h.KUNAG }, l); } db.update('VBUK', { VBELN: p.vbeln }, { WBSTK: 'A', GBSTK: 'A' }); db.update('LIKP', { VBELN: p.vbeln }, { WADAT_IST: '', AENAM: ctx.user, AEDAT: ctx.date }); follow(ctx, p.vbeln, HU.packed, doc); return doc;
 }
 export const handlers = { VL01N: tx(single), VL10A: tx(collective), VL02N: tx(change), VL09: tx(reverse) };

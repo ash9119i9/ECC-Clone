@@ -27,6 +27,11 @@ export function bill(ctx, { bukrs, lifnr, bldat, xblnr, land }) {
   return set({ REINDAT: keen(ctx, 'reindat', !india ? 0.3 : ctx.date < '20250401' ? 0.3 : 0.75, key) && addDays(bldat, Math.min(days, r.int(0, Math.min(days, 9)))), XREF3: india && keen(ctx, 'inward', 0.3, key) && own(ctx, 'inward', ['INW ', 'IN/']) + ctx.date.slice(2, 4) + '/' + pad(r.int(1, 9999), 4),
     KIDNO: !india && keen(ctx, 'kidno', 0.5, key) && pad(r.int(1e5, 999999), 6) + ' ' + pad(r.int(1, 9999), 4), SGTXT: keen(ctx, 'billtext', 0.25, key) && (india ? r.pick([`Supply ${month} ${bldat.slice(0, 4)}`, 'As per PO', 'Bill passed by stores', `Bill ${xblnr}`]) : r.pick([`Rechnung ${xblnr}`, `Lieferung ${bldat.slice(4, 6)}/${bldat.slice(0, 4)}`])) });
 }
+// A bill that is parked: most people say in the text what it waits for.
+export function parkedBill(ctx, x) {
+  const note = bill(ctx, x), key = `${x.bukrs}/${x.lifnr}/${x.xblnr}`; if (!typed(ctx) || !keen(ctx, 'parkedtext', 0.6, key)) return note;
+  return { ...note, SGTXT: luck(ctx, 'parkedtext/why/' + key).pick(x.land === 'IN' ? ['Original bill awaited', 'Receipt slip not here yet', 'Rate to be checked with buyer', 'Quantity to be checked by stores', 'Test certificate awaited', 'GSTIN on the bill is wrong', 'Pending - PO copy'] : ['Originalrechnung fehlt', 'Lieferschein fehlt', 'Preis wird geprüft', 'Menge wird geprüft']) };
+}
 // Most clerks let SAP calculate the tax (XMWST), a few type the amount from the bill.
 export const taxed = (ctx, key) => !typed(ctx) || !luck(ctx, `xmwst/${key}`).chance(luck(ctx, `xmwst/${ctx.user}`).chance(0.2) ? 0.7 : 0.05) ? 'X' : '';
 // A sales order: who ordered at the customer, with a phone number, and the ship-to party's own order number.

@@ -16,7 +16,7 @@ hooks.before.push((ctx, { bukrs }, lines, doc) => {
 hooks.after.push((ctx, { BUKRS }, doc, lines) => {
   const { db } = ctx; if (!on(db)) return;
   for (const l of lines) if (l.FDLEV && !PARTNER[l.koart]) {
-    const k = { BUKRS, BNKKO: l.hkont, EBENE: l.FDLEV, DISPW: doc.waers, DATUM: l.FDTAG }, s = l.shkzg === 'S' ? 1 : -1, old = db.one('FDSB', k), v = { WRSHB: r2((old?.WRSHB || 0) + s * l.wrbtr), DMSHB: r2((old?.DMSHB || 0) + s * l.dmbtr) }; if (old) db.update('FDSB', k, v); else db.insert('FDSB', { ...k, ...v });
+    const k = { SEGMT: '', BUKRS, BNKKO: l.hkont, EBENE: l.FDLEV, DISPW: doc.waers, DATUM: l.FDTAG }, s = l.shkzg === 'S' ? 1 : -1, old = db.one('FDSB', k), v = { WRSHB: r2((old?.WRSHB || 0) + s * l.wrbtr), DMSHB: r2((old?.DMSHB || 0) + s * l.dmbtr) }; if (old) db.update('FDSB', k, v); else db.insert('FDSB', { ...k, ...v });
   }
 });
 /* FF63 { bukrs, hkont, grupp, datum, wrbtr (minus: money goes out), text }: a planned amount that no document shows yet */

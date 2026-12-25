@@ -458,7 +458,7 @@ function plainItem(doc, bwart, sobkz, it) {
   const off = it.hkont || gbb(ctx, c.ktopl, { ...bk, komok, shkzg: dir > 0 ? 'H' : 'S' }), fc = { bukrs: c.bukrs, waers: c.waers, kursf: 1 };
   const seg = segment(doc, { ...plain, DMBTR: Math.abs(val.bsx), EXBWR: it.exbwr || 0, KOKRS: cc ? c.kokrs : '', KOSTL: cc ? it.kostl : '', PRCTR: cc?.PRCTR || val.prctr, ...(net ? { NPLNR: it.aufnr, AUFPL: net.aufpl, APLZL: net.aplzl } : { AUFNR: it.aufnr }), ...(wbs && { PS_PSP_PNR: wbs }), SAKTO: off, KZVBR: use ? 'V' : '', BUSTM: 'MA01', BUSTW: 'WA01', ...(goodsKind(bwart) && { KZBEW: 'F' }), ...valued(val), ...given(it) });
   const x = { matnr: it.matnr, werks: it.werks, menge: seg.MENGE, meins: m.MEINS, zuonr: budat, seg, ...fc };
-  doc.fi.push({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk), val.bsx, val.bsx), ...x, prctr: val.prctr, ...owned(owner) }, { ...line('GBB', off, -full, -full), ...x, ...owned(owner), ...(cc || it.aufnr || wbs ? { kostl: cc ? it.kostl : '', prctr: cc?.PRCTR, aufnr: it.aufnr, ...net, projk: wbs } : {}) });
+  doc.fi.push({ ...line('BSX', account(ctx, c.ktopl, 'BSX', bk), val.bsx, val.bsx), ...x, prctr: val.prctr, ...owned(owner) }, { ...line('GBB', off, -full, -full), ...x, ...owned(owner), ...(cc || it.aufnr || wbs ? { kostl: cc ? it.kostl : '', prctr: cc?.PRCTR, aufnr: it.aufnr, aufps: it.aufps, ...net, projk: wbs } : {}) });
   if (diff) doc.fi.push({ ...line('PRD', account(ctx, c.ktopl, 'PRD', bk), diff, diff), ...x, prctr: val.prctr });
   return seg;
 }

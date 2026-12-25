@@ -1,12 +1,12 @@
-// node cli.js build [seed] [--size N] [--years N] [--days N] | serve [seed] [port] [dev|qas] [--slow ROWS] [--odp 1] | screens [seed] [port] | report [seed] PROGRAM | score [seed] findings.json | info [seed]
+// node cli.js build [seed] [--scale large] [--size N] [--years N] [--days N] | serve [seed] [port] [dev|qas] [--slow ROWS] [--odp 1] | screens [seed] [port] | report [seed] PROGRAM | score [seed] findings.json | info [seed]
 import { existsSync, readFileSync } from 'node:fs';
 const [cmd, ...rest] = process.argv.slice(2), a = [], opt = {}, here = p => new URL(p, import.meta.url).pathname;
 const seedOf = x => x && /^[a-z0-9-]{1,30}$/i.test(x) ? x : 'ravi', dir = s => here(`./systems/${s}/`);
 // Options with a number: --size 2
-const OPTIONS = { build: { size: [1, 5], years: [5, 13], days: [1, 730] }, serve: { slow: [1, 1e9], odp: [0, 1] } };
+const OPTIONS = { build: { scale: ['large'], size: [1, 5], years: [5, 13], days: [1, 730] }, serve: { slow: [1, 1e9], odp: [0, 1] } };
 for (let i = 0; i < rest.length; i++) {
   if (!rest[i].startsWith('--')) { a.push(rest[i]); continue; }
-  const [k, v = rest[++i]] = rest[i].slice(2).split('='), range = OPTIONS[cmd]?.[k]; if (!range || !(+v >= range[0] && +v <= range[1])) { console.error(range ? `--${k} needs a number from ${range[0]} to ${range[1]}` : `${cmd} has no option --${k}`); process.exit(1); } opt[k] = +v;
+  const [k, v = rest[++i]] = rest[i].slice(2).split('='), range = OPTIONS[cmd]?.[k]; if (range?.[0] === v) { opt[k] = v; continue; } if (!range || typeof range[0] === 'string' || !(+v >= range[0] && +v <= range[1])) { console.error(typeof range?.[0] === 'string' ? `--${k} can only be: ${range.join(', ')}` : range ? `--${k} needs a number from ${range[0]} to ${range[1]}` : `${cmd} has no option --${k}`); process.exit(1); } opt[k] = +v;
 }
 const need = s => { if (!existsSync(dir(s) + 'ecc.db')) { console.error(`No system "${s}" yet. Run: node cli.js build ${s}`); process.exit(1); } };
 
@@ -33,5 +33,5 @@ if (cmd === 'build') {
 } else if (cmd === 'score') {
   const [seed, file] = a.length > 1 ? [seedOf(a[0]), a[1]] : ['ravi', a[0]], { score, load } = await import('./truth/score.js');
   const pct = x => x === null ? '' : Math.round(x * 100) + '%';
-  console.table(score(load(here(`./truth/answers/${seed}.json`)), load(file)).map(r => ({ part: r.sub, kind: r.kind, hidden: r.planted, found: r.found, 'share found': pct(r.recall), 'false alarms': r.falseAlarms, fooled: r.fooled, 'share right': pct(r.precision) })));
-} else console.log('node cli.js build [seed] [--size N] [--years N] [--days N] | serve [seed] [port] [dev|qas] [--slow ROWS] [--odp 1] | screens [seed] [port] | report [seed] PROGRAM | score [seed] findings.json');
+  console.table(score(load(here(`./truth/answers/${seed}.json`)), load(file)).map(r => ({ part: r.sub, kind: r.kind, hidden: r.planted, found: r.found, 'share found': pct(r.recall), 'false alarms': r.falseAlarms, fooled: r.fooled, 'share right': pct(r.precision), 'chain named': pct(r.chain), 'wrong steps': r.wrongSteps || '' })));
+} else console.log('node cli.js build [seed] [--scale large] [--size N] [--years N] [--days N] | serve [seed] [port] [dev|qas] [--slow ROWS] [--odp 1] | screens [seed] [port] | report [seed] PROGRAM | score [seed] findings.json');

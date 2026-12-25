@@ -26,7 +26,7 @@ export function settings(sys, c, { by, r, creator }) {
   for (const u of RULES) { step(u.step, 'DRULE', u.table, u.text); u.from.forEach((f, i) => part(u.step, 'S', i, KE(1), f.field)); part(u.step, 'T', 0, KE(1), u.to); }
   for (const u of RULES) for (const x of u.rows) { const from = x.slice(0, -1), old = r.chance(0.8); it(u.table, { ...Object.fromEntries(from.flatMap((v, i) => [[`SOUR${i + 1}_FROM`, v], [`SOUR${i + 1}_TO`, v]])), VALID_FROM: '20140401', TARGET1: x.at(-1), ADDED_BY: old ? by : later, ADDED_ON: old ? '20140325' : '20190612' }); }
   // ---- Billing: conditions and quantities (KE4I, KE4M), cost estimate (KE4R), calculated costs (KE4U)
-  const lost = r.pick(['K004', 'K005', 'KF00']); for (const [k, f, sign] of CONDITIONS) if (k !== lost) it('T258I', { ERKRS, KAPPLKE: 'V', KSCHL: k, WERTKOMP: f, VORZEICH: sign }); it('T258M', { SD_MENGE: 'FKLMG', ERKRS, COPA_MENGE: 'ABSMG' });
+  const lost = r.shuffle(['K004', 'K005', 'KF00']).slice(0, r.int(2, 3)); for (const [k, f, sign] of CONDITIONS) if (!lost.includes(k)) it('T258I', { ERKRS, KAPPLKE: 'V', KSCHL: k, WERTKOMP: f, VORZEICH: sign }); it('T258M', { SD_MENGE: 'FKLMG', ERKRS, COPA_MENGE: 'ABSMG' });
   const elehk = db.select('TCK03', { KLVAR: 'PPC1' })[0]?.ELEHK || '01'; for (const [n, f] of COMPONENTS) it('T258K', { ERKRS, ELEHK: elehk, ELEMT: n, RKE_FVKZ: '3', WERTKOMP: f });
   it('TKEVAS', { BSTRA: STRATEGY }); it('TKEVA01', { ERKRS, BWFKT: '01', VRGAR: 'F', BSTRA: STRATEGY }); it('TKEVA02', { ERKRS, BSTRA: STRATEGY, NUMMER: '01', MENGE: 'ABSMG', COPA_ERZ: 'X' }, { ERKRS, BSTRA: STRATEGY, NUMMER: '02', KAPPL: 'KE', KALSM: SHEET, MENGE: 'ABSMG' }); it('TKEVA03', { KALAW: '001', KLVAR: 'PPC1', TVERS: '01', KALPK: '2' });
   it('T681A', { KAPPL: 'KE' }); it('T681', { KVEWE: 'A', KOTABNR: ACCESS.slice(1), KAPPL: 'KE', KOTAB: ACCESS, GESTA: '6' }); it('T683', { KVEWE: 'A', KAPPL: 'KE', KALSM: SHEET }); it('T683U', { ...E, KVEWE: 'A', KAPPL: 'KE', KALSM: SHEET, VTEXT: 'Calculated costs' });
@@ -59,8 +59,8 @@ export function settings(sys, c, { by, r, creator }) {
   return { lost };
 }
 
-// Called when the customers are there. When the rules were entered, somebody left out a state with customers, and another one that nobody has needed so far. Which ones differs from company to company.
+// Called when the customers are there. When the rules were entered, somebody left out a few states with customers, and some that nobody has needed so far. Which ones differs from company to company.
 export function gaps(sys, r) {
   const { db } = sys, table = RULES[0].table, count = new Map(db.query(`SELECT "LAND1"||'|'||"REGIO" k, COUNT(*) n FROM "KNA1" WHERE "LAND1"='IN' AND "KTOKD"<>'' GROUP BY 1`).map(x => [x.k, x.n])), all = [...count.values()].reduce((s, n) => s + n, 0), states = RULES[0].rows.filter(x => x[0] === 'IN' && !['12', '13'].includes(x[1])).map(x => `IN|${x[1]}`);
-  const used = states.filter(k => count.get(k) >= 3 && count.get(k) < all * 0.12), unused = states.filter(k => !count.get(k)), drop = k => k && db.delete(table, { SOUR1_FROM: 'IN', SOUR2_FROM: k.slice(3) }); const gap = used.length ? r.pick(used) : '', spare = unused.length ? r.pick(unused) : ''; drop(gap); drop(spare); return { gap, spare };
+  const used = states.filter(k => count.get(k) >= 3 && count.get(k) < all * 0.12), unused = states.filter(k => !count.get(k)), drop = k => k && db.delete(table, { SOUR1_FROM: 'IN', SOUR2_FROM: k.slice(3) }); const gap = r.shuffle(used).slice(0, r.int(3, 4)), spare = r.shuffle(unused).slice(0, 3); gap.forEach(drop); spare.forEach(drop); return { gap, spare };
 }

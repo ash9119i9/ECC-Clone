@@ -86,7 +86,7 @@ export function transports(sys, c, cat, r, { events, put, tadir, refs }) {
   }
   const mods = r.shuffle(MODS).slice(0, r.int(2, 4)); for (const m of mods) { m.on = addDays('20140401', r.int(0, 1800)); m.by = r.pick(there(m.on)); m.row = [m.on, m.by, m[3], [['LIMU', 'REPS', m[1]]], m]; events.push(m.row); }
   // Somebody changed a list of SAP and switched the modification assistant off. Only the transport and the program header show it.
-  { const q = sys.rng.fork('transports/unlogged'), up = sys.upgraded, list = q.shuffle([['RM06EL00', 'Orders by vendor: own column'], ['RM07MLBD', 'Stock on date: sum by plant'], ['RM06BA00', 'Requisition list: department'], ['RFDABL00', 'Customer changes: no prices'], ['RM07RESL', 'Reservations: sort by bin']]).slice(0, q.int(1, 3)); sys.quietChanges = [];
+  { const q = sys.rng.fork('transports/unlogged'), up = sys.upgraded, list = q.shuffle([['RM06EL00', 'Orders by vendor: own column'], ['RM07MLBD', 'Stock on date: sum by plant'], ['RM06BA00', 'Requisition list: department'], ['RFDABL00', 'Customer changes: no prices'], ['RM07RESL', 'Reservations: sort by bin'], ['RM06EM00', 'Orders by material: old number'], ['RFKABL00', 'Vendor changes: only bank data'], ['RVKRED77', 'Credit rebuild: one area'], ['RM07MSAL', 'Stock overview: no empty lines'], ['RFDOPO00', 'Open items: sales office'], ['RM07IDIF', 'Count differences: value column'], ['RFKOPO00', 'Vendor items: buyer name']]).slice(0, q.int(6, 9)); sys.quietChanges = [];
     for (const [n, text] of list) { const d = working(addDays('20150601', q.int(0, 2900))), u = q.pick(there(d)); events.push([d, u, text, [['LIMU', 'REPS', n]]]); sys.quietChanges.push([n, d, u]); }
     // After the upgrade every registered change was looked at once more.
     const again = mods.filter(m => m.on < up), d = working(addDays(up, q.int(1, 3))); if (again.length) events.push([d, q.pick(there(d)), 'SPAU: adjust modifications after upgrade', again.map(m => ['LIMU', 'REPS', m[1]])]); }
@@ -109,10 +109,10 @@ export function transports(sys, c, cat, r, { events, put, tadir, refs }) {
 
   // Requests still open. Some belong to people who left: their objects stay locked.
   const open = [], gone = team(cat, c.end).filter(t => t.to), here = team(cat, c.end).filter(t => !t.to), busy = new Set();
-  for (const t of r.shuffle([...gone, ...gone, ...gone]).slice(0, Math.min(gone.length * 2, r.int(3, 7)))) {
+  for (const t of r.shuffle([...gone, ...gone, ...gone]).slice(0, Math.min(gone.length * 2, r.int(9, 12)))) {
     const mine = r.shuffle(objects.filter(o => o.by === t.id && packageOf(o) !== '$TMP' && o.t !== 'I' && !busy.has(o.id))).slice(0, r.int(1, 3)); if (!mine.length) continue; mine.forEach(o => busy.add(o.id)); const last = mine.map(o => o.chg).sort().at(-1), d = between(last, t.to);
     open.push([d, t.id, r.pick([`Change ${mine[0].title}`, `${mine[0].name} do not release`, 'test', `${areaOf(mine[0])}: waiting for approval`]), mine.map(objKey), { left: t.to, objects: mine }]); }
-  if (r.chance(.8)) { const t = r.pick(here), o = r.pick(objects.filter(o => (o.use || o.breaks.length) && o.t === 'P' && !busy.has(o.id))); open.push([working(addDays(c.end, -r.int(5, 40))), t.id, `Change ${o.title}`, [objKey(o)], { objects: [o] }]); }
+  for (let i = r.int(3, 4); i > 0; i--) { const t = r.pick(here), o = r.pick(objects.filter(o => (o.use || o.breaks.length) && o.t === 'P' && !busy.has(o.id))); busy.add(o.id); open.push([working(addDays(c.end, -r.int(5, 40))), t.id, `Change ${o.title}`, [objKey(o)], { objects: [o] }]); }
   for (const [d, u, text, list, m] of open) events.push([d, u, text, list, m, { TRSTATUS: 'D' }]);
   // Requests that a hard case needs (areas/edges). Each is a function that gives one event, or nothing.
   for (const make of sys.moreRequests || []) { const e = make({ cat, objects, there, working, open: busy }); if (e) events.push(e); }

@@ -101,7 +101,7 @@ Two things to know when reading the tables:
 
 | Kind | Subproject | Definition | Key |
 | --- | --- | --- | --- |
-| REHIRED_LOAN_OPEN | transactions | An employee left (PA0000-STAT2 0) and works again under another personnel number (same name and date of birth in PA0002). A loan of the old number (PA0045) has a rest: DARBT less one instalment TILBT for each month from TILBG to the last month of work, less infotype 15 with wage type 4070. The new number has no loan with the same EXTDL | `PERNR/EXTDL` of the old number |
+| REHIRED_LOAN_OPEN | transactions | An employee left (PA0000-STAT2 0) and works again under another personnel number (same name and date of birth in PA0002). A loan of the old number (PA0045) has a rest: DARBT less one instalment TILBT for each month from TILBG to the last month of work, less the loan payments of type 0250 (PA0078, taken from the last pay). The new number has no loan with the same EXTDL | `PERNR/EXTDL` of the old number |
 | REHIRED_OLD_USER | access | An employee left and works again under another personnel number with a SAP user (PA0105 subtype 0001) of its own. The user of the old number is another one and can still log on today (USR02-UFLAG 0, GLTGB not over) | Old user |
 | PAY_CORRECTION_NOT_POSTED | transactions | Results of past months or of a correction run (HRPY_RGDIR, FPPER differs from INPER), calculated more than 10 days before the end, without any line in a posting run (PPOIX) | `PERNR/INPER` |
 | PAY_RISE_NOT_PAID | transactions | The latest basic pay (PA0008) reaches into months whose valid results (HRPY_RGDIR, SRTZA A) are older than the entry of the rise (AEDTM), the entry is more than 45 days old, and PA0003-RRDAT still asks to calculate back | PERNR |

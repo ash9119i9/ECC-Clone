@@ -45,5 +45,6 @@ export function verify(sys, c, assert) {
   assert.equal(n(`SELECT COUNT(*) n FROM EBAN WHERE FRGRL='X' AND EBELN<>''`), 0, 'no order from a requisition nobody released');
   const kinds = new Set(sys.truth.map(t => t.kind)), L = sys.master.logistics; if (!L?.notes || end < addDays(c.start, 700) || process.env.ECC_LOGISTICS_HISTORY === 'off') return; // The slips need time to happen
   for (const k of ['CONTRACT_EXCEEDED', 'CONTRACT_EXPIRED', 'MAVERICK_PO', 'FREIGHT_DUPLICATE', 'CUSTOMS_NOT_INVOICED', 'UNIT_WRONG', 'BATCH_EXPIRED', 'QI_OLD', 'TO_OPEN_OLD', 'TRANSIT_LOST', 'COUNT_USER', 'STOCK_DEAD']) assert.ok(kinds.has(k), `nothing to find for ${k}`);
-  assert.equal(sys.truth.filter(t => t.kind === 'COUNT_USER').length, 1, 'one person counts badly');
+  // Five times as many people count in the large company. One or two more can reach the limit of KINDS.md by chance (10 losses and 1 gain), and by the definition they are answers too
+  const badly = sys.truth.filter(t => t.kind === 'COUNT_USER').length; assert.ok(badly >= 1 && badly <= (sys.group ? 3 : 1), `one person counts badly, not ${badly}`);
 }

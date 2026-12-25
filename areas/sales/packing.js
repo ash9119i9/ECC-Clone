@@ -4,11 +4,14 @@ import { put, range } from '../kit.js';
 
 // Status of a handling unit (VEKP-STATUS): 0010 packed, 0050 goods issue posted, 0060 deleted
 export const HU = { packed: '0010', gone: '0050', deleted: '0060' };
+// Because every label is unique (TVSHP-EXIDV_UNIQUE) each unit also keeps its system status, with those that no longer hold (HUSTOBJ, HUSSTAT)
+const STAT = { [HU.packed]: 'I0511', [HU.gone]: 'I0522', [HU.deleted]: 'I0523' };
 const CRATE = 'KIST', CARTON = 'KART', PALLET = 'PALE';
 export const LARGE = 20; // kilograms from which a piece gets its own crate
 
 export function settings(sys) {
-  const E = { SPRAS: 'E' }; put(sys, 'TVSHP', { EXIDV_UNIQUE: 'X' });
+  const E = { SPRAS: 'E' }; put(sys, 'TVSHP', { EXIDV_UNIQUE: 'X' }); put(sys, 'TJ03', { OBTYP: 'HU' }); put(sys, 'TJ03T', { ...E, OBTYP: 'HU', TXT: 'Handling unit' });
+  for (const [ISTAT, TXT04, TXT30] of [['I0511', 'PHEX', 'Physically exists'], ['I0512', 'WHSE', 'In the warehouse'], ['I0522', 'PSTD', 'Goods issue posted'], ['I0523', 'DLTD', 'Deleted']]) { put(sys, 'TJ02', { ISTAT }); put(sys, 'TJ02T', { ...E, ISTAT, TXT04, TXT30 }); }
   for (const [t, text, velt] of [[CRATE, 'Crate or skid', 'C'], [CARTON, 'Carton', 'C'], [PALLET, 'Pallet', 'C'], ['0005', 'Truck', 'A']]) { put(sys, 'TVTY', { TRATY: t, KAPPL: 'V6', VELTP: velt, WERFD: 'B', SSCC18: { [CRATE]: '0', [CARTON]: '0', [PALLET]: '1' }[t] || '', INT_NKR: '01' }); put(sys, 'TVTYT', { ...E, TRATY: t, VTEXT: text }); }
   for (const [g, text, types] of [['MASC', 'Machines', [CRATE, PALLET]], ['PART', 'Spare parts', [CARTON, PALLET]]]) { put(sys, 'TVEGR', { MAGRV: g }); put(sys, 'TVEGRT', { ...E, MAGRV: g, BEZEI: text }); for (const TRATY of types) put(sys, 'TERVH', { MAGRV: g, TRATY }); }
   range(sys, 'HU_VEKP', '01', '0000000001', '0999999999', { level: sys.rng.fork('area/sales/packing').int(20000, 90000) }); range(sys, 'LE_SSCC', '01', '000000001', '999999999', { level: sys.rng.fork('area/sales/sscc').int(100000, 900000) }); range(sys, 'PACKING', '01', '0000000001', '9999999999'); range(sys, 'RV_SAMMG', '01', '0000000001', '0999999999', { level: 41000 });
@@ -47,15 +50,32 @@ export function pack(ctx, h, items) {
     const rows = b.items.map(({ l, q }, j) => { const t = left.get(l.POSNR), last = r3(t.q - q) <= 0, n = last ? t.net : r3(l.NTGEW / l.LFIMG * q), g = last ? t.gross : r3(l.BRGEW / l.LFIMG * q); t.q = r3(t.q - q); t.net = r3(t.net - n); t.gross = r3(t.gross - g); net += n; gross += g; return { VENUM: venum, VEPOS: pad(j + 1, 6), VELIN: '1', VBELN: h.VBELN, POSNR: l.POSNR, VBTYP: h.VBTYP, VEMNG: q, VEMEH: l.VRKME, ALTME: l.MEINS, MATNR: l.MATNR, WERKS: l.WERKS, LGORT: l.LGORT, CUOBJ: l.CUOBJ, SERAIL: l.SERAIL, ...(l.SOBKZ === 'E' && { SOBKZ: 'E', SONUM: l.VGBEL + l.VGPOS }), PSTYV: l.PSTYV }; });
     const [l, wd, ht] = w ? [w.l, w.w, w.h] : [0.5, 0.4, 0.35];
     db.insert('VEKP', { VENUM: venum, EXIDV: label, EXIDA: 'C', VSTEL: h.VSTEL, BRGEW: r3(gross), NTGEW: r3(net), MAGEW: r3(gross * 1.5), TARAG: r3(gross - net), GEWEI: 'KG', GEWEI_MAX: 'KG', BTVOL: r3(l * wd * ht), VOLEH: 'M3', ANZGL: 1, ERNAM: ctx.user, ERDAT: ctx.date, ERUHR: ctx.time, VHILM: w?.c || (b.large ? '' : carton), VHART: b.large ? CRATE : CARTON, MAGRV: b.large ? 'MASC' : 'PART', LAENG: l, BREIT: wd, HOEHE: ht, MEABM: 'M', INHALT: (b.items.length > 1 ? `${b.items.length} parts` : first.ARKTX || '').slice(0, 40), WERKS: first.WERKS, VKORG: h.VKORG, LGORT: first.LGORT, EXIDV2: `${i + 1}/${list.length}`, VPOBJ: '01', VPOBJKEY: h.VBELN, HANDLE: `HU${pad(venum, 20)}`, PACKVORSCHR: w?.nr, STATUS: HU.packed, SAPRL: '700' });
-    for (const x of rows) db.insert('VEPO', x); db.insert('VEVW', { HANDLE: `HU${pad(venum, 20)}`, OBJECT: '01', OBJKEY: h.VBELN, TSTAMP: Number(ctx.date + ctx.time) });
+    for (const x of rows) db.insert('VEPO', x); born(ctx, venum); note(ctx, `HU${pad(venum, 20)}`, '01', h.VBELN);
   });
   db.update('LIKP', { VBELN: h.VBELN }, { ANZPK: list.length });
 }
 const cartons = new WeakMap(), cartonOf = db => { if (!cartons.has(db)) cartons.set(db, db.select('MARA', { MTART: 'VERP', VHART: CARTON }, { order: 'MATNR', limit: 1 })[0]?.MATNR || ''); return cartons.get(db); };
-// The units follow their delivery: they leave with it, come back when the goods issue is cancelled, and are unpacked when it is deleted
-export function follow(ctx, vbeln, status) {
+// The history of a unit (VEVW): every document that packed, moved or loaded it, 1 on the way out, 2 on the way back
+function note(ctx, handle, object, key, way) { if (!ctx.db.count('VEVW', { HANDLE: handle, OBJECT: object, OBJKEY: key })) ctx.db.insert('VEVW', { HANDLE: handle, OBJECT: object, OBJKEY: key, TSTAMP: Number(ctx.date + ctx.time), ...(way && { DIRECTION: way }) }); }
+function born(ctx, venum) { const OBJNR = `HU${pad(venum, 20)}`; ctx.db.insert('HUSTOBJ', { OBJNR, OBTYP: 'HU' }); ctx.db.insert('HUSSTAT', { OBJNR, STAT: STAT[HU.packed], CHGNR: '001' }); }
+function turn(ctx, handle, status) {
+  const { db } = ctx, l = db.select('HUSSTAT', { OBJNR: handle }), set = (s, INACT) => { const x = l.find(y => y.STAT === s); if (!x) { if (!INACT) db.insert('HUSSTAT', { OBJNR: handle, STAT: s, CHGNR: '001' }); } else if (x.INACT !== INACT) db.update('HUSSTAT', { OBJNR: handle, STAT: s }, { INACT, CHGNR: pad(+x.CHGNR + 1, 3) }); };
+  for (const x of l) if (x.STAT !== STAT[status]) set(x.STAT, 'X'); set(STAT[status], '');
+}
+// The lorry takes them: the shipment stands in the history of every unit
+export function load(ctx, vbeln, tknum) { for (const x of ctx.db.select('VEKP', { VPOBJKEY: vbeln }, { fields: ['HANDLE', 'STATUS'] })) if (x.STATUS !== HU.deleted) note(ctx, x.HANDLE, '04', tknum, '1'); }
+/* HU02: { venum, vhilm (another packaging material) }: takes everything out of a unit and packs it into a new one with a new label, because the box broke or was too small. The old one is deleted, its history stays. */
+export function HU02(ctx, p) {
+  const { db } = ctx, x = db.select('VEKP', { VENUM: p.venum }, { limit: 1 })[0] || ctx.error('HUDIALOG', '138', `Handling unit ${p.venum} has status ${HU.deleted}`); if (x.STATUS !== HU.packed) ctx.error('HUDIALOG', '138', `Handling unit ${p.venum} has status ${x.STATUS}`);
+  const venum = ctx.number('HU_VEKP', '01'), HANDLE = `HU${pad(venum, 20)}`, label = sscc(ctx.number('LE_SSCC', '01', { len: 9 })), by = { ERNAM: ctx.user, ERDAT: ctx.date, ERUHR: ctx.time, AENAM: '', AEDAT: '', AEZET: '' };
+  db.insert('VEKP', { ...x, VENUM: venum, EXIDV: label, HANDLE, ...by, ...(p.vhilm && { VHILM: p.vhilm }) }); for (const i of db.select('VEPO', { VENUM: p.venum })) db.insert('VEPO', { ...i, VENUM: venum }); db.delete('VEPO', { VENUM: p.venum }); born(ctx, venum); note(ctx, HANDLE, '01', x.VPOBJKEY);
+  db.update('VEKP', { VENUM: p.venum }, { STATUS: HU.deleted, AENAM: ctx.user, AEDAT: ctx.date, AEZET: ctx.time }); turn(ctx, x.HANDLE, HU.deleted); return { venum, exidv: label };
+}
+// The units follow their delivery: they leave with it (doc: the goods issue), come back when that is cancelled, and are unpacked when the delivery is deleted
+export function follow(ctx, vbeln, status, doc) {
   const { db } = ctx, l = db.select('VEKP', { VPOBJKEY: vbeln }, { fields: ['VENUM', 'HANDLE', 'STATUS'] }).filter(x => x.STATUS !== HU.deleted); if (!l.length) return;
-  db.update('VEKP', { VENUM: l.map(x => x.VENUM) }, { STATUS: status, AENAM: ctx.user, AEDAT: ctx.date, AEZET: ctx.time }); if (status === HU.deleted) { db.delete('VEPO', { VENUM: l.map(x => x.VENUM) }); db.delete('VEVW', { HANDLE: l.map(x => x.HANDLE) }); }
+  db.update('VEKP', { VENUM: l.map(x => x.VENUM) }, { STATUS: status, AENAM: ctx.user, AEDAT: ctx.date, AEZET: ctx.time }); if (status === HU.deleted) db.delete('VEPO', { VENUM: l.map(x => x.VENUM) });
+  for (const x of l) { turn(ctx, x.HANDLE, status); if (doc) note(ctx, x.HANDLE, status === HU.gone ? 'WA' : 'MS', doc.mblnr + doc.mjahr, status === HU.gone ? '1' : '2'); }
 }
 // A collective run leaves a group with everything it made
 export function group(ctx, vstel, made) {

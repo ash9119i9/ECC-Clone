@@ -28,7 +28,7 @@ export function explode(db, { matnr, werks, date, stlal = '01', config, owner })
     for (const { item, s } of b.list) {
       const now = s.filter(x => x.DATUV <= date).at(-1); if (!now || now.LKENZ) continue; const pick = know && +item.KNOBJ ? chosen(know, item.KNOBJ, config) : {}; if (!pick) continue; const k = kind(db, item.IDNRK, werks), net = r3(pick.qty ?? item.MENGE) / b.base, menge = net * (1 + item.AUSCH / 100);
       if (k.phantom) { for (const p of explode(db, { matnr: item.IDNRK, werks, date })?.parts || []) parts.push({ ...p, net: p.net * net, menge: p.menge * menge, below: item.IDNRK }); continue; }
-      parts.push({ matnr: item.IDNRK, menge, net, ausch: item.AUSCH, bulk: !!item.SCHGT, node: item.STLKN, item: item.STPOZ, posnr: item.POSNR, stlnr: b.stlnr, stlty: b.stlty, unit: item.MEINS, type: k.MTART, ...(k.SBDKZ === '1' && { own: true }) });
+      parts.push({ matnr: item.IDNRK, menge, net, ausch: item.AUSCH, bulk: !!item.SCHGT, node: item.STLKN, item: item.STPOZ, posnr: item.POSNR, stlnr: b.stlnr, stlty: b.stlty, unit: item.MEINS, type: k.MTART, ...(k.SBDKZ === '1' && { own: true }), ...(item.KZKUP && { co: true }) });
     }
     return { stlnr: b.stlnr, stlty: b.stlty, stlal: b.stlal, parts };
   };

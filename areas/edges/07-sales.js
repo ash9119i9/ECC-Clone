@@ -53,10 +53,10 @@ export function master(sys, c) {
   const at = (kschl, tab, node, m, rows) => price(sys, c, r, { kschl, tab, key: { VKORG: '1000', VTWEG: '10', SPART: '00', HIENR: node.kunnr, ...(m && { MATNR: m.matnr }) }, vakey: '10001000' + node.kunnr + (m?.matnr || ''), rows: rows.map(([a, b, p]) => [a, b, -10 * p]), on: rows.length > 1 ? undefined : '20241126' }), NOW = '99991231';
   at('HI01', 64, top, null, [[c.start, '20260331', 3], ['20260401', NOW, 3.5]]); at('HI01', 64, X.regions[1], null, [['20250701', NOW, 4.5]]); at('HI02', 65, top, X.goods[3], [[c.start, NOW, 2]]);
 
-  X.others = [0, 1, 2, 3, 4, 5, 6].map(i => dealer(r.pick(['Pump Spares', 'Agro Centre', 'Engineering Stores', 'Pipe House', 'Mill Suppliers']), { zterm: r.pick(['Z015', 'Z030']) }));
+  X.others = Array.from({ length: 14 }, () => dealer(r.pick(['Pump Spares', 'Agro Centre', 'Engineering Stores', 'Pipe House', 'Mill Suppliers', 'Irrigation Works', 'Boring Contractors']), { zterm: r.pick(['Z015', 'Z030']) }));
 }
 
-export function opening(sys, c) { const X = sys.edges.sales; openingStock(sys, c, [...X.goods.map((m, i) => ({ matnr: m.matnr, menge: [5200, 5200, 2600, 1300][i] })), ...X.pallets.map((m, i) => ({ matnr: m.matnr, menge: i ? 36 : 260 }))], 'Stock consumables'); }
+export function opening(sys, c) { const X = sys.edges.sales; openingStock(sys, c, [...X.goods.map((m, i) => ({ matnr: m.matnr, menge: [5200, 5200, 2600, 1300][i] })), ...X.pallets.map((m, i) => ({ matnr: m.matnr, menge: i ? 60 : 420 }))], 'Stock consumables'); }
 
 /* ---- Returnable packaging. MB1B: 621 from our store to the stock at the customer, 622 the way back. MB1A: 623 the customer keeps or loses it, so it leaves our stock value, 624 takes that back.
    p: { bwart, kunnr, budat, bldat, xblnr, bktxt, kostl (623, 624), items: [{ matnr, werks, lgort, menge }] } */
@@ -94,12 +94,12 @@ export function history(h) {
   for (const x of X.shops) for (let d = addDays(c.start, r.int(8, 60)); d < addDays(last, -8); d = addDays(d, r.int(70, 130))) S.whole(d, x, r.shuffle(X.goods).slice(0, r.int(1, 3)).map(m => ({ matnr: m.matnr, menge: r.int(6, 40) })));
 
   // ---- Pallets go out with the goods and come back weeks later. Some customers send only a part back, some never do, and now and then one is charged to the freight costs.
-  const [wood, steel] = X.pallets, kostl = sys.master.costCentres.find(k => k.bukrs !== '2000' && /store|despatch|dispatch|logist/i.test(k.text || k.name || Object.values(k).join(' ')))?.kostl, slow = X.others.slice(0, r.int(2, 4)), good = X.others.slice(4);
+  const [wood, steel] = X.pallets, kostl = sys.master.costCentres.find(k => k.bukrs !== '2000' && /store|despatch|dispatch|logist/i.test(k.text || k.name || Object.values(k).join(' ')))?.kostl, slow = X.others.slice(0, r.int(7, 9)), good = X.others.slice(-4);
   const move = (e, x, tcode, bwart, m, n, xblnr) => run(e, tcode, S.clerk(x), { bwart, kunnr: x.kunnr, budat: e.date, bldat: e.date, xblnr, ...(tcode === 'MB1A' && { kostl }), bktxt: tcode === 'MB1A' ? r.pick(['Broken at customer', 'Lost at customer']) : '', items: [{ matnr: m.matnr, werks: '1010', lgort: '0002', menge: n }] });
   const withPallets = (date, x, back) => S.order(date, x, [{ matnr: r.pick([oil, paste, clip]).matnr, menge: r.int(20, 80) }], {}, (e, o) => S.ship(e, o, r.int(2, 6), (f, o) => {
     const m = r.chance(.8) ? wood : steel, n = m === wood ? r.int(3, 9) : r.int(1, 2); S.bill(f, o, (g, o) => S.pay(g, o, r.int(20, 40))); h.q.push(f.date, plus(f.time, r.int(600, 3000)), g => { if (!move(g, x, 'MB1B', '621', m, n, o.vl).ok) return; back?.(g, m, n, o.vl); });
   }));
-  for (const x of slow) { const first = day(.06, .3); withPallets(first, x, r.chance(.5) ? (e, m, n, vl) => n > 2 && S.at(addDays(e.date, r.int(20, 45)), clock(r, 13, 16), f => move(f, x, 'MB1B', '622', m, r.int(1, n - 1), vl)) : null); if (r.chance(.5)) withPallets(addDays(first, r.int(20, 60)), x); }
+  for (const x of slow) { const first = day(.05, .66); withPallets(first, x, r.chance(.5) ? (e, m, n, vl) => n > 2 && S.at(addDays(e.date, r.int(20, 45)), clock(r, 13, 16), f => move(f, x, 'MB1B', '622', m, r.int(1, n - 1), vl)) : null); if (r.chance(.5)) withPallets(addDays(first, r.int(20, 60)), x); }
   for (const x of good) for (let i = 0; i < 3; i++) withPallets(day(.05 + i * .25, .25 + i * .25), x, (e, m, n, vl) => { const lost = n > 3 && r.chance(.35) ? 1 : 0; S.at(addDays(e.date, r.int(18, 60)), clock(r, 13, 16), f => { if (move(f, x, 'MB1B', '622', m, n - lost, vl).ok && lost) S.at(addDays(f.date, r.int(5, 30)), clock(r, 13, 16), g => move(g, x, 'MB1A', '623', m, lost, vl)); }); });
   withPallets(addDays(last, -r.int(45, 80)), good[0]); // these are only on their way back
 
@@ -112,7 +112,7 @@ export function history(h) {
   // ---- Invoices that are cancelled when the customer has paid already
   const cancel = (e, o, d, then) => S.at(addDays(e.date, d), clock(r, 11, 12), f => { const y = sys.db.select('BSAD', { BUKRS: '1000', KUNNR: o.x.kunnr, BELNR: o.vf }, { limit: 1 })[0]; if (y && !run(f, 'FBRA', S.cashier(o.x), { bukrs: '1000', augbl: y.AUGBL, gjahr: y.AUGGJ }).ok) return; soon(f, 600, 1800, g => { const old = o.vf, s = run(g, 'VF11', S.biller(o.x), { vbeln: old }); if (!s.ok) return; soon(g, 600, 1200, k => { one(k, o, ...(r.chance(.25) ? [{ netpr: r2(cost(o) * r.int(90, 96) / 100) }] : [null, { bstnk: `PO ${r.int(1000, 9999)}` }])); S.bill(k, o, (n, o) => then?.(n, o, old)); }); }); });
   const paidFirst = (i, a, b, then) => S.order(day(a, b), who(i + 2), item(), {}, (e, o) => S.ship(e, o, r.int(2, 5), (f, o) => S.bill(f, o, (g, o) => S.pay(g, o, r.int(12, 30), (k, o) => cancel(k, o, r.int(4, 25), then)))));
-  for (let i = r.int(2, 4); i > 0; i--) paidFirst(i, .05, .8); // the money stays on the account and nobody puts it against the new invoice
+  for (let i = r.int(7, 9); i > 0; i--) paidFirst(i, .05, .85); // the money stays on the account and nobody puts it against the new invoice
   for (let i = r.int(2, 3); i > 0; i--) paidFirst(i + 2, .05, .75, (e, o, old) => S.at(addDays(e.date, r.int(1, 5)), clock(r, 13, 16), f => { // put against the new invoice, the rest is paid back or stays as a credit with a reference to it
     const inv = S.open(o.x.kunnr, o.vf), pay = sys.db.select('BSID', { BUKRS: '1000', KUNNR: o.x.kunnr, BLART: 'DZ', SHKZG: 'H', ZUONR: old }, { limit: 1 })[0]; if (inv && pay) run(f, 'F-32', S.cashier(o.x), { bukrs: '1000', kunnr: o.x.kunnr, budat: f.date, items: [inv, pay].map(x => ({ belnr: x.BELNR, gjahr: x.GJAHR, buzei: x.BUZEI })), residual: true });
   }));
@@ -141,11 +141,11 @@ export default {
   customizing, master, opening, handlers, history, derive,
   verify(sys, c, assert) {
     const { db } = sys, q = s => db.query(s), whole = q('SELECT MAX(CPUDT) n FROM BKPF')[0].n > '20251231'; // a short build has not all of it
-    assert.deepEqual(q(`SELECT p.VBELN,p.POSNR FROM VBAP p WHERE p.PSTYV='TANN' AND (p.NETWR<>0 OR p.WAVWR<=0 OR NOT EXISTS (SELECT 1 FROM VBAP o WHERE o.VBELN=p.VBELN AND o.POSNR=p.UEPOS AND o.NETWR>0))`), [], 'free goods cost us something, cost the customer nothing and belong to a paid item');
+    assert.deepEqual(q(`SELECT p.VBELN,p.POSNR FROM VBAP p WHERE p.PSTYV='TANN' AND (p.NETWR<>0 OR p.WAVWR<=0 OR NOT EXISTS (SELECT 1 FROM VBAP o WHERE o.MANDT=p.MANDT AND o.VBELN=p.VBELN AND o.POSNR=p.UEPOS AND o.NETWR>0))`), [], 'free goods cost us something, cost the customer nothing and belong to a paid item');
     assert.deepEqual(q(`SELECT b.VBELN,b.POSNR FROM VBRP b WHERE b.PSTYV='TANN' AND (b.NETWR<>0 OR b.MWSBP<>0 OR b.WAVWR<=0)`), [], 'free goods are on the invoice with nothing to pay'); assert.ok(!whole || count(db, `SELECT COUNT(*) n FROM VBRP WHERE PSTYV='TANN'`) > 3, 'free goods reach the invoice');
     assert.deepEqual(q(`SELECT x.KUNNR FROM MSKU x WHERE x.SOBKZ='V' AND ABS(x.KULAB-(SELECT SUM(CASE s.SHKZG WHEN 'S' THEN s.MENGE ELSE -s.MENGE END) FROM MSEG s WHERE s.MATNR=x.MATNR AND s.WERKS=x.WERKS AND s.KUNNR=x.KUNNR AND s.SOBKZ='V'))>0.001`), [], 'the stock at the customers is what the movements say');
     assert.deepEqual(q(`SELECT b.MATNR FROM MBEW b JOIN MARA a ON a.MATNR=b.MATNR WHERE a.MTART='LEIH' AND ABS(b.LBKUM-(SELECT SUM(LABST) FROM MARD d WHERE d.MATNR=b.MATNR AND d.WERKS=b.BWKEY)-COALESCE((SELECT SUM(KULAB) FROM MSKU k WHERE k.MATNR=b.MATNR AND k.WERKS=b.BWKEY),0))>0.001`), [], 'valuated stock is our store and the customers together');
-    assert.ok(!whole || count(db, `SELECT COUNT(DISTINCT KNUMH) n FROM KONV WHERE KSCHL='HI01'`) >= 2, 'the nearest node decides'); assert.equal(count(db, `SELECT COUNT(*) n FROM VBAK k WHERE EXISTS (SELECT 1 FROM KNVH h JOIN KNA1 n ON n.KUNNR=h.HKUNNR AND n.KTOKD='0012' WHERE h.KUNNR=k.KUNNR) AND k.AUART='TA' AND NOT EXISTS (SELECT 1 FROM VBPA p WHERE p.VBELN=k.VBELN AND p.PARVW='1B')`), 0, 'orders of the shops carry their hierarchy');
+    assert.ok(!whole || count(db, `SELECT COUNT(DISTINCT KNUMH) n FROM KONV WHERE KSCHL='HI01'`) >= 2, 'the nearest node decides'); assert.equal(count(db, `SELECT COUNT(*) n FROM VBAK k WHERE EXISTS (SELECT 1 FROM KNVH h JOIN KNA1 n ON n.KUNNR=h.HKUNNR AND n.KTOKD='0012' WHERE h.KUNNR=k.KUNNR) AND k.AUART='TA' AND NOT EXISTS (SELECT 1 FROM VBPA p WHERE p.MANDT=k.MANDT AND p.VBELN=k.VBELN AND p.PARVW='1B')`), 0, 'orders of the shops carry their hierarchy');
   },
   needs: ['sales'],
   moreTcodes: { Z_SD_SHIPPING: 'MB1A MB1B', Z_FI_AR_RECEIPTS: 'FBRA' },

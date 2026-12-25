@@ -5,7 +5,7 @@ import { followers } from '../../modules/mm-inventory.js';
 import { capacity } from './shop.js';
 import { individual } from './mto.js';
 
-const WEEKS = 14, NEW = 24, BUYING = 6; // planning horizon in weeks; planned orders are written for starts within NEW days; BUYING: days from the requisition to the approved order
+const HORIZON = 14, NEW = 24, BUYING = 6; // planning horizon in weeks; planned orders are written for starts within NEW days; BUYING: days from the requisition to the approved order
 // A third of the safety stock may be used before a new order is proposed, otherwise every small change would bring one.
 const PERIOD = { WB: 1, W2: 2, MB: 4, M2: 8, EX: 1 };
 // Days of average need kept as safety stock (range of coverage profile, MARC-RWPRO). With a profile the fixed safety stock (EISBE) is not used.
@@ -17,12 +17,12 @@ export function forecasts(db, werks, date) {
 }
 // Open sales order items of the plant that are not delivered in full, by requested date.
 export function openSales(db, werks) {
-  return db.query(`SELECT p."MATNR" m,e."EDATU" d,e."WMENG" q,p."VBELN" v,p."POSNR" n,u."LFSTA" s FROM "VBUP" u JOIN "VBAP" p ON p."MANDT"=u."MANDT" AND p."VBELN"=u."VBELN" AND p."POSNR"=u."POSNR" JOIN "VBEP" e ON e."MANDT"=p."MANDT" AND e."VBELN"=p."VBELN" AND e."POSNR"=p."POSNR" WHERE u."MANDT"='800' AND u."LFSTA" IN ('A','B') AND p."WERKS"=? AND p."ABGRU"='' AND p."SOBKZ"='' AND e."WMENG">0`, werks)
+  return db.query(`SELECT p."MATNR" m,e."EDATU" d,e."WMENG" q,p."VBELN" v,p."POSNR" n,u."LFSTA" s FROM "VBUP" u CROSS JOIN "VBAP" p ON p."MANDT"=u."MANDT" AND p."VBELN"=u."VBELN" AND p."POSNR"=u."POSNR" CROSS JOIN "VBEP" e ON e."MANDT"=p."MANDT" AND e."VBELN"=p."VBELN" AND e."POSNR"=p."POSNR" WHERE u."MANDT"='800' AND u."LFSTA" IN ('A','B') AND p."WERKS"=? AND p."ABGRU"='' AND p."SOBKZ"='' AND e."WMENG">0 ORDER BY e."VBELN",e."POSNR",e."ETENR"`, werks)
     .map(x => x.s === 'B' ? { ...x, q: x.q - (db.query(`SELECT COALESCE(SUM("LFIMG"),0) q FROM "LIPS" WHERE "MANDT"='800' AND "VGBEL"=? AND "VGPOS"=?`, x.v, x.n)[0].q) } : x).filter(x => x.q > 0);
 }
 /* One planning run for the plant. Weekly buckets, level by level: need, less stock above the safety stock, less open orders and purchases; what is missing becomes a proposal with the lot size of the material.
    lists: also write the MRP list (MDKP, MDTB). In SAP only the last list of a material is kept, so the history asks for it at the end. */
-export function plan(ctx, { werks = '1010', date = ctx.date, lists = false }) {
+export function plan(ctx, { werks = '1010', date = ctx.date, lists = false, weeks: WEEKS = HORIZON }) { // weeks: more than the usual horizon where parts come from abroad
   const { db } = ctx, q = (s, ...a) => db.query(s, ...a), old = addDays(date, -60), week = d => Math.max(0, Math.min(WEEKS, Math.floor(daysBetween(date, d) / 7))), day = w => addDays(date, w * 7);
   const mats = new Map(q(`SELECT c."MATNR" m,a."MTART" t,a."DISST" l,a."MEINS" u,c."DISPO" dispo,c."DISLS" ls,c."DZEIT" lead,c."PLIFZ" buy,c."WEBAZ" gr,c."EISBE" ss,c."BSTRF" rnd,c."BSTMI" min,c."BSTMA" max,c."RWPRO" rw,c."MMSTA" st,c."EKGRP" ek,c."SHZET" sz,c."BESKZ" bz FROM "MARC" c JOIN "MARA" a ON a."MANDT"=c."MANDT" AND a."MATNR"=c."MATNR" WHERE c."MANDT"='800' AND c."WERKS"=? AND c."DISMM"='PD' AND c."LVORM"='' ORDER BY a."DISST",1`, werks).map(x => [x.m, Object.assign(x, { gross: Array(WEEKS + 1).fill(0), due: Array(WEEKS + 1).fill(0), stock: 0, list: [] })]));
   const add = (m, w, n, f, x) => { const k = mats.get(m); if (!k) return; k[f][w] += n; if (lists) k.list.push(x); };
@@ -62,12 +62,12 @@ export function plan(ctx, { werks = '1010', date = ctx.date, lists = false }) {
     if (daysBetween(date, x.start) > 11) continue; const k = x.k, nr = ctx.number('BANF', '01'), a = db.one('MARA', { MATNR: x.m }), v = db.one('MBEW', { MATNR: x.m, BWKEY: werks, BWTAR: '' }); x.no = nr; banfn.push(nr);
     db.insert('EBAN', { BANFN: nr, BNFPO: 10, BSART: 'NB', BSTYP: 'B', STATU: 'N', ESTKZ: 'B', EKGRP: k.ek, ERNAM: ctx.user, ERDAT: ctx.date, TXZ01: kind(db, x.m, werks).text, MATNR: x.m, EMATN: x.m, WERKS: werks, LGORT: '0001', MATKL: a.MATKL, MENGE: x.lot, MEINS: k.u, BADAT: ctx.date, LPEIN: '1', LFDAT: x.end, FRGDT: x.start, WEBAZ: k.gr, PREIS: v.VERPR, PEINH: v.PEINH || 1, WAERS: 'INR', PSTYP: '0', WEPOS: 'X', REPOS: 'X', DISPO: k.dispo, BANPR: '02', PLIFZ: k.buy });
   }
-  if (lists) { mrpLists(ctx, werks, date, mats, own, buy, single.sections); capacity(ctx, werks); } return { planned: made + single.planned, changed: changed + single.changed, deleted: gone + single.deleted, requisitions: [...banfn, ...single.requisitions], noBom };
+  if (lists) { mrpLists(ctx, werks, date, mats, own, buy, single.sections); capacity(ctx, werks, werks !== '1010'); } return { planned: made + single.planned, changed: changed + single.changed, deleted: gone + single.deleted, requisitions: [...banfn, ...single.requisitions], noBom };
 }
 /* The MRP list. Exception messages (MDTB-AUSSL): 03 new, start date in the past; 04 new, finish date in the past; 07 existing, finish date in the past; 10 bring forward; 20 cancel; 25 excess stock; 52 no BOM; 96 below safety stock. */
 function mrpLists(ctx, werks, date, mats, own, buy, sections) {
-  const { db } = ctx, by = new Map(); for (const x of [...own, ...buy]) { if (!by.has(x.m)) by.set(x.m, []); by.get(x.m).push(x); } const fresh = !db.count('MDKP');
-  if (!fresh) { db.delete('MDTB', {}); db.delete('MDKP', { DTART: 'MD', PLWRK: werks }); }
+  const { db } = ctx, by = new Map(); for (const x of [...own, ...buy]) { if (!by.has(x.m)) by.set(x.m, []); by.get(x.m).push(x); } const fresh = !db.count('MDKP', { DTART: 'MD', PLWRK: werks });
+  if (!fresh) { for (const x of db.select('MDKP', { DTART: 'MD', PLWRK: werks }, { fields: ['DTNUM'] })) db.delete('MDTB', { DTNUM: x.DTNUM }); db.delete('MDKP', { DTART: 'MD', PLWRK: werks }); }
   for (const [m, k] of mats) {
     const nr = ctx.number('MDTB', '01'), rows = [{ k: 'WB', d: date, n: k.stock }, ...k.list, ...(by.get(m) || []).filter(x => x.no).map(x => ({ k: k.bz === 'E' ? 'PA' : 'BA', d: x.end, n: x.lot, o: x.no, late: x.late }))].filter((x, i, a) => a.findIndex(y => y.k === x.k && y.o === x.o && y.i === x.i) === i).sort((a, b) => a.k === 'WB' ? -1 : b.k === 'WB' ? 1 : a.d < b.d ? -1 : a.d > b.d ? 1 : 0); let have = 0; const msgs = new Set([k.msg, k.pull && '10'].filter(Boolean));
     rows.slice(0, 40).forEach((x, i) => { have = r3(have + x.n); const msg = x.late ? (x.d < date ? '04' : '03') : x.k === 'FE' && x.d < date ? '07' : x.k === 'BE' && x.d < date ? '07' : ''; if (msg) msgs.add(msg); db.insert('MDTB', { DTNUM: nr, DTPOS: i + 1, PLAKZ: x.k === 'WB' ? '' : 'B', DAT00: x.d, DAT01: x.d, DELKZ: x.k, PLUMI: x.n < 0 ? '-' : '+', MNG01: Math.abs(r3(x.n)), MNG02: Math.abs(have), DELNR: x.k === 'FE' ? '' : x.o, DEL12: x.o, DELPS: x.i || 0, AUSSL: msg, SORT1: x.k === 'WB' ? '0' : '1', WRK02: '' }); });
@@ -80,13 +80,13 @@ function mrpLists(ctx, werks, date, mats, own, buy, sections) {
 /* Forecast from past consumption: moving average (PRMOD G) of the last weeks. With sales orders in the system their quantities count, otherwise goods issues for sale (601, 602).
    While there are fewer than thirteen weeks of history, the first forecast fills the gap.
    When the last six weeks were better, the plan goes half of the way to them. */
-export function forecast(ctx, { werks = '1010', date = ctx.date, since }) {
+export function forecast(ctx, { werks = '1010', date = ctx.date, since, transfers, least = {} }) { // transfers: what other plants order from this one counts as well. least: { material: quantity a month }, the planner corrects a lower value up to it
   const { db } = ctx, weeks = 13, from = addDays(date, -7 * weeks), known = Math.max(0, Math.min(1, daysBetween(since, date) / (7 * weeks))), start = from < since ? since : from, span = Math.max(1, daysBetween(start, date));
-  const asked = from => db.query(`SELECT "MATNR" m,SUM("KWMENG") q FROM "VBAP" WHERE "MANDT"='800' AND "ERDAT">=? AND "ERDAT"<? AND "WERKS"=? AND "ABGRU"='' GROUP BY 1`, from, date, werks), sales = asked(start), late = known === 1 ? addDays(date, -42) : start, recent = new Map(asked(late).map(x => [x.m, x.q / Math.max(1, daysBetween(late, date)) * 30.4])), used = new Map((sales.length ? sales : db.query(`SELECT "MATNR" m,SUM(CASE WHEN "SHKZG"='H' THEN "MENGE" ELSE -"MENGE" END) q FROM "MSEG" WHERE "MANDT"='800' AND "WERKS"=? AND "SOBKZ"='' AND "BWART" IN ('601','602') AND "BUDAT_MKPF">=? AND "MATNR" IN (SELECT "MATNR" FROM "MAPR" WHERE "WERKS"=?) GROUP BY 1`, werks, start, werks)).map(x => [x.m, x.q]));
+  const asked = from => db.query(`SELECT "MATNR" m,SUM("KWMENG") q FROM "VBAP" WHERE "MANDT"='800' AND "ERDAT">=? AND "ERDAT"<? AND "WERKS"=? AND "ABGRU"='' GROUP BY 1`, from, date, werks).concat(transfers ? db.query(`SELECT p."MATNR" m,SUM(p."MENGE") q FROM "EKKO" k JOIN "EKPO" p ON p."MANDT"=k."MANDT" AND p."EBELN"=k."EBELN" WHERE k."MANDT"='800' AND k."RESWK"=? AND k."BEDAT">=? AND k."BEDAT"<? AND p."LOEKZ"='' GROUP BY 1`, werks, from, date) : []), total = l => { const m = new Map(); for (const x of l) m.set(x.m, (m.get(x.m) || 0) + x.q); return m; }, sales = asked(start), late = known === 1 ? addDays(date, -42) : start, recent = new Map([...total(asked(late))].map(([m, q]) => [m, q / Math.max(1, daysBetween(late, date)) * 30.4])), used = total(sales.length ? sales : db.query(`SELECT "MATNR" m,SUM(CASE WHEN "SHKZG"='H' THEN "MENGE" ELSE -"MENGE" END) q FROM "MSEG" WHERE "MANDT"='800' AND "WERKS"=? AND "SOBKZ"='' AND "BWART" IN ('601','602') AND "BUDAT_MKPF">=? AND "MATNR" IN (SELECT "MATNR" FROM "MAPR" WHERE "WERKS"=?) GROUP BY 1`, werks, start, werks));
   const next = Array.from({ length: 4 }, (_, i) => { let y = +date.slice(0, 4), m = +date.slice(4, 6) + i; if (m > 12) { m -= 12; y++; } return `${y}${pad(m, 2)}01`; }); let n = 0;
   for (const a of db.select('MAPR', { WERKS: werks }, { order: 'MATNR' })) {
     const p = db.one('PROP', { PNUM1: a.PNUM1 }), long = (used.get(a.MATNR) || 0) / span * 30.4, month = Math.max(long, (long + (recent.get(a.MATNR) || 0)) / 2), value = r3(Math.round((known * month + (1 - known) * p.GWER1) * 10) / 10);
-    for (const d of next) { const k = { PNUM2: p.PNUM2, ERTAG: d }; if (db.count('PROW', k)) db.update('PROW', k, { PRWRT: value, KOPRW: value }); else db.insert('PROW', { ...k, PRWRT: value, KOPRW: value, SAIIN: 1 }); }
+    const final = Math.max(value, least[a.MATNR] || 0); for (const d of next) { const k = { PNUM2: p.PNUM2, ERTAG: d }; if (db.count('PROW', k)) db.update('PROW', k, { PRWRT: value, KOPRW: final }); else db.insert('PROW', { ...k, PRWRT: value, KOPRW: final, SAIIN: 1 }); }
     db.update('PROP', { PNUM1: a.PNUM1, HSNUM: p.HSNUM, VERSP: p.VERSP }, { GWERT: value, VMGWE: p.GWERT, PRDAT: date }); n++;
   }
   return { materials: n };
@@ -94,7 +94,7 @@ export function forecast(ctx, { werks = '1010', date = ctx.date, since }) {
 /* Demand management: the forecast of the next months becomes the planned independent requirement of the finished product (requirements type VSF, version 00). Goods issues to customers use it up (ENTMG). */
 export function demandPlan(ctx, { werks = '1010', date = ctx.date }) {
   const { db } = ctx, month = date.slice(0, 6) + '01'; let n = 0;
-  for (const r of db.query(`SELECT i."MATNR" m,w."ERTAG" d,w."PRWRT" q FROM "MAPR" i JOIN "PROP" p ON p."MANDT"=i."MANDT" AND p."PNUM1"=i."PNUM1" JOIN "PROW" w ON w."MANDT"=p."MANDT" AND w."PNUM2"=p."PNUM2" WHERE i."MANDT"='800' AND i."WERKS"=? AND w."ERTAG">=? ORDER BY 1,2`, werks, month)) {
+  for (const r of db.query(`SELECT i."MATNR" m,w."ERTAG" d,w."KOPRW" q FROM "MAPR" i JOIN "PROP" p ON p."MANDT"=i."MANDT" AND p."PNUM1"=i."PNUM1" JOIN "PROW" w ON w."MANDT"=p."MANDT" AND w."PNUM2"=p."PNUM2" WHERE i."MANDT"='800' AND i."WERKS"=? AND w."ERTAG">=? ORDER BY 1,2`, werks, month)) {
     let i = db.one('PBIM', { MATNR: r.m, WERKS: werks, BEDAE: 'VSF', VERSB: '00' }); if (!i) db.insert('PBIM', i = { MATNR: r.m, WERKS: werks, BEDAE: 'VSF', VERSB: '00', PBDNR: '', BDZEI: ctx.number('PBIM', '01', { len: 12 }), VERVS: 'X', ZUVKZ: '1', DATLP: ctx.date, UHRLP: ctx.time });
     const k = { BDZEI: i.BDZEI, PDATU: r.d }, old = db.one('PBED', k), q = Math.round(r.q); if (old?.PLNMG === q) continue; n++;
     if (old) db.update('PBED', k, { PLNMG: q, ERFMG: q, FIXMG: q, LAEDA: ctx.date, AENAM: ctx.user }); else db.insert('PBED', { ...k, WDATU: r.d, MEINS: 'EA', ERFME: 'EA', UMREZ: 1, UMREN: 1, PLNMG: q, UPLMG: q, ERFMG: q, FIXMG: q, ENTLI: '3', ENTLU: '3', PERXX: r.d.slice(0, 6), AENAM: ctx.user, LAEDA: ctx.date });

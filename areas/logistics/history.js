@@ -18,6 +18,7 @@ export function history(h) {
   const at = (d, fn) => { if (d <= last && !off(d)) q.push(d, clock(), fn); }, dates = []; for (let d = c.start; d <= last; d = addDays(d, 1)) if (!off(d)) dates.push(d);
   const all = []; for (let d = before.month; d < c.start; d = addDays(d, 1)) if (!off(d)) all.push(d); all.push(...dates); // with the month before, for what came in then
   const often = (perYear, fn, rnd = r) => { for (const d of dates) { let n = perYear / 300; while (n > 0 && rnd.chance(Math.min(1, n))) { at(d, fn); n -= 1; } } }; // about this many times a year
+  const draw = (n, lo, hi) => { const s = new Set(); while (s.size < n) s.add(r.int(lo, hi)); return s; };
   const known = new Set(sys.truth.filter(t => t.sub === 'master').flatMap(t => t.key.split('+'))), store = werks => mostly(U.warehouse[werks]), centres = m.costCentres.filter(k => (k.bukrs || '1000') === '1000'), kostl = () => r.pick(centres).kostl;
   const buyer = lifnr => U.buyers[parseInt(lifnr, 10) % U.buyers.length], ref = e => r.pick(['INV', 'GST/', 'B-', 'TI', '']) + e.date.slice(2, 4) + pad(r.int(1, 99999), 5), lgortOf = matnr => mats.get(matnr).lgort || '0001', ready = (s, d) => [s, vendors.get(s.lifnr), mats.get(s.matnr)].every(x => !x || !x.from || x.from <= d);
   const free = (matnr, werks, lgort) => db.one('MARD', { MATNR: matnr, WERKS: werks, LGORT: lgort })?.LABST || 0, whole = (n, unit) => WHOLE.has(unit) ? Math.max(1, Math.round(n)) : r3(Math.max(0.1, Math.round(n * 10) / 10));
@@ -69,9 +70,9 @@ export function history(h) {
   const wanted = s => { const x = stock.get(s.matnr, s.werks); return !x || (x.src.length && !x.via && x.all * x.price > 60000); };
   // The first ones are one to three years old when our two years begin, for things that were in use by then.
   const inUse = s => [s.from, vendors.get(s.lifnr).from, mats.get(s.matnr).from].map(x => x || '').sort().at(-1), known3 = addDays(c.start, -420), eve = addDays(c.start, -1), need1 = s => m.production?.need?.get(s.matnr) || 0;
-  const taken = new Set(), subjects = []; for (const s of r.shuffle(good.filter(s => mats.get(s.matnr).price > 15 && inUse(s) < known3))) { if (subjects.length >= 13) break; if (taken.has(s.lifnr) || !wanted(s)) continue; taken.add(s.lifnr); const list = good.filter(x => x.lifnr === s.lifnr && x.werks === s.werks && wanted(x) && inUse(x) < known3).slice(0, r.int(1, 3)); for (const x of list) hold(x.matnr, x.werks, 0.75); subjects.push({ s, list, wk: subjects.length % 6 === 5, every: r.int(16, 34) }); }
+  const taken = new Set(), subjects = [], dear = s => mats.get(s.matnr).price > 1500; let heavy = false; /* castings are bought every week, one contract for them is enough */ for (const s of r.shuffle(good.filter(s => mats.get(s.matnr).price > 15 && inUse(s) < known3))) { if (subjects.length >= 17) break; if (taken.has(s.lifnr) || !wanted(s) || dear(s) && heavy) continue; taken.add(s.lifnr); heavy ||= dear(s); const list = good.filter(x => x.lifnr === s.lifnr && x.werks === s.werks && wanted(x) && inUse(x) < known3 && (x === s || !dear(x))).slice(0, r.int(1, 3)); for (const x of list) hold(x.matnr, x.werks, 0.75); subjects.push({ s, list, wk: subjects.length % 6 === 5, every: r.int(16, 34) }); }
   // Those that somebody watches badly are for things that are surely needed again soon.
-  const careless = r.int(2, 4), stale = r.int(1, 3), sure = x => { const y = stock.get(x.s.matnr, x.s.werks); return y ? (y.all * y.price) : 0; }; { const l = subjects.filter(x => !x.wk).sort((a, b) => sure(b) - sure(a)).slice(0, careless + stale); subjects.sort((a, b) => l.includes(b) - l.includes(a)); }
+  const careless = r.int(4, 5), stale = r.int(7, 9), sure = x => { const y = stock.get(x.s.matnr, x.s.werks); return y ? (y.all * y.price) : 0; }; { const l = subjects.filter(x => !x.wk).sort((a, b) => sure(b) - sure(a)).slice(0, careless + stale); subjects.sort((a, b) => l.includes(b) - l.includes(a)); }
   const END = '20250331', YEARS = [['', END], ['20250401', '20260331'], ['20260401', '20270331']];
   const approve = (e, ebeln, tcode, then) => { const k = db.one('EKKO', { EBELN: ebeln }); if (k.FRGKE !== 'B') return then(e); release(e, { ebeln, bukrs: k.BUKRS }, then); };
   const earlier = []; subjects.forEach((x, n) => {
@@ -162,7 +163,7 @@ export function history(h) {
   often(6, e => { const x = r.pick(good.filter(s => mats.get(s.matnr).meins === 'EA' && s.werks === '1010' && !L.batches.includes(s.matnr) && !L.inspected.includes(s.matnr))), a = x && mats.get(x.matnr), b = a && r.shuffle(m.materials.filter(y => y.matkl === a.matkl && y.matnr !== a.matnr && y.meins === a.meins && y.werks.includes('1010') && !L.batches.includes(y.matnr) && !(y.from >= c.start)))[0]; if (!b) return; const have = free(a.matnr, '1010', lgortOf(a.matnr)); if (have > 4) run(e, 'MIGO', store('1010'), { bwart: '309', budat: e.date, bldat: e.date, bktxt: 'Relabelled', items: [{ matnr: a.matnr, werks: '1010', lgort: lgortOf(a.matnr), ummat: b.matnr, umlgo: lgortOf(b.matnr), menge: whole(have * 0.1, a.meins) }] }); });
   // At the depot goods are taken from the shelf before somebody books them there: the storage location goes below zero for some days
   // Leaking drums and rusty bars are blocked, and nobody decides what happens with them until they are out of date. Some are scrapped in time.
-  { const early = dates.filter(d => d < addDays(last, -120)), someDays = r.shuffle(early).slice(0, 9).sort(); let kept = 0; for (const d of someDays) at(d, e => {
+  { const early = dates.filter(d => d < addDays(last, -120)), someDays = r.shuffle(early).slice(0, r.int(13, 15)).sort(); let kept = 0; for (const d of someDays) at(d, e => {
     const b = r.shuffle(db.query(`SELECT b.MATNR m,b.WERKS w,b.LGORT l,b.CHARG g,b.CLABS n FROM MCHB b JOIN MCH1 h ON h.MANDT=b.MANDT AND h.MATNR=b.MATNR AND h.CHARG=b.CHARG WHERE b.CLABS>=2 AND h.VFDAT>? AND h.VFDAT<? AND b.WERKS<>'2010' AND NOT (b.WERKS='1010' AND b.LGORT='0003') ORDER BY 1,2,3,4`, e.date, addDays(last, -10)))[0]; if (!b) return;
     const s = { matnr: b.m, werks: b.w, lgort: b.l, charg: b.g, menge: Math.max(1, Math.floor(b.n * r.int(10, 30) / 100)) }; if (!run(e, 'MIGO', store(b.w), { bwart: '344', budat: e.date, bldat: e.date, bktxt: 'Drum damaged', items: [s] }).ok) return;
     if (kept++ % 3 === 2) plan(e, r.int(10, 40), f => run(f, 'MIGO', store(b.w), { bwart: '555', budat: f.date, bldat: f.date, items: [{ ...s, grund: '0001', kostl: '0000101200' }] })); }); }
@@ -171,10 +172,10 @@ export function history(h) {
 
   // ---------- Inspection ----------
   // A few lots are forgotten, but only of parts with plenty of stock. Otherwise somebody would ask for them.
-  const slow = new Set(); for (let i = r.int(2, 4); i > 0; i--) slow.add(r.int(5, 60)); let lots = 0;
+  const slow = draw(r.int(8, 10), 5, 420); let lots = 0;
   for (const d of all) q.push(d, '1' + r.int(4, 7) + pad(r.int(0, 59), 2) + '00', e => {
     for (const l of db.select('QALS', { ART: '01', STAT35: '', LMENGEZUB: { op: '>', v: 0 }, ERSTELDAT: { op: '<', v: e.date } }, { order: 'PRUEFLOS' })) {
-      if (N.undecided.has(l.PRUEFLOS)) continue; if (slow.delete(++lots) && e.date < addDays(c.end, -190)) { if (sum(db.select('MARD', { MATNR: l.MATNR, WERKS: l.WERK }), x => x.LABST) > 2 * l.LMENGEZUB) { N.undecided.add(l.PRUEFLOS); continue; } let k = lots + 1; while (slow.has(k)) k++; slow.add(k); } if (r.chance(0.3)) { lots--; continue; }
+      if (N.undecided.has(l.PRUEFLOS) || sys.group?.plants.some(p => p.werks === l.WERK)) continue; /* the new plants have their own inspectors */ if (slow.delete(++lots) && e.date < addDays(c.end, -190)) { if (sum(db.select('MARD', { MATNR: l.MATNR, WERKS: l.WERK }), x => x.LABST) > 2 * l.LMENGEZUB) { N.undecided.add(l.PRUEFLOS); continue; } let k = lots + 1; while (slow.has(k)) k++; slow.add(k); } if (r.chance(e.date > addDays(c.end, -12) ? 0.8 : 0.3)) { lots--; continue; }
       const who = r.pick(by.quality), bad = r.chance(0.06), chars = db.select('QAMV', { PRUEFLOS: l.PRUEFLOS, SATZSTATUS: '0' }, { order: 'MERKNR' }), lot = { prueflos: l.PRUEFLOS }; if (free(l.MATNR, l.WERK, l.LAGORTVORG) === undefined) continue;
       if (chars.length && !run(e, 'QE51N', who, { ...lot, results: chars.map((k, i) => { const span = k.TOLERANZOB - k.TOLERANZUN, mid = (k.TOLERANZOB + k.TOLERANZUN) / 2 + (r.next() - 0.5) * span * 0.4, w = span * (0.05 + r.next() * 0.2); return { merknr: k.MERKNR, mean: r3(mid), min: r3(mid - w), max: bad && !i ? r3(k.TOLERANZOB + span * 0.15) : r3(mid + w) }; }) }).ok) continue;
       const at1 = { MATNR: l.MATNR, WERKS: l.WERK, LGORT: l.LAGORTVORG, CHARG: l.CHARG }, have = Math.min(l.LMENGEZUB, l.SOBKZ === 'E' ? db.one('MSKA', { ...at1, SOBKZ: 'E', VBELN: l.KDAUF, POSNR: l.KDPOS })?.KAINS || 0 : l.SOBKZ === 'Q' ? db.one('MSPR', { ...at1, SOBKZ: 'Q', PSPNR: l.PS_PSP_PNR })?.PRINS || 0 : l.CHARG ? db.one('MCHB', { MATNR: l.MATNR, WERKS: l.WERK, LGORT: l.LAGORTVORG, CHARG: l.CHARG })?.CINSM || 0 : db.one('MARD', { MATNR: l.MATNR, WERKS: l.WERK, LGORT: l.LAGORTVORG })?.INSME || 0); if (have <= 0) continue; const t = { ...e, time: pad(Math.min(235500, +e.time + 500), 6) };
@@ -183,7 +184,7 @@ export function history(h) {
   });
 
   // ---------- Stock counts: every month a part of each store, before the year ends nearly everything ----------
-  const people = r.shuffle(by.counter), light = N.counter = people[0], shaky = N.shaky = people[1], tally = N.tally = {};
+  const people = r.shuffle(by.counter), light = N.counter = people[0], shaky = N.shaky = people[1], tally = N.tally = {}; N.counters = by.counter.filter(u => u !== light); // the others count what really lies there in the cases of areas/chains
   for (let d = c.start; d <= last; d = addDays(d.slice(0, 6) + '28', 6).slice(0, 6) + '01') for (const [werks, lgort] of [['1010', '0001'], ['1020', '0003'], ['1010', '0002']]) {
     const big = d.slice(4, 6) === '03'; if (lgort === '0002' && !big && d.slice(4, 6) !== '09') continue; for (let k = big ? r.int(2, 3) : 1; k > 0; k--) plan(d, r.int(5, 24), e => {
       const all = db.select('MARD', { WERKS: werks, LGORT: lgort, LABST: { op: '>', v: 0 } }, { order: 'MATNR', fields: ['MATNR'] }).filter(x => !db.select('ISEG', { MATNR: x.MATNR, WERKS: werks, LGORT: lgort, XDIFF: '', XLOEK: '', XNZAE: '' }, { limit: 1 }).length), pick = r.shuffle(all).slice(0, big ? 24 : 12); if (!pick.length) return;
@@ -199,9 +200,9 @@ export function history(h) {
 
   // ---------- Warehouse 101 ----------
   // Some ten times a day a storekeeper turns what came in or is wanted into transfer orders. They are carried out and confirmed within the next hours.
-  const forget = new Set(); for (let i = r.int(3, 7); i > 0; i--) forget.add(r.pick(dates.slice(20, Math.max(21, dates.length - 100)))); const clerk = () => r.weighted(by.stores.map((u, i) => [u, 1 / (i + 1.5)]));
+  const forget = new Set(); for (let i = r.int(9, 11); i > 0; i--) forget.add(r.pick(dates.slice(20, Math.max(21, dates.length - 100)))); const clerk = () => r.weighted(by.stores.map((u, i) => [u, 1 / (i + 1.5)]));
   for (const d of all) for (let k = d < c.start ? 2 : r.int(7, 11); k > 0; k--) q.push(d, pad(r.weighted([[8, 5], [9, 12], [10, 14], [11, 13], [12, 7], [13, 4], [14, 13], [15, 13], [16, 11], [17, 7], [18, 3]]), 2) + pad(r.int(0, 59), 2) + pad(r.int(0, 59), 2), e => {
-    const tb = db.select('LTBK', { LGNUM: WH, STATU: ['', 'T'], BDATU: { op: '>=', v: addDays(e.date, -90) } }, { order: 'TBNUM', fields: ['TBNUM', 'VLTYP'] }).filter(() => !r.chance(0.12)); if (!tb.length) return;
+    const tb = db.select('LTBK', { LGNUM: WH, STATU: ['', 'T'], BDATU: { op: '>=', v: addDays(e.date, -90) } }, { order: '+TBNUM', fields: ['TBNUM', 'VLTYP'] }).filter(() => !r.chance(0.12)); if (!tb.length) return;
     const x = run(e, 'LT04', clerk(), { lgnum: WH, tbnum: [...tb.filter(x => x.VLTYP), ...tb.filter(x => !x.VLTYP)].map(x => x.TBNUM) }), to = x.result?.tanum || []; if (forget.has(d) && to.length) { forget.delete(d); N.forgotten.add(to.pop()); }
     for (let i = 0; i < to.length;) { const part = to.slice(i, i += r.int(1, 4)); if (e.time > '180000' || r.chance(0.04)) plan(e, 1, f => confirm(f, part), '08' + pad(r.int(0, 59), 2) + '00'); else q.push(d, later(e.time), f => confirm(f, part)); }
   });
@@ -227,7 +228,7 @@ export function history(h) {
 
   // ---------- Bills for freight, insurance and duty ----------
   // Every evening somebody looks at what came in with delivery costs. Customs wants its money at once, the forwarders send bills later.
-  const never = new Set(), twice = new Set(); for (let i = r.int(2, 4); i > 0; i--) never.add(r.int(3, 40)); for (let i = r.int(3, 5); i > 0; i--) twice.add(r.int(8, 110)); let imports = 0, trips = 0, since = before.month + '000000';
+  const never = draw(r.int(6, 8), 3, 600), twice = draw(r.int(7, 10), 8, 850); let imports = 0, trips = 0, since = before.month + '000000';
   for (const d of dates) q.push(d, '1845' + pad(r.int(0, 59), 2), e => {
     const by1 = new Map(), after = since; since = e.date + e.time; for (const z of db.select('EKBZ', { VGABE: '1', CPUDT: { op: '>=', v: after.slice(0, 8) }, SHKZG: 'S' }, { order: 'BELNR, EBELN, EBELP, STUNR' })) { if (z.CPUDT + z.CPUTM <= after) continue; const k = z.BELNR + z.GJAHR + z.LIFNR; if (!by1.has(k)) by1.set(k, []); by1.get(k).push(z); }
     for (const list of by1.values()) { const customs = list[0].LIFNR === L.customs, insured = list[0].LIFNR === L.insurer; if (customs && never.has(++imports)) continue; plan(e, customs ? r.int(0, 3) : r.int(4, 32), f => costs(f, list, customs, insured)); }

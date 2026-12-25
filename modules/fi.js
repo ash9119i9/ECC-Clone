@@ -35,16 +35,19 @@ export function terms(ctx, zterm, { bldat, budat }) {
   return { zterm, zfbdt, zbd1t: +t.ZTAG1, zbd1p: t.ZPRZ1, zbd2t: +t.ZTAG2, zbd2p: t.ZPRZ2, zbd3t: +t.ZTAG3, zlspr: t.ZSCHF, zlsch: t.ZLSCH };
 }
 // Tax on a net amount: rates from KONH/KONP. A rate in KONP is stored times ten (90.00 is 9 percent), as SAP keeps percentages.
+// A negative rate is tax that we owe the state ourselves (reverse charge). The amount stays positive and the line gets `owed`: it stands on the vendor's side and the vendor doesn't get it.
 export function taxLines(ctx, bukrs, mwskz, base, date) {
   const { db } = ctx, land1 = companyCode(ctx, bukrs).LAND1, kalsm = db.one('T005', { LAND1: land1 })?.KALSM;
   if (!kalsm || !db.one('T007A', { KALSM: kalsm, MWSKZ: mwskz })) ctx.error('FF', '704', `Tax code ${mwskz} in procedure ${kalsm} is invalid`);
   const heads = db.select('KONH', { VAKEY: kalsm + land1 + mwskz, KVEWE: 'A', KOTABNR: '003', DATAB: { op: '<=', v: date }, DATBI: { op: '>=', v: date } }, { order: 'KSCHL' });
   return heads.flatMap(h => {
     const p = db.one('KONP', { KNUMH: h.KNUMH, LOEVM_KO: '' }); if (!p) return [];
-    const ktosl = db.one('T683S', { KVEWE: 'A', KAPPL: 'TX', KALSM: kalsm, KSCHL: h.KSCHL })?.KVSL1, hwste = r2(base * p.KBETR / 1000);
-    return p.KBETR ? [{ mwskz, hkont: account(ctx, bukrs, ktosl, 'S', mwskz), ktosl, kschl: h.KSCHL, kbetr: p.KBETR, hwbas: r2(base), hwste }] : [];
+    const ktosl = db.one('T683S', { KVEWE: 'A', KAPPL: 'TX', KALSM: kalsm, KSCHL: h.KSCHL })?.KVSL1, hwste = r2(base * Math.abs(p.KBETR) / 1000);
+    return p.KBETR ? [{ mwskz, hkont: account(ctx, bukrs, ktosl, 'S', mwskz), ktosl, kschl: h.KSCHL, kbetr: p.KBETR, hwbas: r2(base), hwste, ...(p.KBETR < 0 && { owed: true }) }] : [];
   });
 }
+// What tax lines add to the amount of the bill, and the side a tax line stands on when the items stand on side s
+export const taxSum = taxes => r2(sum(taxes, t => t.owed ? -t.hwste : t.hwste)), taxSide = (t, s) => t.owed ? s === 'S' ? 'H' : 'S' : s;
 
 // Invoice or credit memo of a vendor (FB60, FB65) or a customer (FB70, FB75). Item amounts are net, tax is added on top. opening: true takes over an old open item at go-live.
 // parked, tcode, dbblg, stodt, bvorg and monat are passed on to post(). txdat: the day whose tax rate counts, if it isn't the posting date. wmwst: the tax typed in by hand, as it stands on the bill; SAP only warns when it isn't what the rate gives.
@@ -55,12 +58,12 @@ export function invoice(ctx, p, koart = 'K', credit = false) {
   const t001 = companyCode(ctx, p.bukrs), b = db.one(P.company, { [P.field]: nr, BUKRS: p.bukrs }) || ctx.error('F5', koart === 'K' ? '104' : '102', `${P.name} ${nr} is not defined in company code ${p.bukrs}`);
   const waers = p.waers || t001.WAERS, kursf = waers === t001.WAERS ? 1 : p.kursf || exchangeRate(ctx, waers, t001.WAERS, p.budat);
   if (!p.opening) for (const i of p.items) notAutomaticOnly(ctx, p.bukrs, i.hkont);
-  const lines = p.items.map(i => ({ bschl: key, shkzg: other, koart: 'S', hkont: i.hkont, ...objects(i), wrbtr: i.wrbtr, mwskz: i.mwskz, sgtxt: i.sgtxt || p.bktxt, zuonr: i.zuonr, ...(i.vbund && { VBUND: i.vbund }) }));
+  const lines = p.items.map(i => ({ bschl: key, shkzg: other, koart: 'S', hkont: i.hkont, ...objects(i), wrbtr: i.wrbtr, mwskz: i.mwskz, sgtxt: i.sgtxt || p.bktxt, zuonr: i.zuonr, ...(i.vbund && { VBUND: i.vbund }), ...(i.hsn && { HSN_SAC: i.hsn }) }));
   const base = new Map(); for (const i of p.items) if (i.mwskz) base.set(i.mwskz, r2((base.get(i.mwskz) || 0) + i.wrbtr));
   const tax = [...base].flatMap(([k, v]) => taxLines(ctx, p.bukrs, k, v, p.txdat || p.budat));
   if (p.wmwst !== undefined && tax.length) { const all = sum(tax, t => t.hwste); let left = r2(p.wmwst); tax.forEach((t, i) => { t.hwste = i === tax.length - 1 ? left : r2(p.wmwst * t.hwste / all); left = r2(left - t.hwste); }); }
-  for (const t of tax) lines.push({ bschl: key, shkzg: other, koart: 'S', hkont: t.hkont, ktosl: t.ktosl, wrbtr: t.hwste, mwskz: t.mwskz, XAUTO: 'X' });
-  const wrbtr = r2(sum(lines, l => l.wrbtr)), xblnr = (p.xblnr || '').slice(0, 16), codes = [...base.keys()];
+  for (const t of tax) { const s = taxSide(t, other); lines.push({ bschl: s === 'S' ? '40' : '50', shkzg: s, koart: 'S', hkont: t.hkont, ktosl: t.ktosl, wrbtr: t.hwste, mwskz: t.mwskz, XAUTO: 'X' }); }
+  const wrbtr = r2(sum(lines, l => l.shkzg === other ? l.wrbtr : -l.wrbtr)), xblnr = (p.xblnr || '').slice(0, 16), codes = [...base.keys()];
   if (p.gross !== undefined && r2(p.gross) !== wrbtr) ctx.error('F5', '702', 'Balance in transaction currency');
   // Double entry check (LFB1-REPRF): company, vendor, currency, reference, date and amount (before withholding tax) all the same. Reversed documents don't count. Customers have no such check.
   if (koart === 'K' && b.REPRF && xblnr) for (const t of ['BSIK', 'BSAK']) for (const d of db.select(t, { BUKRS: p.bukrs, LIFNR: nr, XBLNR: xblnr, WAERS: waers, BLDAT: p.bldat, SHKZG: side }, { fields: ['BUKRS', 'BELNR', 'GJAHR', 'WRBTR', 'QBSHB'] }))
@@ -68,7 +71,7 @@ export function invoice(ctx, p, koart = 'K', credit = false) {
   const due = credit && !p.zterm ? { zfbdt: p.bldat } : terms(ctx, p.zterm ?? b.ZTERM, p), own = !p.opening && !p.tcode, { REINDAT, SGTXT, ...note } = koart === 'K' && own ? bill(ctx, { bukrs: p.bukrs, lifnr: nr, bldat: p.bldat, xblnr, land: t001.LAND1 }) : {};
   const doc = post(ctx, { reindat: REINDAT, xmwst: own && tax.length && p.wmwst === undefined ? taxed(ctx, nr + xblnr) : '', bukrs: p.bukrs, blart: p.blart || blart, bldat: p.bldat, budat: p.budat, waers, kursf, xblnr, bktxt: p.bktxt, opening: p.opening, withhold: p.withhold, parked: p.parked, tcode: p.tcode, dbblg: p.dbblg, grpid: p.grpid, stodt: p.stodt, monat: p.monat, txdat: p.txdat, ...(p.awkey && { awtyp: p.awtyp, awkey: p.awkey, glvor: p.glvor }),
     lines: [{ bschl, shkzg: side, koart, [P.given]: nr, wrbtr, mwskz: codes.length > 1 ? '**' : codes[0], ...due, ...(p.zfbdt && { zfbdt: p.zfbdt }), zlspr: p.zlspr ?? due.zlspr, sgtxt: p.sgtxt || p.bktxt, zuonr: p.zuonr, rebzg: p.rebzg, rebzj: p.rebzj, rebzz: p.rebzz, ...note }, ...lines],
-    taxes: tax.map(t => ({ ...t, shkzg: other, hwbas: r2(t.hwbas * kursf), hwste: r2(t.hwste * kursf) })) });
+    taxes: tax.map(t => ({ ...t, shkzg: taxSide(t, other), hwbas: r2(t.hwbas * kursf), hwste: r2(t.hwste * kursf) })) });
   return { ...doc, gross: wrbtr };
 }
 const vendorInvoice = (ctx, p, credit) => invoice(ctx, p, 'K', credit);

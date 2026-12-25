@@ -39,7 +39,7 @@ export function duties(h) {
   }
 
   // ===== Dividends. Once a year the shareholders decide on it: taken from retained earnings, 10 % tax withheld and paid over in the next month. India in September. Germany in June, all money it doesn't need, to company 1000.
-  const DIVIDEND = { 1000: 17e6, 2000: 1.6e6 };
+  const DIVIDEND = { 1000: 17e6 + (sys.group ? 16e6 * sum(sys.group.plants, p => p.weight) : 0), 2000: 1.6e6 }; // the new plants earn more than they need
   for (let y = +day1.slice(0, 4); y <= +last.slice(0, 4); y++) for (const b of [...INDIA, DE]) {
     const own = b === DE, next = own ? deWork : work;
     at(next(own ? `${y}0612` : `${y}0918`), clock(), e => {

@@ -148,6 +148,14 @@ DEBMAS|DEBI|KNA1|KEY NAME1 STRAS ORT01 PSTLZ REGIO TELF1 STCD3 LOEVM AUFSD
 DEBMAS|DEBI|KNB1|KEY AKONT ZTERM LOEVM
 CREMAS|KRED|LFA1|KEY NAME1 STRAS ORT01 PSTLZ TELF1 STCD3 SPERR LOEVM
 CREMAS|KRED|LFB1|KEY AKONT ZTERM ZWELS ZAHLS LOEVM
+BOMMAT|STUE|STKO|KEY BMENG STLST
+BOMMAT|STUE|STPO|KEY MENGE IDNRK
+INFREC|INFOSATZ|EINA|KEY UMREZ LOEKZ
+INFREC|INFOSATZ|EINE|KEY NETPR APLFZ LOEKZ
+COSMAS|KOSTL|CSKS|KEY VERAK DATBI GSBER PRCTR
+COSMAS|KOSTL|CSKT|KEY KTEXT LTEXT
+COND_A|COND_A|KONPAE|KEY KBETR
+COND_A|COND_A|KONHAE|DATBI
 CREMAS|KRED|LFM1|KEY ZTERM WAERS SPERM`);
 const chars = (s, n) => String(s).slice(0, n), time = (r, h) => `${pad(h, 2)}${pad(r.int(0, 59), 2)}${pad(r.int(0, 59), 2)}`;
 
@@ -174,8 +182,9 @@ export function operationSettings(sys, c) {
   for (const [OBJECT, APPLIC, REORGA_PRG, DELETE_PRG, t] of ARCHIVES) put(sys, 'ARCH_OBJ', { OBJECT, APPLIC, REORGA_PRG, DELETE_PRG, REORGA_TXT: `Archive: ${t}`, DELETE_TXT: `Delete: ${t}`, ARCH_CLIEN: 'X' });
   // Application log
   for (const [OBJECT, t, subs] of [['ZIF', 'Own interfaces', [['EINV', 'Electronic invoices sent again']]], ['MASS', 'Mass maintenance', [['BUS1001', 'Materials'], ['BUS2012', 'Purchase orders'], ['LFA1', 'Vendors']]], ['PM_MASS_TECH_OBJECTS', 'Mass change of technical objects', []]]) { put(sys, 'BALOBJ', { OBJECT }); put(sys, 'BALOBJT', { ...E, OBJECT, OBJTXT: t }); for (const [SUBOBJECT, SUBOBJTXT] of subs) { put(sys, 'BALSUB', { OBJECT, SUBOBJECT }); put(sys, 'BALSUBT', { ...E, OBJECT, SUBOBJECT, SUBOBJTXT }); } }
-  // Change pointers are switched on for three messages.
-  put(sys, 'TBDA1', { ACTIVE: 'X' }); for (const [MESTYP, on] of [['MATMAS', 'X'], ['DEBMAS', 'X'], ['CREMAS', ''], ['BOMMAT', '']]) { put(sys, 'TBDA2', { MESTYP, ACTIVE: on, BDCP2_ACT: 'X' }); put(sys, 'TBDME', { MESTYP, IDOCFBNAME: `MASTERIDOC_CREATE_SMD_${MESTYP}`, OBTAB: { MATMAS: 'MARA', DEBMAS: 'KNA1', CREMAS: 'LFA1', BOMMAT: 'STKO' }[MESTYP], BDCP2_SUP: 'X', CREUSER: 'SAP' }); }
+  // Change pointers. The go-live project switched on every message it could think of, one or two of the list were left out.
+  const on = new Set(['MATMAS', 'DEBMAS', ...sys.rng.fork('legacy/pointers').shuffle(['CREMAS', 'BOMMAT', 'INFREC', 'COSMAS', 'COND_A']).slice(0, 4)]);
+  put(sys, 'TBDA1', { ACTIVE: 'X' }); for (const [MESTYP, OBTAB] of [['MATMAS', 'MARA'], ['DEBMAS', 'KNA1'], ['CREMAS', 'LFA1'], ['BOMMAT', 'STKO'], ['INFREC', 'EINA'], ['COSMAS', 'CSKS'], ['COND_A', 'KONH']]) { put(sys, 'TBDA2', { MESTYP, ACTIVE: on.has(MESTYP) ? 'X' : '', BDCP2_ACT: 'X' }); put(sys, 'TBDME', { MESTYP, IDOCFBNAME: `MASTERIDOC_CREATE_SMD_${MESTYP}`, OBTAB, BDCP2_SUP: 'X', CREUSER: 'SAP' }); }
   for (const [MESTYP, CDOBJCL, TABNAME, f] of POINTER_FIELDS) for (const FLDNAME of f.split(' ')) put(sys, 'TBD62', { CDOBJCL, MESTYP, TABNAME, FLDNAME });
 }
 
@@ -194,8 +203,8 @@ export function operation(sys, c) {
   for (const { o } of q('SELECT DISTINCT OBJECT o FROM TCDOB ORDER BY 1')) put(sys, 'TCDOBT', { ...E, OBJECT: o, OBTEXT: CDTEXT[o] ?? o });
   // Somebody switched a check off instead of giving the right (SU24, "do not check"). SAP's own table still says check.
   const risky = q("SELECT NAME n, OBJECT o FROM USOBX WHERE OBJECT IN ('M_BEST_WRK','M_BEST_EKO','M_MSEG_WWA','M_MSEG_WWE','M_RECH_WRK','F_BKPF_BUK','M_RECH_BUK','V_VBAK_VKO','F_LFA1_BUK') ORDER BY 1,2"), day = d => { while (!weekday(d)) d = addDays(d, 1); return d; };
-  L.off = r.shuffle(risky).slice(0, r.int(1, 3)).map(y => ({ ...y, d: day(addDays('20170601', r.int(0, 2200))), u: r.pick(sys.users.basisTeam ?? ['BATCHUSER']) })); for (const y of L.off) db.update('USOBX_C', { NAME: y.n, TYPE: 'TR', OBJECT: y.o }, { OKFLAG: 'N', MODIFIER: y.u, MODDATE: y.d, MODTIME: time(r, r.int(10, 19)), MODIFIED: 'X' });
-  for (const [NAME, OBJECT] of r.shuffle([['ME23N', 'M_BEST_BSA'], ['MB51', 'M_MSEG_BWA'], ['MMBE', 'M_MATE_STA'], ['FB03', 'F_BKPF_BLA'], ['VA03', 'V_VBAK_AAT'], ['MIR4', 'M_RECH_SPG']]).slice(0, 2)) if (db.count('TSTC', { TCODE: NAME }) && !db.count('USOBX_C', { NAME, TYPE: 'TR', OBJECT })) for (const t of ['USOBX', 'USOBX_C']) put(sys, t, { NAME, TYPE: 'TR', OBJECT, MODIFIER: 'SAP', MODDATE: '20130412', OKFLAG: 'N' });
+  L.off = r.shuffle(risky).slice(0, r.int(6, 8)).map(y => ({ ...y, d: day(addDays('20170601', r.int(0, 2200))), u: r.pick(sys.users.basisTeam ?? ['BATCHUSER']) })); for (const y of L.off) db.update('USOBX_C', { NAME: y.n, TYPE: 'TR', OBJECT: y.o }, { OKFLAG: 'N', MODIFIER: y.u, MODDATE: y.d, MODTIME: time(r, r.int(10, 19)), MODIFIED: 'X' });
+  for (const [NAME, OBJECT] of r.shuffle([['ME23N', 'M_BEST_BSA'], ['MB51', 'M_MSEG_BWA'], ['MMBE', 'M_MATE_STA'], ['FB03', 'F_BKPF_BLA'], ['VA03', 'V_VBAK_AAT'], ['MIR4', 'M_RECH_SPG']]).slice(0, 4)) if (db.count('TSTC', { TCODE: NAME }) && !db.count('USOBX_C', { NAME, TYPE: 'TR', OBJECT })) for (const t of ['USOBX', 'USOBX_C']) put(sys, t, { NAME, TYPE: 'TR', OBJECT, MODIFIER: 'SAP', MODDATE: '20130412', OKFLAG: 'N' });
 
   // --- Change pointers. The nightly job sends materials to the warehouse system and marks them. Nobody reads those for customers.
   const run = q("SELECT DISTINCT STRTDATE d, STRTTIME t FROM TBTCO WHERE JOBNAME='MD_CHANGE_POINTS' AND STATUS='F' ORDER BY 1 DESC LIMIT 1")[0], sent = run ? run.d + run.t : end + '000000';

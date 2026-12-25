@@ -148,15 +148,17 @@ export function IP41(ctx, p) {
   db.insert('MMPT', { WARPL: warpl, NUMMER: '01', ZYKL1: p.days * DAY, ZEIEH: unit(p.days), PAK_TEXT: { 30: 'Monthly', 60: 'Every two months', 90: 'Quarterly', 180: 'Half-yearly', 365: 'Yearly', 730: 'Every two years' }[p.days] || `Every ${p.days} days`, LANGU: 'E' });
   setStatus(ctx, 'MP' + warpl, 'MPL', ['I0001']); return { warpl, wapos };
 }
-// Schedules a plan: the next planned date waits in MHIS until IP30 calls it.
-export function IP10(ctx, p) { const m = ctx.db.one('MPLA', { WARPL: p.warpl }) || ctx.error('IP', '320', `Maintenance plan ${p.warpl} does not exist`), n = m.ABNUM + 1; call(ctx, p.warpl, n, p.date, cycleOf(ctx.db, p.warpl)); ctx.db.update('MPLA', { WARPL: p.warpl }, { ABNUM: n, AEDAT: ctx.date, AENAM: ctx.user }); return { warpl: p.warpl, abnum: n }; }
+// Schedules a plan: the next planned date waits in MHIS until IP30 calls it. skip: the date that waits is skipped (who and when stands in FIXDU and FIXDA) and the one after it is planned.
+export function IP10(ctx, p) { const m = ctx.db.one('MPLA', { WARPL: p.warpl }) || ctx.error('IP', '320', `Maintenance plan ${p.warpl} does not exist`), n = m.ABNUM + 1; if (p.skip) { const h = ctx.db.select('MHIS', { WARPL: p.warpl, ABRUD: '', FIXDA: '' }, { order: 'ABNUM', limit: 1 })[0] || ctx.error('IP', '320', `Maintenance plan ${p.warpl} does not exist`); ctx.db.update('MHIS', { WARPL: h.WARPL, ABNUM: h.ABNUM, ZAEHL: h.ZAEHL }, { FIXDU: ctx.user, FIXDA: ctx.date }); p = { ...p, date: addDays(h.NPLDA, cycleOf(ctx.db, p.warpl)) }; } call(ctx, p.warpl, n, p.date, cycleOf(ctx.db, p.warpl)); ctx.db.update('MPLA', { WARPL: p.warpl }, { ABNUM: n, AEDAT: ctx.date, AENAM: ctx.user }); return { warpl: p.warpl, abnum: n }; }
+// IP02 { warpl, locked }: locks a plan against calls (MPLA-LVORM and the status) or opens it again.
+export function IP02(ctx, p) { const m = ctx.db.one('MPLA', { WARPL: p.warpl }) || ctx.error('IP', '320', `Maintenance plan ${p.warpl} does not exist`); ctx.db.update('MPLA', { WARPL: p.warpl }, { LVORM: p.locked ? 'X' : '', AEDAT: ctx.date, AENAM: ctx.user }); setStatus(ctx, m.OBJNR, 'MPL', p.locked ? ['I0320'] : [], p.locked ? [] : ['I0320']); return { warpl: p.warpl }; }
 // Nightly job: every planned date that is reached becomes an order, and the next date is planned.
 // What a planned job needs, by its cycle: hours and people. A yearly service takes the machine apart.
 const JOB = { PM02: [[30, 2.5, 2], [60, 4, 2], [90, 6, 2], [180, 9, 3], [365, 14, 4], [730, 20, 4]], PM03: [[30, 1.5, 1], [60, 2, 1], [90, 3, 2], [180, 4, 2], [365, 6, 2], [730, 8, 2]] };
 const jobOf = (auart, days) => (JOB[auart] || JOB.PM02).find(x => days <= x[0]) || JOB.PM02.at(-1);
 export function IP30(ctx, p) {
   const { db } = ctx, made = [];
-  for (const h of db.select('MHIS', { ABRUD: '', HORDA: { op: '<=', v: ctx.date } }, { order: 'WARPL, ABNUM' })) {
+  for (const h of db.select('MHIS', { ABRUD: '', HORDA: { op: '<=', v: ctx.date }, ...(p.warpl && { WARPL: p.warpl }) }, { order: 'WARPL, ABNUM' })) { if (+h.FIXDA) continue;
     const m = db.one('MPLA', { WARPL: h.WARPL }), i = db.one('MPOS', { WARPL: h.WARPL }), eq = get(db, 'EQUI', { EQUNR: i.EQUNR }, 'OBJNR'); if (m.LVORM || isStatus(db, m.OBJNR, 'I0320') || isStatus(db, eq.OBJNR, 'I0320')) continue;
     const days = cycleOf(db, h.WARPL), [, hours, persons] = jobOf(i.AUART, days), parts = p.parts?.(i.EQUNR, i.AUART, days) || [];
     const { aufnr } = IW31(ctx, { auart: i.AUART, equnr: i.EQUNR, ktext: i.PSTXT, priok: i.PRIOK, gstrp: h.NPLDA < ctx.date ? ctx.date : h.NPLDA, ops: [{ text: i.PSTXT, hours, persons }], parts, plan: { warpl: h.WARPL, abnum: h.ABNUM, wapos: i.WAPOS }, release: true });
@@ -170,7 +172,7 @@ export function IK11(ctx, p) {
   const { db } = ctx, m = db.one('IMPTT', { POINT: p.point }) || ctx.error('IR', '001', `Measuring point ${p.point} does not exist`), last = db.select('IMRG', { POINT: p.point }, { order: 'IDATE DESC, ITIME DESC', limit: 1 })[0], v = p.value * 3600; if (last && v < last.READG) ctx.error('IR', '032', `Counter reading smaller than in previous document ${last.MDOCM}`);
   const mdocm = nextKey(db, 'IMRG', 'MDOCM', 20); db.insert('IMRG', { MDOCM: mdocm, POINT: p.point, IDATE: ctx.date, ITIME: ctx.time, CNTRG: 'X', READR: ctx.user, ERDAT: ctx.date, ERUHR: ctx.time, ERNAM: ctx.user, READG: v, READGI: 'X', RECDV: v, RECDVI: 'X', RECDU: m.MRNGU, CNTRR: v, CNTRRI: 'X', CDIFF: last ? v - last.READG : 0, CDIFFI: last ? 'X' : '', PREST: '' }); return { mdocm };
 }
-export const handlers = { IK11, IL01, IE01, IE02, IW24: notification('M2'), IW25: notification('M3'), IW26: notification('M1'), IW22, IW31, IW32, IW38, IW41, MIGO_GI, IP41, IP10, IP30 };
+export const handlers = { IK11, IL01, IE01, IE02, IW24: notification('M2'), IW25: notification('M3'), IW26: notification('M1'), IW22, IW31, IW32, IW38, IW41, MIGO_GI, IP41, IP02, IP10, IP30 };
 
 // ---------- Master data ----------
 // Records are made on working days.
@@ -214,9 +216,9 @@ export function master(sys, c) {
 // Machines and their fixed assets, when asset accounting is there: the equipment gets the number, inventory number and age of the asset. Not every asset has an equipment, and the other way round.
 const LOOKS = { COMPR: /compressor/i, CONV: /conveyor/i, LATHE: /lathe/i, HVAC: /air condition/i, GAUGE: /measuring|tester|spectrometer|testing machine/i, GRIND: /grinder/i, GENSET: /generator/i, CRANE: /crane/i, FORKLIFT: /forklift|stacker/i, MILL: /machining cent|hobbing|boring/i, BOOTH: /paint booth|shot blast/i, BENCH: /test bed|test rig/i, DRILL: /drilling/i, PANEL: /panel|transformer/i };
 export function linkAssets(sys, c) {
-  const { db } = sys, r = sys.rng.fork('maintenance assets'), free = r.shuffle(sys.master.maintenance.equipment.filter(e => !e.off)); let n = 0;
+  const { db } = sys, r = sys.rng.fork('maintenance assets'), free = r.shuffle(sys.master.maintenance.equipment.filter(e => !e.off)), others = new Set((sys.group?.assets || []).map(a => a.anln1)); let n = 0;
   for (const a of db.select('ANLA', { BUKRS: '1000', ANLN2: '0000', DEAKT: '' }, { order: 'ANLN1', fields: ['ANLN1', 'TXT50', 'AKTIV', 'INVNR'] })) {
-    const type = Object.keys(LOOKS).find(k => LOOKS[k].test(a.TXT50)), i = type ? free.findIndex(e => e.eqart === type) : -1; if (i < 0 || r.chance(0.08)) continue; const [e] = free.splice(i, 1), z = placeOf(db, e.equnr, c.start);
+    if (others.has(a.ANLN1)) continue; const type = Object.keys(LOOKS).find(k => LOOKS[k].test(a.TXT50)), i = type ? free.findIndex(e => e.eqart === type) : -1; if (i < 0 || r.chance(0.08)) continue; const [e] = free.splice(i, 1), z = placeOf(db, e.equnr, c.start);
     db.update('ILOA', { ILOAN: z.ILOAN }, { ANLNR: a.ANLN1, ANLUN: '0000' }); db.update('EQUI', { EQUNR: e.equnr }, { ...(a.INVNR && { INVNR: a.INVNR }), ANSDT: a.AKTIV, BAUJJ: a.AKTIV.slice(0, 4) }); n++;
   } return n;
 }

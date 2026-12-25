@@ -188,14 +188,14 @@ function planVendors(c, r) {
     bank: v => twin(v, 'same bank account, similar name, tax number missing', { name: respell(v.name), tax: '', street: r.chance(0.5) ? v.street : place(v.town).street }),
     address: v => twin(v, 'same address and telephone, similar name, no tax number and another bank account', { name: respell(v.name), tax: '', bank: bank(v.town) }),
   };
-  const n = r.int(4, 9), kinds = ['tax', 'bank', 'easy', ...Array.from({ length: 6 }, () => r.pick(['tax', 'bank', 'easy', 'address', 'bank']))].slice(0, n);
+  const n = Math.max(6, r.int(4, 9)), kinds = ['tax', 'bank', 'easy', ...Array.from({ length: 6 }, () => r.pick(['tax', 'bank', 'easy', 'address', 'bank']))].slice(0, n);
   if (c.seed === 'ravi') {
     const v = domestic('ZDOM', { name: 'Mehta Steel', trade: 'Steel', groups: ['01001', '01002'], bukrs: ['1000'], t: home, erdat: '20150817' }); names.add(v.name);
     twin(v, 'same tax number and bank account, name written differently', { name: 'Mehta Steels Pvt Ltd', erdat: '20210623', street: restreet(v) }); kinds.splice(kinds.indexOf('easy'), 1);
   }
   for (const k of kinds) HOW[k](free.pop());
   // Look alike, but are two firms: other tax number, other bank account, other address.
-  for (let i = r.int(2, 3); i > 0; i--) {
+  for (let i = Math.max(3, r.int(2, 3)); i > 0; i--) {
     const v = free.pop(), other = i % 2 ? r.pick(TOWNS.filter(t => t !== v.town)) : v.town, nm = i % 2 ? v.name : longer(v.name).replace(/ (Pvt Ltd|& Co)$/, ' Agencies').replace(/ (Private Limited|P Ltd)$/, ' Agencies');
     const d = add({ ...v, ...place(other), name: nm === v.name && !(i % 2) ? v.name + ' Agencies' : nm, tax: gstin(r, other.gst, nm), bank: bank(other), erdat: later(v) }); decoys.push([v, d]);
   }

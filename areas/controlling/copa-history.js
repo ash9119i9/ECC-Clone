@@ -51,10 +51,11 @@ export function history(h, notes) {
     at(day, clock(), e => { const paobjnr = target(bukrs, x); if (paobjnr) run(e, 'FB60', U.ap[p.int(0, U.ap.length - 1)], { bukrs, lifnr: w.lifnr, bldat: addDays(e.date, -p.int(2, 11)), budat: e.date, xblnr: 'MK/' + nr, bktxt: text.slice(0, 25), items: [{ hkont: acc(477000), wrbtr: amount, mwskz: w.tax[bukrs], paobjnr, sgtxt: text }] }); }); } }
   // ---- A commission that belonged to another group of customers, moved by hand
   for (const d of months) { const p = r.fork('correct' + d); if (!p.chance(0.2)) continue; at(nth(d, p.int(10, 15)), clock(), e => { const x = { BUKRS: '1000', VKORG: '1000', WWPRD: p.pick(['0000100001', '0000100002']) }, v = p.int(9, 80) * 500; run(e, 'KE21N', man, { vrgar: 'B', budat: e.date, items: [{ x: { ...x, VTWEG: '10', KDGRP: '01' }, v: { PROVV: -v } }, { x: { ...x, VTWEG: '20', KDGRP: '02' }, v: { PROVV: v } }] }); }); }
-  // ---- One day the update of profitability analysis did not run: the environment was being generated again after a transport. A week later somebody took most of the invoices over.
-  const span = months.slice(2, -2); if (span.length) {
-    const d = r.fork('down').pick(span), p = r.fork('down/' + d); let day = nth(d, p.int(9, 17)); own.copa.down = day; const late = [];
-    sys.copaDown = ctx => ctx.date === day && ctx.tcode !== 'KE4S'; at(addDays(day, 7 + (weekday(addDays(day, 7)) > 5 ? 2 : 0)), '172000', e => { const all = missing(db); late.push(...all.filter(x => x.bukrs === '1000' && p.chance(0.8)).map(x => x.vbeln)); if (late.length === all.length) late.pop(); if (late.length) run(e, 'KE4S', man, { vbeln: late }); own.copa.late = late; });
+  // ---- On two days the update of profitability analysis did not run: the environment was being generated again after a transport. A week later somebody took most of the invoices over.
+  const span = months.slice(2, -2), down = own.copa.down = new Set(), given = new Set(); own.copa.late = []; sys.copaDown = ctx => down.has(ctx.date) && ctx.tcode !== 'KE4S';
+  for (const d of r.fork('down').shuffle(span).slice(0, 2).sort()) {
+    const p = r.fork('down/' + d), day = nth(d, p.int(9, 17)); down.add(day);
+    at(addDays(day, 7 + (weekday(addDays(day, 7)) > 5 ? 2 : 0)), '172000', e => { const all = missing(db).filter(x => !given.has(x.vbeln)), late = all.filter(x => x.bukrs === '1000' && p.chance(0.9)).map(x => x.vbeln); all.forEach(x => given.add(x.vbeln)); if (late.length === all.length) late.pop(); if (late.length) run(e, 'KE4S', man, { vbeln: late }); own.copa.late.push(...late); });
   }
   // ---- A new sales region: the state gets its own rule, and the segments are changed for the past too
   const turn = ['20250401', '20251001', '20260401'][r.fork('region').int(0, 2)]; at(nth(turn, 3), '144500', e => { run(e, 'KEDE', man, { table: RULES[0].table, from: ['IN', '12'], to: 'C', date: e.date }); run(e, 'KEND', man, { text: 'New sales region Central', requests: [{ text: 'State 12 from West to Central', select: { LAND1: 'IN', REGIO: '12', WWREG: 'W' }, to: { WWREG: 'C' } }] }); });

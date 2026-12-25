@@ -16,6 +16,7 @@ A kind that ends in `_DECOY` looks like a finding and is none. Reporting it coun
 | REPEATED_BREAKDOWN | transactions | At least 6 malfunction reports (M2) with the same damage code, and these are at least 60 % of all malfunction reports of the equipment | EQUNR |
 | PARTS_ON_DONE_ORDER | transactions | Goods issue 261 for a maintenance order, posted after the day of its technical completion (AUFK-IDAT2) | `MBLNR/MJAHR` |
 | PARTS_ON_INSPECTION | transactions | Goods issue 261 without a reservation for an inspection order (PM03) | `MBLNR/MJAHR` |
+| HOURS_CANCELLED_LATE | transactions | A cancellation of a maintenance confirmation (AFRU-STZHL, transaction IW45) that is posted in a later month than the confirmation, entered after the order was settled for that month (KO88). The cost centre keeps the cost of hours nobody worked in the old month and gets the credit in the wrong one | `RUECK/RMZHL` of the cancelled confirmation |
 | MAINT_ORDER_OLD | transactions | Maintenance order created more than 365 days ago, not technically completed and without a deletion flag | AUFNR |
 
 Decoys:
@@ -29,5 +30,6 @@ Decoys:
 | EQUIPMENT_SCRAPPED_ASSET_DECOY | master | The asset was retired and the equipment was taken out of use too | EQUNR |
 | PLAN_WITHOUT_CALLS_DECOY | master | The plan is marked for deletion, its equipment is out of use, or its cycle is longer than 180 days | WARPL |
 | REPEATED_BREAKDOWN_DECOY | transactions | Breaks down just as often, each time in another way | EQUNR |
+| HOURS_CANCELLED_LATE_DECOY | transactions | Cancelled weeks later but in the same month, or in the next month before the settlement ran, or posted back into the old month | `RUECK/RMZHL` of the cancelled confirmation |
 | PARTS_ON_DONE_ORDER_DECOY | transactions | Parts booked on the day of completion | `MBLNR/MJAHR` |
 | PARTS_ON_INSPECTION_DECOY | transactions | Parts without a reservation on a repair or service order | `MBLNR/MJAHR` |

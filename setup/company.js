@@ -1,13 +1,14 @@
 // The invented company for one seed. Only setup/ and simulation/ may read this. Modules must read the tables, as SAP does.
 import { Rng } from '../core/util.js';
 
-export function company(seed = 'ravi') {
+// scale 'large': the same company with sixteen more plants (areas/group)
+export function company(seed = 'ravi', { scale = '' } = {}) {
   const r = new Rng(seed).fork('company'), ravi = seed === 'ravi';
   const [name, town, product, metal] = ravi ? ['Ravi Pumps', 'Pune', 'pump', 'steel'] : r.pick([
     ['Anand Valves', 'Rajkot', 'valve', 'brass'], ['Kaveri Motors', 'Coimbatore', 'motor', 'copper'], ['Sahyadri Gears', 'Nashik', 'gear', 'alloy steel'],
     ['Ganga Compressors', 'Kanpur', 'compressor', 'cast iron'], ['Malabar Fans', 'Kochi', 'fan', 'aluminium'], ['Deccan Boilers', 'Hyderabad', 'boiler', 'boiler plate']]);
   return {
-    seed, name, town, product, metal, mandt: '800', land1: 'IN', waers: 'INR', ktopl: 'RPCA', kokrs: '1000', periv: 'V3', kalsm: 'TAXINN',
+    scale, seed, name, town, product, metal, mandt: '800', land1: 'IN', waers: 'INR', ktopl: 'RPCA', kokrs: '1000', periv: 'V3', kalsm: 'TAXINN',
     // The general ledger: classic (GLT0) or new (FAGLFLEXT). since: first day of the new ledger. 2014 means that the system started with it, a later day that it was switched over at the start of that fiscal year.
     ...ledger(seed),
     start: '20241201', end: '20261130', // two years of history. The system copy was taken at the end of this day.

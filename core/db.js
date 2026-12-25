@@ -15,6 +15,7 @@ export class Db {
     this.mandt = mandt; this.cache = new Map(); this.buffer = new Map();
     if (create) {
       this.sql.exec('PRAGMA journal_mode=MEMORY; PRAGMA synchronous=OFF;');
+      if (path !== ':memory:') this.sql.exec('PRAGMA cache_size=-2000000;'); // 2 GB of pages stay in memory: SQLite's own 2 MB are far too few for the large company
       this.sql.exec(schema());
     }
   }

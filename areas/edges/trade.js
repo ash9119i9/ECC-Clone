@@ -15,7 +15,8 @@ export const next = (db, object, n = 1, nr = '01') => { const w = { OBJECT: obje
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ', ln = (r, n) => Array.from({ length: n }, () => r.pick([...LETTERS])).join('');
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; // the last character is never the right check digit, so no number belongs to a real firm
 export const gstin = (r, state, name, pan) => { const s = `${state}${pan || `${ln(r, 3)}${/Pvt|Ltd/.test(name) ? 'C' : 'F'}${name[0].toUpperCase()}${pad(r.int(1, 9999), 4)}${ln(r, 1)}`}1Z`; return s + DIGITS[(DIGITS.indexOf(gstCheck(s)) + r.int(1, 35)) % 36]; };
-export const freeName = (sys, r, trade) => { const taken = sys.edges.traders ??= new Set(); for (const n of r.shuffle(NAMES)) if (!taken.has(n)) { taken.add(n); return `${n} ${trade}`; } throw new Error('no name left for ' + trade); };
+const MORE = 'Abhinav Bhagwati Chaturbhuj Dhanraj Eklavya Ganpati Hariom Jaihind Kailas Lakshya Mahavir Navrang Onkar Parivar Rajyog Shivshakti Trishul Uday Vijayalaxmi Yogiraj Ashtavinayak Balkrishna Chamunda Durgesh Gayatri Hanuman Jagruti Kuldeep Mayur Narmada Pawan Ramdev Sanjivani Tirupati Vrindavan'.split(' '); // when all others are taken
+export const freeName = (sys, r, trade) => { const taken = sys.edges.traders ??= new Set(); for (const n of [...r.shuffle(NAMES), ...MORE]) if (!taken.has(n)) { taken.add(n); return `${n} ${trade}`; } throw new Error('no name left for ' + trade); };
 
 /* A customer that was there before the history starts. Gives the plain description with number and address number. The newest numbers of the range, so the day of creation is in the last weeks before the start. */
 export function customer(sys, c, r, x) {
@@ -46,7 +47,7 @@ export function openingStock(sys, c, items, text) {
 }
 
 // Stock at the end of the last month. Production sees to it. Where production does not work (the short build for tests), nobody else does.
-export const closing = h => { if (h.sys.edges.closing) return; h.sys.edges.closing = true; h.q.push(h.last, '235959', () => { const { sys } = h, { db } = sys; if (!db.count('MBEWH') || db.count('AFRU', { ERSDA: { op: '>=', v: h.c.start } })) return; const end = () => closeNow(db); if (sys.inLuw) end(); else sys.batch(end); }); };
+export const closing = h => { if (h.sys.edges.closing) return; h.sys.edges.closing = true; h.q.push(h.last, '235959', () => { const { sys } = h, { db } = sys; if (!db.count('MBEWH') || (!h.thin || h.last < addDays(h.c.start, 31)) && db.count('AFRU', { ERSDA: { op: '>=', v: h.c.start } })) return; const end = () => closeNow(db); if (sys.inLuw) end(); else sys.batch(end); }); };
 
 /* The way of one sale. Every step is an event of its own, by the person whose work it is. sale(h, r) gives the steps:
    order(date, x, items, more, then(e, o)), ship(e, o, days, then), bill(e, o, then), pay(e, o, days, then). An order is { vbeln, x, items }, after ship() with vl, after bill() with vf. */

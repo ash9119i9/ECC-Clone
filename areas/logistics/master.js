@@ -61,14 +61,14 @@ function build(sys, c) {
   }
   if (!db.count('T006', { MSEHI: 'DR' })) { db.insert('T006', { MSEHI: 'DR', DIMID: 'AAAADL', ZAEHL: 1, NENNR: 1, ISOCODE: 'DR', KZEX3: 'X', KZEX6: 'X' }); db.insert('T006A', { SPRAS: 'E', MSEHI: 'DR', MSEH3: 'DR', MSEH6: 'DR', MSEHT: 'Drum', MSEHL: 'Drum' }); }
   // A few records with a slip: the price of a kilo typed in for a tonne (or the other way round), or the wrong number of pieces in a carton
-  const bad = r.int(2, 4); L.wrong = []; for (const x of r.shuffle(list)) {
+  const bad = r.int(6, 9); L.wrong = []; for (const x of r.shuffle(list)) {
     if (L.wrong.length >= bad) break; const lifnr = r.pick([...new Set(sellers(x))].filter(v => !taken.has(v + x.matnr)).concat('')), u = marm(x.matnr); if (!lifnr) continue; const base = { lifnr, matnr: x.matnr, werks: x.werks[0], step: 1, bad: true };
     if (x.meins === 'KG' && u.TO) L.wrong.push(r.chance(0.6) ? info({ ...base, meins: 'TO', umrez: 1000, bprme: 'TO', price: x.price, lot: 1, right: r2(x.price * 1000) }) : info({ ...base, meins: 'TO', umrez: 1000, bprme: 'KG', bpumz: 1, price: x.price, lot: 1, right: r2(x.price * 1000) }));
     else if (x.meins === 'EA' && u.KAR?.UMREZ >= 50) L.wrong.push(info({ ...base, meins: 'KAR', umrez: u.KAR.UMREZ / 10, bprme: 'KAR', price: r2(x.price * u.KAR.UMREZ), lot: Math.max(1, Math.round(x.lot / u.KAR.UMREZ)), right: r2(x.price * u.KAR.UMREZ) }));
   }
   L.units = L.units.filter(u => !u.bad);
   // Another carton size at another supplier is no mistake: the price of a piece stays the same
-  L.odd = []; for (const x of r.shuffle(list)) { if (L.odd.length >= 2) break; const u = marm(x.matnr), lifnr = r.pick([...new Set(sellers(x))].filter(v => !taken.has(v + x.matnr)).concat('')); if (!lifnr || !u.KAR || x.meins !== 'EA') continue; const k = u.KAR.UMREZ === 100 ? 50 : u.KAR.UMREZ * 2; L.odd.push(info({ lifnr, matnr: x.matnr, werks: x.werks[0], meins: 'KAR', umrez: k, bprme: 'KAR', price: r2(x.price * k * 0.99), lot: Math.max(1, Math.round(x.lot / k)), step: 1 })); }
+  L.odd = []; for (const x of r.shuffle(list)) { if (L.odd.length >= 4) break; const u = marm(x.matnr), lifnr = r.pick([...new Set(sellers(x))].filter(v => !taken.has(v + x.matnr)).concat('')); if (!lifnr || !u.KAR || x.meins !== 'EA') continue; const k = u.KAR.UMREZ === 100 ? 50 : u.KAR.UMREZ * 2; L.odd.push(info({ lifnr, matnr: x.matnr, werks: x.werks[0], meins: 'KAR', umrez: k, bprme: 'KAR', price: r2(x.price * k * 0.99), lot: Math.max(1, Math.round(x.lot / k)), step: 1 })); }
 
   // ---------- Automatic orders are allowed for some suppliers and materials ----------
   L.auto = r.shuffle(home.filter(s => s.werks !== '2010' && !known.has(s.lifnr) && !known.has(s.matnr) && !(s.from >= c.start) && !(mats.get(s.matnr).from >= c.start) && !(vendors.get(s.lifnr).from >= c.start))).slice(0, 34);

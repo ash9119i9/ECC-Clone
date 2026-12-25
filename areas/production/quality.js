@@ -2,6 +2,7 @@
 import { r3 } from '../../core/util.js';
 import { goodsMovement } from '../../modules/mm-inventory.js';
 import { status } from '../co.js';
+import { overheadsOf } from './settings.js';
 
 // The material documents of a lot (QAMB). typ 1: the receipt that opened it, 3: postings of the usage decision.
 function link(ctx, lot, typ, mblnr, mjahr) { const { db } = ctx; let n = db.count('QAMB', { PRUEFLOS: lot }); for (const z of typ === '1' ? [1] : db.select('MSEG', { MBLNR: mblnr, MJAHR: mjahr, XAUTO: '' }, { fields: ['ZEILE'], order: 'ZEILE' }).map(x => x.ZEILE)) db.insert('QAMB', { PRUEFLOS: lot, ZAEHLER: ++n, TYP: typ, MBLNR: mblnr, MJAHR: mjahr, ZEILE: z, CPUDT: ctx.date, CPUTM: ctx.time }); }
@@ -28,7 +29,7 @@ function QE01(ctx, { prueflos, fail = 0, spread = () => 0.5, pruefer = ctx.user 
    Posts out of inspection stock: 321 to free, 553 scrap to the cost centre of the laboratory, 350 to blocked stock. */
 export function decide(ctx, { prueflos, code = 'A', scrap = 0, block = 0, budat = ctx.date }) {
   const { db } = ctx, q = lotOf(ctx, { prueflos }); if (db.count('QAVE', { PRUEFLOS: prueflos })) ctx.error('QM', '160', 'Usage decision for the inspection lot was already made'); const free = r3(q.LMENGEZUB - scrap - block), docs = {};
-  if (q.INSMK === 'X') { if (free < 0) ctx.error('QV', '118', `The sum of the quantities that still must be posted is ${r3(q.LMENGEZUB)}`); const it = { matnr: q.MATNR, werks: q.WERK, lgort: q.LAGORTVORG }; const move = (bwart, menge, more) => menge > 0 && goodsMovement(ctx, { bwart, budat, bldat: budat, items: [{ ...it, menge, ...more }] }); docs.free = move('321', free, { umlgo: q.LAGORTVORG }); docs.scrap = move('553', scrap, { kostl: '0000101500', grund: '0001' }); docs.block = move('350', block, { umlgo: q.LAGORTVORG }); for (const d of Object.values(docs)) if (d) link(ctx, prueflos, '3', d.mblnr, d.mjahr); }
+  if (q.INSMK === 'X') { if (free < 0) ctx.error('QV', '118', `The sum of the quantities that still must be posted is ${r3(q.LMENGEZUB)}`); const it = { matnr: q.MATNR, werks: q.WERK, lgort: q.LAGORTVORG }; const move = (bwart, menge, more) => menge > 0 && goodsMovement(ctx, { bwart, budat, bldat: budat, items: [{ ...it, menge, ...more }] }); docs.free = move('321', free, { umlgo: q.LAGORTVORG }); docs.scrap = move('553', scrap, { kostl: overheadsOf(db, q.WERK).quality, grund: '0001' }); docs.block = move('350', block, { umlgo: q.LAGORTVORG }); for (const d of Object.values(docs)) if (d) link(ctx, prueflos, '3', d.mblnr, d.mjahr); }
   status(ctx, 'QL' + prueflos, ['I0218']); // usage decision made
   db.insert('QAVE', { PRUEFLOS: prueflos, KZART: 'L', ZAEHLER: '', VKATART: '3', VWERKS: q.WERK, VAUSWAHLMG: 'UD', VCODEGRP: 'UD', VCODE: code, VBEWERTUNG: code === 'R' ? 'R' : 'A', VFOLGEAKTI: '', QKENNZAHL: code === 'R' ? 1 : code === 'AK' ? 80 : 100, VNAME: ctx.user, VDATUM: ctx.date, VEZEITERF: ctx.time });
   db.update('QALS', { PRUEFLOS: prueflos }, { STAT35: 'X', STAT34: q.INSMK ? 'X' : '', LMENGE01: q.INSMK ? free : 0, LMENGE02: scrap, LMENGE04: block, LMENGEZUB: 0, LMENGEIST: q.LOSMENGE, AENDERER: ctx.user, AENDERDAT: ctx.date, AENDERZEIT: ctx.time }); return docs;

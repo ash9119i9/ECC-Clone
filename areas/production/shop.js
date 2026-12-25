@@ -32,8 +32,8 @@ export function require(ctx, a, list) { // a: order (aufpl, objnr) or planned or
 export const release = (db, aufpl, aplzl) => { if (!kept(db)) return; db.delete('KBED', { AUFPL: aufpl, ...(aplzl && { APLZL: aplzl }) }); if (!aplzl || !db.count('KBED', { AUFPL: aufpl })) db.delete('KBKO', { AUFPL: aufpl }); };
 
 // All open operations of orders and planned orders of the plant, written anew. In SAP this is always up to date; here the planning run that also writes the MRP lists does it, and from then on every order keeps its own rows.
-export function capacity(ctx, werks) {
-  const { db } = ctx; db.delete('KBED', {}); db.delete('KBKO', {}); const by = new Map();
+export function capacity(ctx, werks, more) { // more: another plant, whose rows come on top of those written in the same night
+  const { db } = ctx; if (!more) { db.delete('KBED', {}); db.delete('KBKO', {}); } const by = new Map();
   for (const x of db.query(`SELECT k."AUFPL" aufpl,o."OBJNR" objnr,k."GSTRS" start,k."GLTRS" finish,v."APLZL" "APLZL",c."VORNR" "VORNR",c."ARBID" "ARBID",c."SPLIM" "SPLIM",v."VGW01" "VGW01",v."VGW02" "VGW02",v."VGW03" "VGW03",v."MGVRG" lot,v."MGVRG"-v."LMNGA"-v."XMNGA" "open",v."SSAVD" "from",v."SSAVZ" at,v."SSEDD" "to",v."SSEDZ" until FROM "AUFK" o JOIN "AFKO" k ON k."MANDT"=o."MANDT" AND k."AUFNR"=o."AUFNR" JOIN "AFVC" c ON c."MANDT"=k."MANDT" AND c."AUFPL"=k."AUFPL" JOIN "AFVV" v ON v."MANDT"=c."MANDT" AND v."AUFPL"=c."AUFPL" AND v."APLZL"=c."APLZL" WHERE o."MANDT"='800' AND o."AUTYP"='10' AND o."IDAT2"='00000000' AND o."IDAT3"='00000000' AND o."LOEKZ"='' AND o."WERKS"=? AND v."MGVRG">v."LMNGA"+v."XMNGA" AND NOT EXISTS (SELECT 1 FROM "JEST" j WHERE j."MANDT"=c."MANDT" AND j."OBJNR"=c."OBJNR" AND j."STAT"='I0009' AND j."INACT"='') ORDER BY 1,5`, werks)) { if (!by.has(x.aufpl)) by.set(x.aufpl, []); by.get(x.aufpl).push({ ...x, centre: centre(db, x.ARBID) }); }
   for (const l of by.values()) require(ctx, l[0], l);
   for (const p of db.select('PLAF', { PLWRK: werks }, { order: 'PLNUM', fields: ['PLNUM', 'PLNNR', 'PLNAL', 'GSMNG', 'PSTTR', 'PEDTR'] })) { const { ops } = routing(db, p.PLNNR, p.PLNAL); if (ops.length) plannedLoad(ctx, p, ops); }

@@ -4,6 +4,7 @@ import { addDays, fiscal, pad, r2, sum, weekday } from '../../core/util.js';
 import { ACC } from '../../setup/company.js';
 import { A, DE } from '../finance/setup.js';
 import { taxOf } from '../finance/india.js';
+import { ABROAD } from '../finance/reverse.js';
 import { homeState } from '../../modules/fi-gst.js';
 import { glAccount, put, range } from '../kit.js';
 import { clock, vendor } from './own.js';
@@ -20,7 +21,7 @@ const BUYERS = { JPY: [['Hoshizora Jozo K.K.', 'Fukuoka', '812-0011', '5-9 Hakat
 const plans = new WeakMap();
 function planOf(sys, c) {
   if (plans.has(sys)) return plans.get(sys); const r = sys.rng.fork('edges/05/plan'), workdays = []; for (let d = addDays(c.start, 60); d <= addDays(c.end, -25); d = addDays(d, 1)) if (![0, 6].includes(weekday(d)) && +d.slice(6) > 3 && +d.slice(6) < 26 && !/(0126|0303|0314|0501|0815|1002|1020|1021|1108|1109|1225)$/.test(d)) workdays.push(d);
-  const missing = {}; for (const w of ['JPY', 'KWD']) { const l = [], n = r.int(3, 4); for (const d of r.shuffle(workdays)) if (l.length < n && l.every(x => x.slice(0, 6) !== d.slice(0, 6))) l.push(d); missing[w] = l.sort(); }
+  const missing = {}; for (const w of ['JPY', 'KWD']) { const l = [], n = r.int(5, 6); for (const d of r.shuffle(workdays)) if (l.length < n && l.every(x => x.slice(0, 6) !== d.slice(0, 6))) l.push(d); missing[w] = l.sort(); }
   const p = { missing }; plans.set(sys, p); return p;
 }
 
@@ -53,25 +54,25 @@ export function customizing(sys, c) {
 
 // ---------- The two years ----------
 export function history(h) {
-  const { sys, c, U, last, m } = h, { db } = sys, P = planOf(sys, c), r = h.rng, go = (e, t, u, p) => must(h, e, t, u, p), ap = () => mostly(r, U.ap), centre = b => { const l = m.costCentres.filter(k => (k.bukrs || '1000') === b); return l[r.int(0, l.length - 1)].kostl; }, wd = d => weekDay(h, d), stored = (w, v) => r2(v * (w === 'JPY' ? .01 : 10));
+  const { sys, c, U, last, m } = h, { db } = sys, P = planOf(sys, c), r = h.rng, go = (e, t, u, p) => must(h, e, t, u, p), ap = () => mostly(r, U.ap), centre = b => { const l = m.costCentres.filter(k => (k.bukrs || '1000') === b); return l[r.int(0, l.length - 1)].kostl; }, wd = d => weekDay(h, d), stored = (w, v) => r2(v * (w === 'JPY' ? .01 : 10)), taxAbroad = w => w === 'JPY' && db.count('T007A', { KALSM: 'TAXINN', MWSKZ: ABROAD }) ? ABROAD : 'V0'; // services from Japan are used here, so we owe the GST. The yard and the port in Kuwait are not in India
   const plan = (d, fn, a = 9, b = 16) => at(h, d, clock(r, a, b), fn);
 
   // --- Suppliers and customers in yen and dinar
   const [y1, y2] = r.shuffle(YEN), [k1, k2] = r.shuffle(DINAR), mk = (x, waers, bukrs, zterm, bankl, digits) => ({ name: x[0], ort: x[1], plz: x[2], street: x[3], tel: x[4], land: waers === 'JPY' ? 'JP' : 'KW', waers, bukrs, zterm, bankl, digits });
   // Every contract has a fixed amount per month. wrong: months where the point is in the wrong place; fixed: the same mistake, but noticed and put right the same day.
   const contracts = [
-    { x: mk(y1, 'JPY', '1000', 'Z030', '0151112', 7), text: 'Remote service test bench', hkont: ACC.services, fee: r.int(32, 58) * 10000, from: 8, wrong: r.int(1, 3), off: 1 / 100, fixed: 1, ref: n => `KS-${n}` },
-    { x: mk(y2, 'JPY', '1000', 'Z030', '0187204', 7), text: 'Online access lubricant data', hkont: ACC.office, fee: r.int(18, 29) * 1000, from: 10, wrong: 1, off: 100, fixed: 1, ref: n => `A${n}/JP` },
-    { x: mk(k1, 'KWD', '2000', 'Z030', '000071', 10), text: 'Storage yard Shuaiba', hkont: ACC.rent, fee: r.int(210, 390) + .5, from: 12, wrong: r.int(1, 2), off: 1 / 10, fixed: r.int(0, 1), ref: n => `INV-${n}` }];
+    { x: mk(y1, 'JPY', '1000', 'Z030', '0151112', 7), text: 'Remote service test bench', hkont: ACC.services, fee: r.int(32, 58) * 10000, from: 8, wrong: r.int(3, 4), off: [1 / 100], fixed: 1, ref: n => `KS-${n}` },
+    { x: mk(y2, 'JPY', '1000', 'Z030', '0187204', 7), text: 'Online access lubricant data', hkont: ACC.office, hsn: '998431', fee: r.int(18, 29) * 1000, from: 10, wrong: r.int(2, 3), off: [100, 1 / 100], fixed: 1, ref: n => `A${n}/JP` },
+    { x: mk(k1, 'KWD', '2000', 'Z030', '000071', 10), text: 'Storage yard Shuaiba', hkont: ACC.rent, fee: r.int(210, 390) + .5, from: 12, wrong: r.int(2, 3), off: [1 / 10, 10], fixed: 1, ref: n => `INV-${n}` }];
   for (const [i, k] of contracts.entries()) {
     const w = k.x.waers, b = k.x.bukrs, kostl = centre(b), v = supplier(h, r, addDays(c.start, k.from), k.x), list = months(addDays(c.start, 40), addDays(last, -12)); let no = r.int(110, 880), taken = new Set(), some = n => { const l = []; while (l.length < n && taken.size < list.length - 4) { const j = r.int(3, list.length - 2); if (!taken.has(j)) { taken.add(j); l.push(j); } } return l; }; const bad = some(k.wrong), put_ = some(k.fixed);
-    list.forEach((d0, j) => { const d = wd(addDays(d0, r.int(4, 11))); if (d > last) return; const xblnr = k.ref(no += r.int(1, 6)), p = v => ({ bukrs: b, lifnr: k.v.lifnr, bldat: addDays(d0, r.int(0, 2)), budat: d, waers: w, xblnr, bktxt: k.text.slice(0, 25), sgtxt: `${k.text} ${d0.slice(4, 6)}/${d0.slice(0, 4)}`, items: [{ hkont: k.hkont, kostl, wrbtr: v, mwskz: 'V0' }] }), right = stored(w, k.fee);
-      plan(d, e => { const u = ap(); if (put_.includes(j)) { const x = go(e, 'FB60', u, p(r2(right * k.off))); if (x) { go({ ...e, time: later(e.time, 34) }, 'FB08', U.controller, { bukrs: b, belnr: x.belnr, gjahr: x.gjahr, stgrd: b === '1000' ? '03' : '01', budat: d }); go({ ...e, time: later(e.time, 51) }, 'FB60', u, p(right)); } } else go(e, 'FB60', u, p(bad.includes(j) ? r2(right * k.off) : right)); }, 9, 14); });
+    list.forEach((d0, j) => { const d = wd(addDays(d0, r.int(4, 11))); if (d > last) return; const xblnr = k.ref(no += r.int(1, 6)), p = v => ({ bukrs: b, lifnr: k.v.lifnr, bldat: addDays(d0, r.int(0, 2)), budat: d, waers: w, xblnr, bktxt: k.text.slice(0, 25), sgtxt: `${k.text} ${d0.slice(4, 6)}/${d0.slice(0, 4)}`, items: [{ hkont: k.hkont, kostl, wrbtr: v, mwskz: taxAbroad(w), hsn: k.hsn }] }), right = stored(w, k.fee), off = k.off[j % k.off.length];
+      plan(d, e => { const u = ap(); if (put_.includes(j)) { const x = go(e, 'FB60', u, p(r2(right * off))); if (x) { go({ ...e, time: later(e.time, 34) }, 'FB08', U.controller, { bukrs: b, belnr: x.belnr, gjahr: x.gjahr, stgrd: b === '1000' ? '03' : '01', budat: d }); go({ ...e, time: later(e.time, 51) }, 'FB60', u, p(right)); } } else go(e, 'FB60', u, p(bad.includes(j) ? r2(right * off) : right)); }, 9, 14); });
     k.v = v; k.kostl = kostl;
   }
   // Now and then other work: spare parts, visits, handling. Some of it on the days without a rate, some with a rate typed in from the bank's paper, some on a Saturday.
   const side = { JPY: [contracts[0], () => r.int(80, 460) * 1000, ACC.repairs, ['Calibration of load cells', 'Visit of the service engineer', 'Repair of controller card']], KWD: [contracts[2], () => r.int(150, 2400) / 4, ACC.freight, ['Handling at the port', 'Crane for unloading', 'Repacking of crates']] }; let ref = r.int(2000, 7000);
-  const extra = (w, d, how) => plan(d, e => { const [k, amount, hkont, texts] = side[w], x = rateOn(db, w, 'INR', d); go(e, 'FB60', ap(), { bukrs: k.x.bukrs, lifnr: k.v.lifnr, bldat: addDays(d, -r.int(2, 6)), budat: d, waers: w, xblnr: `${w[0]}${ref += r.int(3, 40)}`, bktxt: 'See attached', sgtxt: r.pick(texts), ...(how === 'typed' && { kursf: +(x.stored * (1 + r.pick([-1, 1]) * r.int(18, 60) / 10000)).toFixed(3) }), items: [{ hkont, kostl: k.kostl, wrbtr: stored(w, amount()), mwskz: 'V0' }] }); });
+  const extra = (w, d, how) => plan(d, e => { const [k, amount, hkont, texts] = side[w], x = rateOn(db, w, 'INR', d); go(e, 'FB60', ap(), { bukrs: k.x.bukrs, lifnr: k.v.lifnr, bldat: addDays(d, -r.int(2, 6)), budat: d, waers: w, xblnr: `${w[0]}${ref += r.int(3, 40)}`, bktxt: 'See attached', sgtxt: r.pick(texts), ...(how === 'typed' && { kursf: +(x.stored * (1 + r.pick([-1, 1]) * r.int(18, 60) / 10000)).toFixed(3) }), items: [{ hkont, kostl: k.kostl, wrbtr: stored(w, amount()), mwskz: taxAbroad(w) }] }); });
   for (const w of ['JPY', 'KWD']) { P.missing[w].forEach((d, i) => { extra(w, d, i === 1 ? 'typed' : ''); if (i === 0 && r.chance(.5)) extra(w, d, 'typed'); }); for (let i = 0; i < 6; i++) { let d = addDays(c.start, r.int(50, 700)); if (i < 2) while (weekday(d) !== 6 || h.off(d)) d = addDays(d, 1); else d = wd(d); if (!P.missing[w].includes(d)) extra(w, d); } }
 
   // Customers: engineering fees billed by the export company, paid one to three months later
@@ -90,9 +91,9 @@ export function history(h) {
   for (const g of goods) { bill(g, before(8, 16), wd(before(3, 6))); const d = before(2, 9); bill(g, d, after(3, 15), { txdat: d }); } // bought before the change, entered with the old rate or before the change: right
   { const d = before(2, 6); bill(goods[1], d, after(16, 30), { txdat: d }); }
   bill(goods[0], before(3, 8), after(1, 12)); if (r.chance(.6)) bill(goods[1], before(3, 8), after(4, 18)); // bought before the change, but entered with the new rate
-  for (let i = r.int(2, 4); i > 0; i--) { const d = after(6, 60); bill(goods[i % 2], addDays(d, -r.int(1, 4)), d, { txdat: before(1, 4) }); } // delivered after the change, still with the old rate
-  const van = { v: vendor(h, r, addDays(c.start, 12), r.pick(['Couriers', 'Roadways', 'Cargo Movers']), { zterm: 'Z015' }), no: r.int(1000, 4000), kostl: centre('1000') }, vans = months(addDays(c.start, 31), last), round = new Set(r.shuffle(vans.map((_, i) => i)).slice(0, r.int(3, 6)));
-  vans.forEach((d0, i) => { const d = wd(addDays(d0, r.int(6, 24))); if (d <= last) plan(d, e => { let net = r2(r.int(4100, 26000) + r.int(1, 99) / 100); if (round.has(i)) while (Math.abs(r2(net * .18) - Math.round(net * .18)) < .06) net = r2(net + .37); go(e, 'FB60', ap(), { bukrs: '1000', lifnr: van.v.lifnr, bldat: addDays(d, -r.int(1, 5)), budat: d, xblnr: `CN${van.no += r.int(5, 60)}`, bktxt: 'Courier and parcels', ...(round.has(i) && { wmwst: Math.round(net * .18) }), items: [{ hkont: ACC.freight, kostl: van.kostl, wrbtr: net, mwskz: taxOf(db, van.v.lifnr, '1000') }] }); }); });
+  for (let i = r.int(5, 7); i > 0; i--) { const d = after(6, 75); bill(goods[i % 2], addDays(d, -r.int(1, 4)), d, { txdat: before(1, 4) }); } // delivered after the change, still with the old rate
+  const [van, van2] = [12, 15].map(n => ({ v: vendor(h, r, addDays(c.start, n), r.pick(['Couriers', 'Roadways', 'Cargo Movers']), { zterm: 'Z015' }), no: r.int(1000, 4000), kostl: centre('1000') })), vans = months(addDays(c.start, 31), last), round = new Set(r.shuffle(vans.map((_, i) => i)).slice(0, r.int(8, 11)));
+  vans.forEach((d0, i) => { const { v: who } = i % 3 === 1 ? van2 : van, d = wd(addDays(d0, r.int(6, 24))); if (d <= last) plan(d, e => { let net = r2(r.int(4100, 26000) + r.int(1, 99) / 100); if (round.has(i)) while (Math.abs(r2(net * .18) - Math.round(net * .18)) < .06) net = r2(net + .37); go(e, 'FB60', ap(), { bukrs: '1000', lifnr: who.lifnr, bldat: addDays(d, -r.int(1, 5)), budat: d, xblnr: `CN${van.no += r.int(5, 60)}`, bktxt: 'Courier and parcels', ...(round.has(i) && { wmwst: Math.round(net * .18) }), items: [{ hkont: ACC.freight, kostl: van.kostl, wrbtr: net, mwskz: taxOf(db, who.lifnr, '1000') }] }); }); });
 
   // --- Wrong entries taken back with a reversal that posts negative: the totals go down on the side where they went up
   const [HEAD] = U.by.de_head; for (let i = r.int(4, 6); i > 0; i--) { const de = i % 3 === 0, d = wd(addDays(c.start, 30 + i * 100 + r.int(0, 60))); if (d > addDays(last, -3)) continue; const [hkont, text] = r.pick([[A.legal, 'Audit fee, wrong company'], [A.power, 'Electricity, entered twice'], [A.travel, 'Travel, wrong amount'], [A.insurance, 'Insurance, wrong period']]), amount = r.int(30, 900) * (de ? 10 : 100);
@@ -100,9 +101,9 @@ export function history(h) {
 
   yearEnd(h, r, HEAD);
 
-  // --- Somebody widened the open periods for one account type and never closed them again
-  const eve = (() => { let d = last; while (h.off(d) || weekday(d) === 6) d = addDays(d, -1); return d; })(), wide = r.shuffle([['1000', 'K', U.controller, 5], ['2000', 'S', U.accountant, 4], [DE, 'S', HEAD, 6]]).slice(0, r.int(1, 3));
-  wide.forEach(([bukrs, mkoar, u, back], i) => at(h, eve, `19${pad(12 + i * 9, 2)}${pad(r.int(0, 59), 2)}`, e => { const t = db.one('T001', { BUKRS: bukrs }), f = d => { const x = fiscal(d, t.PERIV); return x.gjahr + pad(+x.monat, 3); }; let d = e.date; for (let j = 0; j < back; j++) d = addDays(d.slice(0, 6) + '01', -1); go(e, 'OB52', u, { bukrs, from: f(d), to: f(last), mkoar }); }));
+  // --- Somebody widened the open periods for an account type and never closed them again
+  const eve = (() => { let d = last; while (h.off(d) || weekday(d) === 6) d = addDays(d, -1); return d; })(), wide = r.shuffle([['1000', 'K', U.controller, 5], ['1000', 'A', U.controller, 7], ['1000', 'M', U.accountant, 3], ['2000', 'S', U.accountant, 4], ['2000', 'D', U.controller, 3], ['2000', 'K', U.accountant, 8], [DE, 'S', HEAD, 6], [DE, 'K', HEAD, 4], ['4000', 'S', U.controller, 3], ['4000', 'D', U.controller, 5]]).filter(([b]) => db.count('T001', { BUKRS: b })).slice(0, r.int(6, 7));
+  wide.forEach(([bukrs, mkoar, u, back], i) => at(h, eve, `19${pad(8 + i * 7, 2)}${pad(r.int(0, 59), 2)}`, e => { const t = db.one('T001', { BUKRS: bukrs }), f = d => { const x = fiscal(d, t.PERIV); return x.gjahr + pad(+x.monat, 3); }; let d = e.date; for (let j = 0; j < back; j++) d = addDays(d.slice(0, 6) + '01', -1); go(e, 'OB52', u, { bukrs, from: f(d), to: f(last), mkoar }); }));
 }
 
 // ---------- Year end: entries in the periods 13 to 16, different in every company ----------
@@ -121,7 +122,7 @@ function yearEnd(h, r, HEAD) {
     // Entries for March (December) while the books were still open for them
     const early = wd(addDays(end, r.int(8, 20))); at(h, early, clock(r, 10, 15), e => go(e, 'FB50', user, { bukrs: b, budat: end, text: `Correction ${end.slice(4, 6)}/${end.slice(0, 4)}`, items: late(r, de) }));
     // Months after the audit the old year is opened once more
-    if (y === '2024' ? !de || r.chance(.5) : r.chance(.6)) { const again = wd(addDays(open, r.int(75, 150))); if (again < addDays(last, -4)) at(h, again, '11' + pad(r.int(0, 30), 2) + '10', e => reopened(h, e, user, b, year(12), year(12), f => go(f, 'FB50', user, { bukrs: b, budat: end, text: `Forgotten in ${end.slice(0, 4)}`, items: late(r, de) }))); }
+    if (y === '2024' ? !de || r.chance(.5) : r.chance(.8)) { const again = wd(addDays(open, r.int(75, 150))); if (again < addDays(last, -4)) at(h, again, '11' + pad(r.int(0, 30), 2) + '10', e => reopened(h, e, user, b, year(12), year(12), f => { for (let i = 0, n = r.int(1, 2); i < n; i++) go({ ...f, time: later(f.time, i * 6) }, 'FB50', user, { bukrs: b, budat: end, text: r.pick([`Forgotten in ${end.slice(0, 4)}`, 'Found by the auditor', `Bill of ${end.slice(4, 6)}/${end.slice(0, 4)}`]), items: late(r, de) }); })); }
   }
 }
 const late = (r, de) => { const v = r.int(20, 260) * (de ? 25 : 1000); return [{ hkont: X.late, shkzg: 'S', wrbtr: v }, { hkont: X.lateDue, shkzg: 'H', wrbtr: v }]; };
@@ -132,7 +133,7 @@ export function derive(sys, c) {
   const { db } = sys, q = (s, ...a) => db.query(s, ...a), r = sys.rng.fork('edges/05/key'), few = (l, n) => r.shuffle(l).slice(0, n), key = x => `${x.b}/${x.n}/${x.j}`, info = x => [key(x), x.l || x.k].filter(Boolean), day = d => `${d.slice(6)}.${d.slice(4, 6)}.${d.slice(0, 4)}`;
   // The point in the wrong place: the same bill comes every month, once it is a hundred (yen) or ten times (dinar) as large or as small
   const X1 = truth(sys, 'AMOUNT_DECIMALS_WRONG', 'transactions', 'reverse the bill and enter the right amount'), dec = new Map(q('SELECT "CURRKEY" w,"CURRDEC" n FROM "TCURX"').map(x => [x.w, x.n]));
-  const bills = q(`SELECT k."BUKRS" b,k."BELNR" n,k."GJAHR" j,k."WAERS" w,k."STBLG" s,k."BUDAT" d,g."LIFNR" l,g."WRBTR" v,(SELECT MIN(x."HKONT") FROM "BSEG" x WHERE x."MANDT"=k."MANDT" AND x."BUKRS"=k."BUKRS" AND x."BELNR"=k."BELNR" AND x."GJAHR"=k."GJAHR" AND x."KOART"='S') a FROM "BKPF" k JOIN "BSEG" g ON g."MANDT"=k."MANDT" AND g."BUKRS"=k."BUKRS" AND g."BELNR"=k."BELNR" AND g."GJAHR"=k."GJAHR" AND g."KOART"='K' WHERE k."MANDT"=? AND k."BLART"='KR' AND k."WAERS" IN (SELECT "CURRKEY" FROM "TCURX") ORDER BY k."BUDAT",1,2`, db.mandt), show = x => (x.v * 10 ** (2 - dec.get(x.w))).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' ' + x.w;
+  const bills = q(`SELECT k."BUKRS" b,k."BELNR" n,k."GJAHR" j,k."WAERS" w,k."STBLG" s,k."BUDAT" d,g."LIFNR" l,g."WRBTR" v,(SELECT MIN(x."HKONT") FROM "BSEG" x WHERE x."MANDT"=k."MANDT" AND x."BUKRS"=k."BUKRS" AND x."BELNR"=k."BELNR" AND x."GJAHR"=k."GJAHR" AND x."KOART"='S' AND x."BUZID"<>'T') a FROM "BKPF" k JOIN "BSEG" g ON g."MANDT"=k."MANDT" AND g."BUKRS"=k."BUKRS" AND g."BELNR"=k."BELNR" AND g."GJAHR"=k."GJAHR" AND g."KOART"='K' WHERE k."MANDT"=? AND k."BLART"='KR' AND k."WAERS" IN (SELECT "CURRKEY" FROM "TCURX") ORDER BY k."BUDAT",1,2`, db.mandt), show = x => (x.v * 10 ** (2 - dec.get(x.w))).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' ' + x.w;
   const same = Map.groupBy(bills, x => [x.b, x.l, x.a, x.w].join('|')); for (const list of same.values()) for (const x of list) {
     const f = 10 ** Math.abs(2 - dec.get(x.w)), often = v => list.filter(z => !z.s && z.v === v).length, match = list.find(y => [x.v * f, x.v / f].some(v => Math.abs(v - y.v) < .005) && often(y.v) >= 3 && often(y.v) > often(x.v));
     if (match) X1[x.s ? 'no' : 'yes'](key(x), info(x), x.s ? `Entered as ${show(x)} instead of ${show(match)}, but reversed with ${x.s}` : `Entered as ${show(x)}. The other bills of this supplier on this account are ${show(match)}`, 'TCURX, BSEG-WRBTR'); else x.plain = !x.s; }
@@ -171,8 +172,8 @@ export default {
   verify(sys, c, assert) {
     const { db } = sys, q = s => db.query(s); assert.deepEqual(sys.edges.bad || [], [], 'every planned step of rows 03 and 05 works');
     assert.deepEqual(q(`SELECT BELNR,WAERS,KURSF FROM BKPF WHERE WAERS='JPY' AND HWAER='INR' AND (KURSF<0.4 OR KURSF>0.8) OR WAERS='KWD' AND HWAER='INR' AND (KURSF<230 OR KURSF>330)`), [], 'rates of yen and dinar are per unit');
-    assert.deepEqual(q(`SELECT b.BUKRS,b.BELNR,b.DMBTR,b.WRBTR FROM BSEG b JOIN BKPF k ON k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.WAERS='JPY' AND k.BLART IN ('KR','DR') AND ABS(b.DMBTR-b.WRBTR*100*k.KURSF)>1+b.DMBTR/10000`), [], 'yen stand without their decimals');
-    assert.deepEqual(q(`SELECT k.BUKRS,k.BELNR FROM BKPF k JOIN T041C t ON t.STGRD=k.STGRD AND t.XNEGP='X' JOIN T001 c ON c.BUKRS=k.BUKRS AND c.XNEGP='X' WHERE k.STBLG<>'' AND k.XREVERSAL='2' AND EXISTS (SELECT 1 FROM BSEG b WHERE b.BUKRS=k.BUKRS AND b.BELNR=k.BELNR AND b.GJAHR=k.GJAHR AND b.XNEGP='')`), [], 'a negative reversal is negative in every line');
+    assert.deepEqual(q(`SELECT b.BUKRS,b.BELNR,b.DMBTR,b.WRBTR FROM BSEG b JOIN BKPF k ON k.MANDT=b.MANDT AND k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.WAERS='JPY' AND k.BLART IN ('KR','DR') AND ABS(b.DMBTR-b.WRBTR*100*k.KURSF)>1+b.DMBTR/10000`), [], 'yen stand without their decimals');
+    assert.deepEqual(q(`SELECT k.BUKRS,k.BELNR FROM BKPF k JOIN T041C t ON t.STGRD=k.STGRD AND t.XNEGP='X' JOIN T001 c ON c.BUKRS=k.BUKRS AND c.XNEGP='X' WHERE k.STBLG<>'' AND k.XREVERSAL='2' AND EXISTS (SELECT 1 FROM BSEG b WHERE b.MANDT=k.MANDT AND b.BUKRS=k.BUKRS AND b.BELNR=k.BELNR AND b.GJAHR=k.GJAHR AND b.XNEGP='')`), [], 'a negative reversal is negative in every line');
     if (n(db, 'SELECT MAX(CPUDT) n FROM BKPF') > '20251231') assert.ok(n(db, `SELECT COUNT(*) n FROM BSAK WHERE WAERS IN ('JPY','KWD') AND BLART IN ('ZP','ZV','KZ')`) > 10, 'bills in yen and dinar are paid');
   },
   covers: {

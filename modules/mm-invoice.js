@@ -1,7 +1,7 @@
 // Logistics invoice verification: MIRO, MR8M, MRBR, consignment settlement MRKO and the GR/IR account maintenance MR11.
 import { r2, r3, sum, pad, fiscal, addDays, daysBetween } from '../core/util.js';
 import { post, changeDocument, shownRate, storedRate } from './fi-post.js';
-import { taxLines, terms as paymentTerms } from './fi.js';
+import { taxLines, taxSide, terms as paymentTerms } from './fi.js';
 import { bill, taxed } from './habits.js';
 import { account, assigned, assignment, checkPeriod, costKey, history, infoRecord, line, orderOwner, orderValue, owed, owned, ownerKey, perPrice, position, priceQty, purchaseOrder, rateOn, sameRef, take, toBase, valuate } from './mm-inventory.js';
 
@@ -66,15 +66,15 @@ function MIRO(ctx, p) {
   });
   const other = r2(p.beznk || 0); if (other) unplanned(ctx, doc, items, other), net.set([...net.keys()][0], r2([...net.values()][0] + other));
 
-  return finish(ctx, doc, { lifnr, net, beznk: other, importTax: p.importTax, gross: p.gross, zterm: p.zterm || (lifnr === first.LIFNR ? first.ZTERM : ''), zlspr: p.zlspr, reasons: [...blocked], ekgrp: first.EKGRP, bktxt: p.bktxt, text: p.text });
+  return finish(ctx, doc, { lifnr, net, beznk: other, importTax: p.importTax, gross: p.gross, zterm: p.zterm || (lifnr === first.LIFNR ? first.ZTERM : ''), zlspr: p.zlspr, reasons: [...blocked], ekgrp: first.EKGRP, bktxt: p.bktxt, text: p.text, noted: p.noted });
 }
 // The end of every vendor invoice. The item lines are in doc.lines already; here come tax, vendor line, RBKP and the accounting document. net: net amount by tax code.
-function finish(ctx, doc, { lifnr, net, gross: given, zterm, zlspr, reasons = [], ekgrp, bktxt, text, beznk = 0, importTax = [] }) {
+function finish(ctx, doc, { lifnr, net, gross: given, zterm, zlspr, reasons = [], ekgrp, bktxt, text, noted: before = {}, beznk = 0, importTax = [] }) {
   const { db } = ctx, { bukrs, budat, bldat, s, kursf, waers, xblnr, id, lines, t001 } = doc, other = s > 0 ? 'S' : 'H', taxes = []; let tax = 0;
   for (const [mwskz, base] of [...net, ...importTax.map(t => [t.mwskz, t.base])]) for (const t of taxLines(ctx, bukrs, mwskz, base, bldat)) {
-    const hw = r2(t.hwste * kursf); tax = r2(tax + t.hwste);
-    lines.push({ bschl: s > 0 ? '40' : '50', shkzg: other, koart: 'S', hkont: t.hkont, wrbtr: t.hwste, dmbtr: hw, mwskz, ktosl: t.ktosl, XAUTO: 'X' });
-    taxes.push({ ...t, shkzg: other, hwbas: r2(base * kursf), hwste: hw });
+    const hw = r2(t.hwste * kursf), side = taxSide(t, other); tax = r2(tax + (t.owed ? -t.hwste : t.hwste));
+    lines.push({ bschl: side === 'S' ? '40' : '50', shkzg: side, koart: 'S', hkont: t.hkont, wrbtr: t.hwste, dmbtr: hw, mwskz, ktosl: t.ktosl, XAUTO: 'X' });
+    taxes.push({ ...t, shkzg: side, hwbas: r2(base * kursf), hwste: hw });
   }
   // The vendor's gross amount must agree with items and tax. A small rest, within tolerance key BD, is written off.
   const total = r2(sum([...net.values()]) + tax), gross = r2(given ?? total), rest = r2(gross - total);
@@ -87,7 +87,7 @@ function finish(ctx, doc, { lifnr, net, gross: given, zterm, zlspr, reasons = []
 
   // Two kinds of block. RBKP-ZLSPR holds only what a person (or the payment terms) set. A block for a difference is in RBKP_BLOCKED, in RSEG-SPGR* and, as R, on the vendor item.
   const terms = paymentTerms(ctx, zterm || db.one('LFB1', { LIFNR: lifnr, BUKRS: bukrs })?.ZTERM || '', { bldat, budat }), manual = zlspr || terms.zlspr || '';
-  const note = ctx.tcode === 'MIRO' ? bill(ctx, { bukrs, lifnr, bldat, xblnr, land: t001.LAND1 }) : {}, { REINDAT, SGTXT = text, ...noted } = note, xmwst = ctx.tcode === 'MIRO' && tax ? taxed(ctx, lifnr + xblnr) : '', due = addDays(terms.zfbdt, terms.zbd3t || terms.zbd2t || terms.zbd1t || 0), codes = [...net.keys()], dmbtr = r2(sum(lines, l => l.shkzg === other ? l.dmbtr : -l.dmbtr));
+  const note = ctx.tcode === 'MIRO' ? bill(ctx, { bukrs, lifnr, bldat, xblnr, land: t001.LAND1 }) : before, { REINDAT, SGTXT = text, ...noted } = note, xmwst = ctx.tcode === 'MIRO' && tax ? taxed(ctx, lifnr + xblnr) : '', due = addDays(terms.zfbdt, terms.zbd3t || terms.zbd2t || terms.zbd1t || 0), codes = [...net.keys()], dmbtr = r2(sum(lines, l => l.shkzg === other ? l.dmbtr : -l.dmbtr));
   lines.unshift({ bschl: s > 0 ? '31' : '21', shkzg: s > 0 ? 'H' : 'S', koart: 'K', lifnr, wrbtr: gross, dmbtr, mwskz: codes.length > 1 ? '**' : codes[0], ...terms, zlspr: reasons.length ? 'R' : manual, sgtxt: SGTXT, ...noted });
   db.insert('RBKP', { ...id, BLART: 'RE', BLDAT: bldat, BUDAT: budat, USNAM: ctx.user, TCODE: ctx.tcode, CPUDT: ctx.date, CPUTM: ctx.time, VGART: 'RD', XBLNR: xblnr, BUKRS: bukrs, LIFNR: lifnr, WAERS: waers, KURSF: waers === t001.WAERS ? 1 : shownRate(db, waers, t001.WAERS, kursf), RMWWR: gross, WMWST1: tax, MWSKZ1: codes[0], MWSKZ2: codes[1], ZTERM: terms.zterm, ZBD1T: terms.zbd1t, ZBD1P: terms.zbd1p, ZBD2T: terms.zbd2t, ZBD2P: terms.zbd2p, ZBD3T: terms.zbd3t,
     XRECH: s > 0 ? 'X' : '', BEZNK: beznk, BKTXT: bktxt, XRBTX: codes.length > 1 ? 'X' : '', RBSTAT: '5', ZLSPR: manual, ZFBDT: terms.zfbdt, REINDAT, SGTXT, ...noted, XMWST: xmwst, WWERT: waers === t001.WAERS ? '' : budat });

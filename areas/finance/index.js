@@ -12,6 +12,7 @@ import '../../modules/fi-areas.js';
 import { handlers as cashHandlers } from '../../modules/fi-cash.js';
 import * as cash from './cash.js';
 import { assignCentres, handlers as ledgerHandlers } from './ledger.js';
+import * as reverse from './reverse.js';
 import { customizing, master, ROLES, tcodes } from './setup.js';
 const indexes = [['BKPF', 'MANDT', 'BVORG'], ['BKPF', 'MANDT', 'BUKRS', 'STODT'], ['BSID', 'MANDT', 'BUKRS', 'XBLNR'], ['BSIS', 'MANDT', 'BUKRS', 'HKONT', 'BUDAT'], ['FEBKO', 'MANDT', 'KUKEY']];
-export default { customizing, master: (sys, c) => { master(sys, c); assignCentres(sys, c); cash.groups(sys); }, roles: ROLES, tcodes, opening: (sys, c) => { assignCentres(sys, c, true); india.opening(sys, c); cash.groups(sys); opening(sys, c); }, history: h => { history(h); duties(h); india.history(h); cash.history(h); }, handlers: { ...post, ...bank, ...dutyHandlers, ...ledgerHandlers, ...india.handlers, ...cashHandlers }, indexes, reconcile, verify, derive, tables };
+export default { customizing: (sys, c) => { customizing(sys, c); reverse.customizing(sys); }, master: (sys, c) => { master(sys, c); assignCentres(sys, c); cash.groups(sys); }, roles: ROLES, tcodes, opening: (sys, c) => { assignCentres(sys, c, true); india.opening(sys, c); cash.groups(sys); opening(sys, c); }, history: h => { history(h); duties(h); india.history(h); cash.history(h); reverse.history(h); }, handlers: { ...post, ...bank, ...dutyHandlers, ...ledgerHandlers, ...india.handlers, ...cashHandlers }, indexes, reconcile, verify: (sys, c, assert) => { verify(sys, c, assert); reverse.verify(sys, c, assert); }, derive, tables };

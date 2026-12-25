@@ -7,7 +7,7 @@ export const roles = {
   Z_SD_ORDER: { text: 'Sales orders, quotations and returns', jobs: ['salesrep', 'salesmgr'], run: 'VA01 VA02 VA21 VA41 VA42 VC01', show: 'VA03 VC02 CU51 IQ03 VA05 VA23 VA43 VK13 MMBE CO09 XD03 VKM1', idle: 'VA22 VA25 VA45 V.02 V_RA VA06 V.14 V.15', auth: area('01 02 03') },
   Z_SD_ORDER_EXPORT: { text: 'Export orders', jobs: ['salesexp'], run: 'VA01 VA02 VA21', show: 'VA03 VA05 VK13 MMBE XD03', idle: 'VA22 VA25 V.02 VXA7', auth: area('01 02 03', '2000') },
   Z_SD_RELEASE: { text: 'Release of blocked sales documents', jobs: ['credit', 'salesmgr'], run: 'VKM3', show: 'VKM1 FD33 VA03 F.31', idle: 'VKM2 VKM4 VKM5 V.23', auth: { V_KNKK_FRE: { KKBER: '1000', CTLPC: '*', ACTVT: '02 03 23' }, ...area('02 03', '1000 2000') } },
-  Z_SD_SHIPPING: { text: 'Deliveries, picking and goods issue', jobs: ['shipping'], run: 'VL01N VL02N VL09 VL10A VT01N VT02N MIGO', show: 'VL03N VL06O MMBE VA03 VT03N HU03 HUMO IQ03 POP3', idle: 'VL06G VL06P VL10C VL22 LT03 VT11', auth: { V_VTTK_TDS: { TPLST: '1000 2000', ACTVT: '01 02 03' }, V_LIKP_VST: { VSTEL: '$WERKS', ACTVT: '01 02 03' }, M_MSEG_BWA: { ACTVT: '01 03', BWART: '453 551 601 602 651 652' }, M_MSEG_WWA: { ACTVT: '01 03', WERKS: '$WERKS' } } },
+  Z_SD_SHIPPING: { text: 'Deliveries, picking and goods issue', jobs: ['shipping'], run: 'VL01N VL02N VL09 VL10A VT01N VT02N MIGO HU02', show: 'VL03N VL06O MMBE VA03 VT03N HU03 HUMO IQ03 POP3', idle: 'VL06G VL06P VL10C VL22 LT03 VT11', auth: { V_VTTK_TDS: { TPLST: '1000 2000', ACTVT: '01 02 03' }, V_LIKP_VST: { VSTEL: '$WERKS', ACTVT: '01 02 03' }, M_MSEG_BWA: { ACTVT: '01 03', BWART: '453 551 601 602 651 652' }, M_MSEG_WWA: { ACTVT: '01 03', WERKS: '$WERKS' } } },
   Z_SD_FREIGHT: { text: 'Shipment costs', jobs: ['transport'], run: 'VI01', show: 'VI03 VT03N VT11 VL03N ME23N', idle: 'VI02 VI11 VI12', auth: { V_VTTK_TDS: { TPLST: '1000 2000', ACTVT: '03' }, V_VFKK_FKA: { FKART: '*', ACTVT: '01 02 03' } } },
   Z_SD_BILLING: { text: 'Invoices, credit memos and their cancellation', jobs: ['billing'], run: 'VF01 VF02 VF04 VF11 VA02', show: 'VF03 VF05 VFX3 VA03 VL03N', idle: 'VF05N VF31 VF06 V.23 VOFM', auth: { V_VBRK_VKO: { VKORG: '1000 2000', ACTVT: '01 02 03 85' }, V_VBRK_FKA: { FKART: '*', ACTVT: '01 02 03 85' }, ...area('02 03', '1000 2000') } },
   Z_FI_AR_RECEIPTS: { text: 'Customer payments and open items', jobs: ['ar'], run: 'F-28 F-32 F-30 F-22 F-27 F150 FBL5N', show: 'FB03 FD03 VF03', idle: 'F-26 F-31 FD10N F.26 F.27 S_ALR_87012168', auth: { ...book('01 02 03', 'D S'), F_KNA1_BUK: { ACTVT: '03', BUKRS: '1000 2000' }, F_MAHN_BUK: { BUKRS: '1000 2000', FBTCH: '02 03 11 14 21 25' }, F_MAHN_KOA: { KOART: 'D', FBTCH: '02 03 11 14 21 25' } } },
@@ -46,6 +46,7 @@ V.15|Display Backorders
 V.23|Release Orders for Billing
 CU51|Order BOM
 IQ03|Display Material Serial Number|SAPMIEQ0
+HU02|Change HU
 HU03|Display HU
 HUMO|HU Monitor
 POP3|Display Packing Instruction

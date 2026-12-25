@@ -4,6 +4,7 @@ import { homeTax } from '../../modules/fi-gst.js';
 import { SD } from './customizing.js';
 import { due } from './delivery.js';
 import { billable } from './billing.js';
+import { HU } from './packing.js';
 
 // Days on which a lorry leaves for a direction, 1 is Monday. The own region is served daily.
 const TOURS = { west: [1, 2, 3, 4, 5, 6], south: [2, 4, 6], north: [1, 3, 5], courier: [1, 2, 3, 4, 5, 6] }, PORTS = { AE: 2, SG: 2, DE: 4, NL: 4, GB: 4, IT: 4, US: 5, JP: 5 };
@@ -12,7 +13,7 @@ const LOAD = 9000, PARCEL = 160; // kilograms on one lorry, and what still goes 
 const RATES = { west: [170, 0.85, 750, 11, 5500], south: [210, 0.77, 950, 12, 12500], north: [220, 0.75, 1050, 12, 14000], courier: [1100, 1.6, 60, 9, 900], haul: [240, 0, 2800, 8, 6500], sea: [800, 0.075, 0, 0, 4000] };
 
 export function dispatch(h, { billed, arrive, forget, hold, collects, labels }) {
-  const { sys, c, q, last, rng, run, off, plan, posted, mostly, later } = h, { db } = sys, U = h.U, by = U.by, S = h.m.sales, get = (t, w, ...f) => db.select(t, w, { limit: 1, fields: f })[0], r = rng.fork('area/sales/lorries');
+  const { sys, c, q, last, rng, run, off, plan, posted, mostly, later } = h, { db } = sys, U = h.U, by = U.by, S = h.m.sales, get = (t, w, ...f) => db.select(t, w, { limit: 1, fields: f })[0], r = rng.fork('area/sales/lorries'), boxes = rng.fork('area/sales/boxes');
   const crew = w => w === '1020' ? by.shipping.slice(3, 5) : w === '2010' ? by.shipping.slice(5) : by.shipping.slice(0, 3), minutes = t => +t.slice(0, 2) * 60 + +t.slice(2, 4), at = m => pad(Math.floor(m / 60), 2) + pad(m % 60, 2) + pad(r.int(0, 59), 2), ways = new Map(db.select('TVRO', {}).map(x => [x.ROUTE, x]));
   const direction = (w, l) => l.ROUTE.startsWith('EX') ? 'EX' + l.ROUTE.slice(4) : w === '1020' && l.BTGEW < PARCEL ? 'courier' : ({ SOUT: 'south', NORT: 'north' })[l.VKBUR] || 'west', goes = (dir, d) => dir.startsWith('EX') ? !off(d) : TOURS[dir].includes(weekday(d)) && !off(d);
 
@@ -23,9 +24,11 @@ export function dispatch(h, { billed, arrive, forget, hold, collects, labels }) 
     // The goods leave on the planned day if a lorry goes there. A few leave early, others wait for the next tour or for somebody to find the time.
     const dir = direction(w, l); let d = l.WADAT; if (rng.chance(0.05)) d = e.date; else if (rng.chance(0.09)) d = addDays(d, rng.weighted([[1, 6], [2, 3], [4, 1], [6, 1]])); if (d < e.date) d = e.date; if (d === e.date && minutes(e.time) > 1000) d = addDays(d, 1); if (d < c.start) d = c.start;
     if (!goes(dir, d) && rng.chance(0.35)) { let b = addDays(d, -1); const first = e.date < c.start ? c.start : e.date; while (b >= first && !goes(dir, b)) b = addDays(b, -1); if (b >= first) d = b; } while (!goes(dir, d)) d = addDays(d, 1);
-    if (d > e.date && rng.chance(e.date < c.start ? 0.6 : 0.3) && minutes(e.time) < 1000) q.push(e.date, at(rng.int(Math.max(600, minutes(e.time) + 20), 1040)), f => { if (enough(vbeln)) run(f, 'VL02N', mostly(crew(w)), { vbeln, pick: true, ...(packed(l, vbeln, w) && { pack: true }) }); });
+    if (d > e.date && rng.chance(e.date < c.start ? 0.6 : 0.3) && minutes(e.time) < 1000) q.push(e.date, at(rng.int(Math.max(600, minutes(e.time) + 20), 1040)), f => { if (enough(vbeln)) run(f, 'VL02N', mostly(crew(w)), { vbeln, pick: true, ...(packed(l, vbeln, w) && { pack: true }) }); else return; again(f, vbeln, w); });
     gate(e, d, f => ship(f, vbeln, w));
   }
+  // A box breaks or is too small: what is inside goes into a new one, before the lorry comes
+  const again = (e, vbeln, w) => { if (!boxes.chance(0.045)) return; const l = db.select('VEKP', { VPOBJKEY: vbeln, STATUS: HU.packed }, { fields: ['VENUM'], order: 'VENUM' }), t = minutes(e.time) + boxes.int(6, 45); if (l.length && t < 1100) q.push(e.date, at(t), f => { const { VENUM: venum } = boxes.pick(l); if (get('VEKP', { VENUM: venum }, 'STATUS')?.STATUS === HU.packed) run(f, 'HU02', crew(w)[0], { venum }); }); };
   const gate = (e, d, fn) => { if (d > last) return; const from = d === e.date ? Math.min(1035, minutes(e.time) + 25) : 580; q.push(d, at(rng.int(Math.max(570, from), 1045)), fn); }; // the gate closes at half past five
   const enough = vbeln => !db.select('LIPS', { VBELN: vbeln }, { fields: ['MATNR', 'WERKS', 'LGMNG', 'SOBKZ', 'VGBEL', 'VGPOS'] }).some(i => i.SOBKZ === 'E' ? !db.count('MSKA', { MATNR: i.MATNR, WERKS: i.WERKS, SOBKZ: 'E', VBELN: i.VGBEL, POSNR: i.VGPOS, KALAB: { op: '>=', v: i.LGMNG } }) : !db.count('MARD', { MATNR: i.MATNR, WERKS: i.WERKS, LABST: { op: '>=', v: i.LGMNG } }));
   const packed = (l, vbeln, w) => w === '2010' || labels.has(l.KUNAG) || db.count('LIPS', { VBELN: vbeln, SOBKZ: 'E' }) > 0; // exports, customers who want labels, machines made to order
@@ -53,7 +56,7 @@ export function dispatch(h, { billed, arrive, forget, hold, collects, labels }) 
     if (x) { x.load.push(vbeln); x.kg += l.BTGEW; x.note ||= note; } left(e, vbeln, l, w);
   }
   // A few times the scanner reads the number of the machine that stands next to the one on the fork-lift
-  const slips = new Set(Array.from({ length: 6 }, () => addDays(c.start, r.int(25, 700)))), slip = (e, vbeln, w) => { const k = [...slips].find(d => d <= e.date), i = k && get('LIPS', { VBELN: vbeln, SERAIL: 'RP01', SOBKZ: '' }, 'MATNR', 'LGMNG', 'WERKS', 'LGORT'); if (!i || !db.count('MARD', { MATNR: i.MATNR, WERKS: i.WERKS, LGORT: i.LGORT, LABST: { op: '>=', v: i.LGMNG + 2 } })) return {}; slips.delete(k); return { misread: true }; };
+  const slips = new Set(Array.from({ length: 15 }, () => addDays(c.start, r.int(25, 700)))), slip = (e, vbeln, w) => { const k = [...slips].find(d => d <= e.date), i = k && get('LIPS', { VBELN: vbeln, SERAIL: 'RP01', SOBKZ: '' }, 'MATNR', 'LGMNG', 'WERKS', 'LGORT'); if (!i || !db.count('MARD', { MATNR: i.MATNR, WERKS: i.WERKS, LGORT: i.LGORT, LABST: { op: '>=', v: i.LGMNG + 2 } })) return {}; slips.delete(k); return { misread: true }; };
   function left(e, vbeln, l, w) {
     if ([...hold].some(d => d <= e.date) && l.KUNAG !== 'C2000' && db.count('LIPS', { VBELN: vbeln, FKREL: 'A' })) { hold.delete([...hold].sort()[0]); run({ ...e, time: later(e.time) }, 'VL02N', mostly(crew(w)), { vbeln, faksk: '01' }); return; }
     if (l.KUNAG === 'C2000') plan(e, rng.int(2, 5), f => arrive(f, vbeln));
@@ -63,7 +66,7 @@ export function dispatch(h, { billed, arrive, forget, hold, collects, labels }) 
   }
 
   // ---------- Shipment papers, arrival, freight
-  const unpaid = new Map(), orders = new Map(), asked = new Set(), forgotten = new Set(Array.from({ length: 4 }, () => r.int(20, 1700)).filter((x, i) => !i || rng.chance(0.75))); let trips = 0;
+  const unpaid = new Map(), orders = new Map(), asked = new Set(), forgotten = new Set(Array.from({ length: 10 }, () => r.int(20, 3000)).filter((x, i) => !i || rng.chance(0.8))); let trips = 0;
   function leave(e, x) {
     x.gone = true; const load = x.load.filter(v => get('VBUK', { VBELN: v }, 'WBSTK')?.WBSTK === 'C'); if (!load.length) return; const tplst = x.w === '2010' ? '2000' : '1000', routes = [...new Set(db.select('LIKP', { VBELN: load }, { fields: ['ROUTE'] }).map(l => l.ROUTE))].sort((a, b) => ways.get(b).DISTZ - ways.get(a).DISTZ), way = ways.get(routes[0]), days = way.TRAZT;
     const y = run(e, 'VT01N', mostly(crew(x.w)), { tplst, route: way.ROUTE, vsart: x.role === 'courier' ? '02' : way.VSART, lifnr: x.lifnr, vehicle: x.vehicle, note: x.note, deliveries: load, endda: addDays(e.date, Math.ceil(days)) }); if (!y.ok) return; const { tknum } = y.result;

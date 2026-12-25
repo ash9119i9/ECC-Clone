@@ -31,7 +31,10 @@ export const IDLE = lines(`103900|1000||W|RP1000W|Project office
 104100|1000|1010|H|RP1000H|Effluent treatment
 103500|1000||V|RP1000V|Dealer development
 203300|2000||V|RP2000W|Gulf liaison office
-101850|1000|1010|H|RP1000H|Solar plant`);
+101850|1000|1010|H|RP1000H|Solar plant
+104200|1000|1010|H|RP1000H|Rain water plant
+109900|1000||W|RP1000W|Vehicle pool
+203400|2000||V|RP2000W|East Africa liaison`);
 export const CLOSED = lines(`101950|1000|1010|F|RP1000F|Foundry|20190331
 101960|1000|1010|F|RP1000F|Old paint shop|20210930
 102900|1000||L|RP1000L|Bhosari godown|20180331

@@ -77,6 +77,8 @@ export function history(h) {
   const decide = x => W.plan(h, x.id, (e, a) => {
     if (x.task !== PUR && !db.count('LFB1', { LIFNR: x.key })) return push(e, 1, f => { if (W.stillOpen(db, { id: x.id, date: x.date, time: x.time, task: x.task })) decide(x); }); // purchasing made it, accounting hasn't added its part yet
     if (!refused.has(x.key) && !O.slow?.has(x.key) && r.chance(x.task === PUR ? 0.03 : 0.07)) { refused.add(x.key); return h.run(e, 'SBWP', a.user, { item: x.id, how: 'reject', text: r.pick(REASONS[x.task]) }); }
+    // An agent who has changed to another job since the item was made no longer has FK08: the next colleague in the list does it, or everybody waits a day
+    if (x.task === ACC && open(x.key) && !sys.allowed(a.user, 'FK08')) { const by = changers(db, x.key), user = W.who(db, x.id, e.date).agents.find(u => !by.has(u) && sys.allowed(u, 'FK08') && W.canAct(h, u, e.date)); if (!user) return push(e, 1, () => W.stillOpen(db, { id: x.id, date: x.date, time: x.time, task: x.task }) && decide(x)); a = { user, as: '' }; }
     if (x.task === ACC && open(x.key)) { const y = sys.run('FK08', { user: a.user, date: e.date, time: e.time }, { lifnr: x.key }); if (!y.ok) return; }
     sys.run('SBWP', { user: a.user, date: e.date, time: e.time }, { item: x.id, how: 'approve' });
   }, { wait: O.slow?.has(x.key) ? r.int(2, 4) : wait() });

@@ -10,7 +10,9 @@ export const orderObject = aufnr => 'OR' + pad(aufnr, 12), costCentreObject = (k
    line: { from, to, kstar, value, qty, unit }. from is relieved and to is charged with value in the controlling area currency, under cost element kstar.
    from or to may be left out when the other side is outside controlling (settlement to an asset or to stock).
    to can be a profitability segment, 'EO' + operating concern + PAOBJNR: assignment() in areas/controlling/copa.js gives the number. It gets no line of its own here, but one in profitability analysis. field: value field (needed for a cost centre; an order or project uses its transfer structure without it). A revenue field turns the sign, so revenue is positive there. Two COEP lines per pair. Totals are in COSS, for reposted primary costs (RKU...) in COSP, where they lower and raise the original cost. */
-export function coPost(ctx, { bukrs, budat, vrgng, text = '', awtyp = 'COBK', awkey = '', lines }) {
+export function coPost(ctx, p) {
+  if (p.lines.length > 499) { let first; for (let i = 0; i < p.lines.length; i += 499) { const x = coPost(ctx, { ...p, lines: p.lines.slice(i, i + 499) }); first ??= x; } return first; } // a document has at most 999 lines, so a long assessment makes several
+  const { bukrs, budat, vrgng, text = '', awtyp = 'COBK', awkey = '', lines } = p;
   const { db } = ctx, kokrs = db.one('TKA02', { BUKRS: bukrs }).KOKRS, waers = db.one('TKA01', { KOKRS: kokrs }).WAERS, { gjahr, monat } = ctx.fiscal(bukrs, budat), period = pad(monat, 3), belnr = ctx.number('RK_BELEG', '01', { sub: kokrs });
   const rows = []; for (const l of lines) { const v = r2(l.value); if (!v && !l.qty) continue; if (l.from) rows.push({ ...l, obj: l.from, other: l.to || '', sg: -1, v }); if (l.to && !l.to.startsWith('EO')) rows.push({ ...l, obj: l.to, other: l.from || '', sg: 1, v }); }
   if (!rows.length) ctx.error('00', '398', 'Nothing to post in controlling');

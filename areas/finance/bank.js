@@ -5,6 +5,8 @@ import fi, { chequeMethod, companyCode, houseBank, need } from '../../modules/fi
 import { cashed, clearing } from './post.js';
 import { A } from './setup.js';
 
+// Told about money of customers that was cleared here: (ctx, { bukrs, kunnr, dmbtr })
+export const onCleared = [];
 // Contra accounts per internal transaction. In SAP they are in T033F and T033G, which are not in the dictionary.
 const RULES = { CUST: A.unknown, UNKN: A.unknown, RETN: A.unknown, DEBI: A.unknown, CHRG: A.charges, INTR: A.interest };
 // Our own account as the bank sees it: money in is a credit (H), money out a debit (S).
@@ -33,7 +35,7 @@ export function FF_5(ctx, p) {
     const amount = r2(e.amount), kokrs = db.one('TKA02', { BUKRS: bukrs })?.KOKRS, cost = RULES[e.int] === A.charges && ownCentre(db, kokrs, bukrs, A.charges), contra = cost === null ? A.unknown : RULES[e.int], text = e.text[0]?.slice(0, 50);
     const d = post(ctx, { bukrs, blart: 'SA', bldat: e.date, budat, xblnr, bktxt: 'Bank statement', lines: [{ shkzg: amount > 0 ? 'S' : 'H', hkont: h.bank, wrbtr: Math.abs(amount), VALUT: e.date, sgtxt: text }, { shkzg: amount > 0 ? 'H' : 'S', hkont: contra, wrbtr: Math.abs(amount), kostl: cost || undefined, zuonr: kukey + pad(lines.length + 1, 5), VALUT: e.date, sgtxt: text }] });
     const l = line(e.int, amount, e.text, { doc: d, valut: e.date, partner: e.partner, done: contra !== A.unknown }); e.found = { kukey, esnum: lines.length, ...d };
-    if (e.int === 'CUST') { const own = match(ctx, bukrs, e.text.join(' '), amount, budat); if (own) { const c = clearing(ctx, { bukrs, budat, blart: 'DZ', auglv: 'EINGZAHL', xblnr, text: 'Incoming payment', items: [{ table: 'BSIS', ...d, buzei: '002' }, ...own.items], lines: own.lines }); Object.assign(l, { done: true, nbbln: c.belnr, kunnr: own.kunnr }); } }
+    if (e.int === 'CUST') { const own = match(ctx, bukrs, e.text.join(' '), amount, budat); if (own) { const c = clearing(ctx, { bukrs, budat, blart: 'DZ', auglv: 'EINGZAHL', xblnr, text: 'Incoming payment', items: [{ table: 'BSIS', ...d, buzei: '002' }, ...own.items], lines: own.lines }); Object.assign(l, { done: true, nbbln: c.belnr, kunnr: own.kunnr }); for (const f of onCleared) f(ctx, { bukrs, kunnr: own.kunnr, dmbtr: amount + r2(sum(own.lines, x => x.wrbtr)) }); } }
   }
   world.seen = new Set(onBank().map(id)); if (!lines.length && prev) { return { lines: 0, documents: [] }; }
   ctx.number('FEBKO', '01', { len: 8 });
@@ -57,6 +59,7 @@ export function FEBAN(ctx, p) {
   need(ctx, p, 'kukey', 'esnum', 'budat'); const { db } = ctx, key = { KUKEY: p.kukey, ESNUM: p.esnum }, l = db.one('FEBEP', key), k = db.select('FEBKO', { KUKEY: p.kukey })[0]; if (!l || !k) ctx.error('FB', '774', 'No account statement exists for the specified key'); if (l.EPERL) ctx.error('FV', '613', `Item was already posted with document number ${l.NBBLN || l.BELNR}`);
   const own = { bukrs: k.BUKRS, belnr: l.BELNR, gjahr: l.GJAHR, buzei: '002' }; if (!openItem(db, 'BSIS', own)) ctx.error('F5', '189', `No changes saved - line item ${l.BELNR} was cleared in the meantime`);
   const d = clearing(ctx, { bukrs: k.BUKRS, budat: p.budat, blart: p.blart || 'SA', auglv: p.auglv, xblnr: p.kukey, text: p.text, items: [{ table: 'BSIS', ...own }, ...(p.items || [])], lines: p.lines });
+  if (p.kunnr) for (const f of onCleared) f(ctx, { bukrs: k.BUKRS, kunnr: p.kunnr, dmbtr: l.EPVOZ === 'H' ? l.KWBTR : -l.KWBTR });
   db.update('FEBEP', key, { EPERL: 'X', VB2OK: 'X', NBBLN: d.belnr, ...(p.kunnr && { AVKOA: 'D', AVKON: p.kunnr }) }); if (!db.count('FEBEP', { KUKEY: p.kukey, EPERL: '' })) db.update('FEBKO', { KUKEY: p.kukey }, { ASTAT: '8', VB2OK: 'X' });
   return d;
 }

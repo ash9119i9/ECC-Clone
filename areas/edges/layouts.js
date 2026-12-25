@@ -121,6 +121,19 @@ IT ,,Confirmed for &VBEP-EDATU&
 /E END_VALUES
 TO Total,,&VBDKA-WAERK&,,&KOMK-FKWRT&` }, v2: { HEADER_INFO: `
 IN Free goods and discounts as agreed for your group` } },
+  ...Object.fromEntries([['receipt', 'Goods receipt slip', 'Purchase order,,&MSEG-EBELN& &MSEG-EBELP&'], ['gatepass', 'Gate pass', 'Lorry,,&ZMM_GATEPASS-VEHNO&'], ['rejection', 'Rejection note', 'Reason,,&T157E-GRTXT&']].map(([doc, title, more]) => [doc, { title, win: PAGE, text: { INFO: `
+/E TITLE
+IN <B>${title.toUpperCase()}</>
+IN Number,,&MKPF-MBLNR&
+IN Date,,&MKPF-BUDAT&`, MAIN: `
+/E ITEM_HEADER
+IH Item,,Material,,Description,,Quantity,,Unit
+/: ULINE
+/E ITEM_LINE
+IT &MSEG-ZEILE&,,&MSEG-MATNR&,,&MAKT-MAKTX&,,&MSEG-ERFMG&,,&MSEG-ERFME&
+/E SIGNATURES
+AS Store keeper,,Security,,Received by` }, v2: { TITLE: `
+IN ${more}` } }])),
   excise: { title: 'Excise invoice', win: PAGE, text: { INFO: `
 /E TITLE
 IN Excise invoice,,&J_1IEXCHDR-EXNUM&

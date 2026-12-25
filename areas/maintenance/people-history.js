@@ -55,7 +55,7 @@ export function peopleHistory(h) {
     if (x.mover) q.push(x.date, '091500', e => { const p = holder(x.mover.id), d = depts[gone.dept]; if (!p) return; const own = d.bukrs === p.bukrs ? d : p; /* somebody lent to the other company stays on the payroll and cost centre of the own one */ const y = run(e, 'PA40', hr(), { massn: '02', pernr: p.pernr, date: e.date, seat: { orgeh: d.orgeh, stell: job(gone.title), title: gone.title }, orgeh: d.orgeh, kostl: own.kostl, stell: job(gone.title), btrtl: own.btrtl, persa: own.persa }); if (y.ok) Object.assign(p, { plans: y.result.plans, dept: gone.dept, title: gone.title, kostl: own.kostl, orgeh: d.orgeh, persa: own.persa, btrtl: own.btrtl }); });
     plan(addDays(x.last, -r.int(0, 6)) < c.start ? c.start : addDays(x.last, -r.int(0, 6)), 0, e => { const p = holder(x.leaver.id); if (p) leave(e, p, addDays(x.last, 1), { closed: true }); }, h.clock());
   }
-  const lateLeavers = new Set(r.shuffle(months.slice(1, -4)).slice(0, r.int(2, 4))), keepers = r.shuffle(months.slice(1, -3)).slice(0, r.int(2, 3)), sharedLater = r.pick(months);
+  const lateLeavers = new Set(r.shuffle(months.slice(1, -4)).slice(0, r.int(8, 10))), keepers = r.shuffle(months.slice(1, -3)).slice(0, r.int(5, 6)), sharedLater = r.pick(months);
   for (const x of months) {
     payroll(x); const any = (n, fn) => { for (let i = n; i > 0; i--) { const d = x + pad(r.int(2, 24), 2); if (d <= last) plan(d, 0, fn); } };
     any(r.int(3, 6), e => { const p = plain(); if (p) leave(e, p, addDays(e.date, r.int(1, 25))); }); any(r.int(3, 7), e => { const s = vacant.splice(r.int(0, vacant.length - 1), 1)[0]; if (s) hire(e, s); }); any(r.int(1, 3), transfer);
@@ -83,7 +83,7 @@ export function peopleHistory(h) {
   // One absence, when the person is there on all these days and has enough quota. Returns the entry.
   const absent = (p, awart, k, from, n) => { let to = addDays(from, n - 1); while (to > from && off(to)) to = addDays(to, -1); const days = workdays(from, to); if (off(from) || !days.length || p.left || days.some(x => isAway(p.pernr, x)) || (k && left(p, k, from) < days.length)) return null; if (k) take(p, k, from, days.length); mark(p.pernr, from, to); return { pernr: p.pernr, awart, begda: from, endda: to, days: days.length }; };
   // Overtime of the week is entered on Monday. A few people have overtime on days on which they were on leave.
-  const ghosts = new Set(); for (let i = r.int(2, 4); i > 0; i--) { const p = r.pick(staff.filter(x => /^W/.test(x.persk) && !x.left)); ghosts.add(p); }
+  const ghosts = new Map(); for (let i = r.int(9, 11); i > 0; i--) { const p = r.pick(staff.filter(x => /^W/.test(x.persk) && !x.left)); ghosts.set(p, r.pick([0.6, 0.3, 0.12])); }
   for (let d = c.start; d <= last; d = addDays(d, 1)) {
     if (off(d)) continue; const wd = weekday(d);
     q.push(d, '003000', e => { // decided before the day starts, so nobody gives them work; entered in the morning
@@ -97,7 +97,7 @@ export function peopleHistory(h) {
     if (wd === 1) q.push(d, '16' + pad(r.int(0, 59), 2) + '00', e => {
       const week = workdays(addDays(d, -7), addDays(d, -1)), list = [], seen = new Set(), add = (p, day) => { const k = p.pernr + day; if (seen.has(k) || p.hire > day || (p.left && day >= p.left)) return; seen.add(k); list.push({ pernr: p.pernr, day, hours: r.pick([1.5, 2, 2, 3, 4]) }); }, workers = present().filter(p => /^W/.test(p.persk)); if (!week.length) return;
       for (let i = r.int(25, 50); i > 0; i--) { const p = r.pick(workers), day = r.pick(week); if (!isAway(p.pernr, day)) add(p, day); }
-      for (const p of ghosts) for (const day of week) if (!p.left && isAway(p.pernr, day) && r.chance(0.6)) add(p, day);
+      for (const [p, share] of ghosts) for (const day of week) if (!p.left && isAway(p.pernr, day) && r.chance(share)) add(p, day);
       if (list.length) run(e, 'CAT2', hr(), { list, approver: U.by.pmsuper[0] });
     });
   }

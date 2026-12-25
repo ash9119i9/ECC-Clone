@@ -4,7 +4,7 @@ const list = s => Object.fromEntries(lines(s).map(([t, text, pgm, dynpro = '1000
 export const jobs = [['scheduler', 2, '1000', '1010'], ['operator', 6, '1000', '1010'], ['costing', 1, '1000', ''], ['engineer', 1, '1000', '1010'], ['qainsp', 2, '1000', '1010']];
 export const jobTitles = { scheduler: 'Production scheduler', operator: 'Shift supervisor', costing: 'Product cost accountant', engineer: 'Process engineer', qainsp: 'Final inspector' };
 export const jobClasses = { scheduler: 'PLANT', operator: 'PLANT', costing: 'FINANCE', engineer: 'PLANT', qainsp: 'QUALITY' };
-const W = '$WERKS', ORDER = 'PP01 PP02 PP03';
+const W = '$WERKS', ORDER = 'PP01 PP02 PP03 ZCO1';
 export const roles = {
   Z_PP_ORDER_PLANNING: { text: 'Production orders: create and complete', jobs: ['planner'], run: 'CO01 CO02 CO40 CO41 COHV MD61', show: 'CO03 COOIS CS03 MD05 CO09 MD07', idle: 'CO07 CO08 CO46 MD63 MD12 MD16 MF60 MD13', auth: { C_AFKO_AWA: { AUTHAKT: '*', AUFART: ORDER, WERKS: W }, M_MTDI_ORG: { MDAKT: 'A B D E', WERKS: W, DISPO: '*' }, C_STUE_BER: { ACTVT: '03', STLAN: '*', STLTY: 'M' } } },
   Z_PP_SCHEDULER: { text: 'Release and control of production orders', jobs: ['scheduler'], run: 'CO05N CO02 CO13', show: 'CO03 CO24 COOIS CM01 MD04 CO14', idle: 'CM21 CM25 CO04N CO27 CO26 CM07', auth: { C_AFKO_AWA: { AUTHAKT: '*', AUFART: ORDER, WERKS: W }, C_AFRU_AWK: { WERKS: W, AUFART: ORDER } } },
@@ -37,6 +37,8 @@ export const tcodes = list(`CO01|Create production order|SAPLCOKO1|100
   CO41|Coll. Conversion of Planned Orders|SAPLCOUP|1000
   CO43|Act. Overhead: Prod.Ordr Col.Pro.|SAPLKAZB|1000
   CO46|Order Progress Report|PP_ORDER_PROGRESS
+  CO8A|Prel. Settlmt for Co-Prod.: Single|SAPLKO71|1000
+  CO8B|Prel. Settlmt for Co-Prod.: Coll.|SAPLKO71|1000
   CO88|Act. Settlment: Prod./Process Orders|SAPLKO71|1000
   COGI|Postprocess Faulty Goods Movements|CORUAFFW
   COHV|Mass Processing Production Orders|PPIO_ENTRY

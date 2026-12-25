@@ -1,6 +1,7 @@
 // Master data of controlling and assets, and the plan of activity prices.
 import { pad, r2 } from '../../core/util.js';
 import { activityObject } from '../co.js';
+import { forget } from '../production/structure.js';
 import { add, caps, END, need } from './kit.js';
 const KOKRS = '1000', p3 = i => pad(i, 3);
 
@@ -34,7 +35,7 @@ function KP26(ctx, p) {
     const row = Object.fromEntries(x.months.flatMap((v, i) => [['TKG' + p3(i + 1), r2(v)], ['TKF' + p3(i + 1), r2(v * (x.fixed ?? 0.35))], ['TKE' + p3(i + 1), 1]])), old = db.select('COST', k, { limit: 1 })[0]; if (old) db.update('COST', k, row); else { db.insert('COST', { ...k, TARKZ: a.TARKZ || '001', PERBL: '016', VRGNG: 'RKP2', ...row }); }
     const m = { LEDNR: '00', OBJNR: k.OBJNR, GJAHR: p.gjahr, VERSN: p.versn }; if (!db.count('COKL', m)) db.insert('COKL', { ...m, TARKZ: a.TARKZ || '001', VKSTA: a.VKSTA, AEQUI: 1, FCLST: '1', FCKAP: '1', FCTKG: '1', FCTKF: '1', FCTKV: '1', TARKZ_I: a.TARKZ_I || '', LATYP: a.LATYP || '' });
   }
-  const belnr = ctx.number('RK_BELEG', '01', { sub: KOKRS }); db.insert('COBK', { KOKRS, BELNR: belnr, GJAHR: p.gjahr, VERSN: p.versn, VRGNG: 'RKP2', ORGVG: 'RKP2', PERAB: '001', PERBI: '012', BLDAT: ctx.date, BUDAT: ctx.date, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, SUMBZ: p.plans.length, KURST: 'M', KWAER: 'INR', REFBT: 'K', REFBN: belnr, AWTYP: 'COBK' }); return { belnr };
+  const belnr = ctx.number('RK_BELEG', '01', { sub: KOKRS }); db.insert('COBK', { KOKRS, BELNR: belnr, GJAHR: p.gjahr, VERSN: p.versn, VRGNG: 'RKP2', ORGVG: 'RKP2', PERAB: '001', PERBI: '012', BLDAT: ctx.date, BUDAT: ctx.date, CPUDT: ctx.date, CPUTM: ctx.time, USNAM: ctx.user, SUMBZ: p.plans.length, KURST: 'M', KWAER: 'INR', REFBT: 'K', REFBN: belnr, AWTYP: 'COBK' }); forget(db); return { belnr };
 }
 // AS05 { bukrs, anln1, anln2, block } blocks an asset for acquisitions, or frees it. AS06 { ..., flag } sets the deletion flag, only when there is no value left on it.
 const objectId = id => id.BUKRS + id.ANLN1 + id.ANLN2, assetOf = (ctx, p) => { need(ctx, p, 'bukrs', 'anln1'); const id = { BUKRS: p.bukrs, ANLN1: pad(p.anln1, 12), ANLN2: pad(p.anln2 || 0, 4) }; return { id, a: ctx.db.one('ANLA', id) || ctx.error('AA', '001', `Asset ${id.ANLN1} ${id.ANLN2} not in company code ${p.bukrs}`) }; };

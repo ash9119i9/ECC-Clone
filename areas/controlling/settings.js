@@ -130,7 +130,7 @@ export function customizing(sys, c) {
 
     // --- Cost centres
     for (const k of [...CENTRES, LATE]) costCentre(db, k, { by });
-    const idle = r.shuffle(IDLE).slice(0, r.int(2, 4)), closed = r.shuffle(CLOSED).slice(0, r.int(2, 4)), centre = ([k, bukrs, werks, kosar, khinr, text, to]) => ({ kostl: acc(k), bukrs, werks, kosar, khinr, text, to });
+    const idle = r.shuffle(IDLE).slice(0, r.int(6, 8)), closed = r.shuffle(CLOSED).slice(0, r.int(2, 4)), centre = ([k, bukrs, werks, kosar, khinr, text, to]) => ({ kostl: acc(k), bukrs, werks, kosar, khinr, text, to });
     sys.controlling = { idle: idle.map(centre), closed: closed.map(centre), copa };
     for (const k of sys.controlling.idle) costCentre(db, k, { by: creator(c, r, '20220401', 'basis'), from: `${r.int(2018, 2023)}0401` });
     for (const k of sys.controlling.closed) costCentre(db, k, { by, to: k.to });

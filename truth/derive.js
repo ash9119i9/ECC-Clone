@@ -4,7 +4,7 @@ export function derive(sys, c, seen) {
   const { db } = sys, T = sys.truth, end = sys.now || c.end, add = (kind, sub, key, more = {}) => T.push({ kind, sub, key, ...more });
   for (const pos of seen.split) add('PO_SPLIT', 'transactions', [...pos].sort().join('+'), { note: 'Same supplier and material on one day. Each order is under the approval limit, together they are above it.' });
   for (const [bukrs, a, b, ref] of seen.dupInvoice) { // the accounting document of the first bill
-    const first = db.query(`SELECT "BELNR" b,"GJAHR" g FROM "BKPF" WHERE "AWTYP"='RMRP' AND "AWKEY"=?`, a.belnr + a.gjahr)[0]; if (!first) continue;
+    const first = db.query(`SELECT "BELNR" b,"GJAHR" g FROM "BKPF" WHERE "MANDT"='800' AND "AWTYP"='RMRP' AND "AWKEY"=?`, a.belnr + a.gjahr)[0]; if (!first) continue;
     if (db.one('RBKP', { BELNR: a.belnr, GJAHR: a.gjahr })?.STBLG) continue; // the first one was cancelled, so nothing was paid twice
     add('INVOICE_DUPLICATE', 'transactions', [first.b + '/' + first.g, b.belnr + '/' + b.gjahr].map(x => bukrs + '/' + x).sort().join('+'), { note: `Supplier reference ${ref}` });
   }
@@ -24,7 +24,7 @@ export function derive(sys, c, seen) {
 }
 // Old damage that every long-lived ECC has: a total that no longer agrees with its lines. Conversion checks stop on this.
 export function damage(sys) {
-  const { db } = sys, r = sys.rng.fork('damage'), n = r.int(1, 3), done = new Set();
+  const { db } = sys, r = sys.rng.fork('damage'), n = r.int(3, 5), done = new Set();
   const g = r.shuffle(db.select('GLT0', { BUKRS: '1000', DRCRK: 'S' }, { order: '"RYEAR","RACCT"' }).filter(x => !db.one('SKB1', { BUKRS: x.BUKRS, SAKNR: x.RACCT })?.MITKZ)); // not an account that also has a second ledger
   for (const x of g) { if (done.size >= n) break; const f = ['01', '02', '03', '05', '06', '10', '11', '12'].map(m => m).find(m => (x.RYEAR > '2024' || x.RYEAR === '2024' && +m > 8) && x['HSL' + m] > 20000) /* not in the archived months, where no lines are left to compare */; if (!f || done.has(x.RACCT)) continue; const d = r2(r.int(120, 9800) + r.int(1, 99) / 100); done.add(x.RACCT);
     db.update('GLT0', Object.fromEntries(db.table('GLT0').keys.map(k => [k, x[k]])), { ['HSL' + f]: r2(x['HSL' + f] + d), ['TSL' + f]: r2(x['TSL' + f] + d) });

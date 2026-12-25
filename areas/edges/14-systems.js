@@ -14,17 +14,18 @@ const E = { SPRAS: 'E' }, START = /^(\s*START-OF-SELECTION\s*\.[^\n]*\n)/im, day
 // A newer version of a program: a comment and a message at the start. The version before a repair: one sort or one line less.
 const newer = (text, d, by, note) => text.replace(START, (_, s) => `${s}* ${day(d)} ${by} ${note}\n  MESSAGE s001(00) WITH '${note[0].toUpperCase() + note.slice(1, 45)}'.\n`);
 const LESS = /^[ \t]*(SORT \w+ BY [\w ]+|ULINE(?:\s*\(\d+\))?)\s*\.[ \t]*\n/im, older = text => text.replace(LESS, '');
-const NOTES = ['blocked items left out', 'deleted items left out', 'only released orders', 'reversed documents left out', 'zero lines left out', 'closed orders left out', 'one plant per page', 'test vendors left out'];
+const NOTES = ['blocked items left out', 'deleted items left out', 'only released orders', 'reversed documents left out', 'zero lines left out', 'closed orders left out', 'one plant per page', 'test vendors left out', 'sorted by date', 'totals per month', 'column for the plant', 'names in capitals', 'only the open lines', 'old material number shown', 'limit of 500 lines gone', 'weight in tons', 'signs of credits turned', 'faster read', 'heading in bold', 'only the own company', 'free items marked', 'day before instead of today', 'blank line after each group', 'returns shown apart', 'unit next to quantity', 'scrap left out'];
 const keysOf = t => DD[t].keys.filter(k => DD[t].byName[k].type !== 'CLNT'), keyOf = (t, r) => [t, ...keysOf(t).map(k => String(r[k]).trim()).filter(Boolean)].join('/'), cell = (t, r) => ('100' + keysOf(t).map(k => String(r[k]).padEnd(DD[t].byName[k].len)).join('')).trimEnd().slice(0, 120);
 
 // Settings that a customer changes now and then: [table, a row, what the other systems have (null: the row is not there), what it is]
 function choices(sys, c, r) {
   const { db } = sys, pick = l => r.pick(l), rows = (t, w = {}) => db.select(t, w, { order: keysOf(t).join() }), own = new Set((sys.menuCase?.terms || []).map(t => t.zterm)), out = [];
-  const g = rows('T169G', { BUKRS: ['1000', '2000'] }).filter(x => x.WERT1 > 0 || x.PROZ1 > 0); if (g.length) { const x = pick(g), f = x.PROZ1 > 0 ? 'PROZ1' : 'WERT1'; out.push(['T169G', x, { [f]: +(x[f] / 2).toFixed(1) }, `limit ${f} of tolerance ${x.TOLSL} for company ${x.BUKRS}`]); }
-  const a = rows('T030', { KTOSL: ['PRD', 'GBB'] }).filter(x => x.BKLAS && x.KONTS); if (a.length > 3) { const x = pick(a), y = pick(a.filter(y => y.KONTS !== x.KONTS && y.KTOPL === x.KTOPL)); if (y) out.push(['T030', x, { KONTS: y.KONTS, KONTH: y.KONTH }, `account for ${x.KTOSL} ${x.KOMOK} and valuation class ${x.BKLAS}`]); }
-  const l = rows('T001L').filter(x => !['0001', '0002'].includes(x.LGORT)); if (l.length > 2) { const x = pick(l); out.push(['T001L', x, null, `storage location ${x.LGORT} of plant ${x.WERKS}`]); }
-  const t = rows('T043T', { BUKRS: ['1000', '2000'] }); if (t.length) { const x = pick(t); out.push(['T043T', x, { MAXBT: Math.round(x.MAXBT / 10) }, `highest amount per document in company ${x.BUKRS}`]); }
-  const z = rows('T052').filter(x => /^Z\d/.test(x.ZTERM) && !own.has(x.ZTERM) && +x.ZTAG1 > 5 && !+x.ZTAG2); if (z.length) { const x = pick(z); out.push(['T052', x, { ZTAG1: +x.ZTAG1 - 5 }, `days of payment term ${x.ZTERM}`]); }
+  const some = (l, n = 2) => r.shuffle(l).slice(0, n);
+  const g = rows('T169G', { BUKRS: ['1000', '2000'] }).filter(x => x.WERT1 > 0 || x.PROZ1 > 0); for (const x of some(g)) { const f = x.PROZ1 > 0 ? 'PROZ1' : 'WERT1'; out.push(['T169G', x, { [f]: +(x[f] / 2).toFixed(1) }, `limit ${f} of tolerance ${x.TOLSL} for company ${x.BUKRS}`]); }
+  const a = rows('T030', { KTOSL: ['PRD', 'GBB'] }).filter(x => x.BKLAS && x.KONTS); if (a.length > 3) for (const x of some(a)) { const y = pick(a.filter(y => y.KONTS !== x.KONTS && y.KTOPL === x.KTOPL)); if (y) out.push(['T030', x, { KONTS: y.KONTS, KONTH: y.KONTH }, `account for ${x.KTOSL} ${x.KOMOK} and valuation class ${x.BKLAS}`]); }
+  const l = rows('T001L').filter(x => !['0001', '0002'].includes(x.LGORT)); if (l.length > 2) for (const x of some(l)) { out.push(['T001L', x, null, `storage location ${x.LGORT} of plant ${x.WERKS}`]); }
+  const t = rows('T043T', { BUKRS: ['1000', '2000'] }); for (const x of some(t)) { out.push(['T043T', x, { MAXBT: Math.round(x.MAXBT / 10) }, `highest amount per document in company ${x.BUKRS}`]); }
+  const z = rows('T052').filter(x => /^Z\d/.test(x.ZTERM) && !own.has(x.ZTERM) && +x.ZTAG1 > 5 && !+x.ZTAG2); for (const x of some(z)) { out.push(['T052', x, { ZTAG1: +x.ZTAG1 - 5 }, `days of payment term ${x.ZTERM}`]); }
   const m = rows('T047A').filter(x => +x.RHYTH > 0); if (m.length) { const x = pick(m); out.push(['T047A', x, { RHYTH: +x.RHYTH + 7 }, `days between two reminders in dunning procedure ${x.MAHNA}`]); }
   const b = rows('TVLS').filter(x => /^\d\d$/.test(x.LIFSP) && x.SPELF === 'X'); if (b.length) { const x = pick(b); out.push(['TVLS', x, { SPELF: '' }, `delivery block ${x.LIFSP}, delivery due list`]); }
   return r.shuffle(out);
@@ -33,14 +34,14 @@ function master(sys, c) {
   const S = sys.systemsCase = { order: [], waiting: [], recent: [], open: [], code: [], settings: [] }, r = sys.rng.fork('edges/14/requests'), more = sys.moreRequests ??= [], cat = build(sys.seed), end = c.end, work = d => { while (!weekday(d)) d = addDays(d, -1); return d; }, item = o => ['R3TR', 'PROG', o.name], notes = r.shuffle(NOTES);
   const pool = r.shuffle(cat.objects.filter(o => o.t === 'P' && o.use && !o.copy && !o.edge && !o.generated && !o.local && !o.subc && !['form', 'pool'].includes(o.kind) && START.test(o.text) && o.chg < addDays(end, -420))), take = (busy, fits = () => true) => { const i = pool.findIndex(o => !busy.has(o.id) && fits(o)); return i < 0 ? null : pool.splice(i, 1)[0]; };
   // Two requests for one program. The second one is urgent and overtakes the first on the way to production.
-  for (let i = r.int(3, 4); i > 0; i--) { const d1 = work(addDays(end, -r.int(70, 370))), d2 = addDays(d1, r.int(2, 9)), x = { first: {}, second: {}, note: notes.pop(), again: i === 1, d1, d2: weekday(d2) ? d2 : addDays(d2, 1) }; S.order.push(x);
+  for (let i = r.int(9, 11); i > 0; i--) { const d1 = work(addDays(end, -r.int(70, 370))), d2 = addDays(d1, r.int(2, 9)), x = { first: {}, second: {}, note: notes.pop(), again: i < 4, d1, d2: weekday(d2) ? d2 : addDays(d2, 1) }; S.order.push(x);
     more.push(({ there, open }) => { x.o = take(open); if (!x.o) return; x.u1 = r.pick(there(x.d1)); return [x.d1, x.u1, `Change ${x.o.title}`, [item(x.o)], x.first]; }, ({ there }) => { if (!x.o) return; x.u2 = r.pick(there(x.d2)); return [x.d2, x.u2, `Urgent: ${x.note}`, [item(x.o)], x.second]; }); }
   // Requests that were tested and then forgotten. Others wait only since a few days.
-  const list = choices(sys, c, r), n = r.int(3, 4); S.settings = list.slice(0, n).map(([t, row, other, what]) => ({ t, row, other, what }));
+  const list = choices(sys, c, r), n = r.int(6, 7); S.settings = list.slice(0, n).map(([t, row, other, what]) => ({ t, row, other, what }));
   const program = (days, to, text) => { const x = { d: work(addDays(end, -days)), note: notes.pop() || 'new column', ref: {} }; to.push(x); more.push(({ there, open }) => { x.o = take(open); if (!x.o) return; x.u = r.pick(there(x.d)); return [x.d, x.u, `${text} ${x.o.title}`, [item(x.o)], x.ref]; }); };
   const setting = ([t, row, other, what], days, to, state) => { const x = { d: work(addDays(end, -days)), t, row, other, what, ref: {} }; to.push(x); more.push(({ there }) => { const l = [['R3TR', 'TABU', t]]; l.cells = new Map([[t, [cell(t, row)]]]); x.u = r.pick(there(end).filter(u => there(x.d).includes(u))); return x.u && [x.d, x.u, `Change ${what}`, l, x.ref, { KORRDEV: 'CUST', TRFUNCTION: 'W', ...state }]; }); };
-  for (let i = r.int(1, 2); i > 0; i--) program(r.int(45, 300), S.waiting, 'Change'); if (list[n]) setting(list[n], r.int(40, 250), S.waiting); program(r.int(3, 9), S.recent, 'Change'); if (list[n + 1]) setting(list[n + 1], r.int(5, 20), S.open, { TRSTATUS: 'D' });
-  more.push(({ open }) => { for (let i = r.int(2, 3); i > 0; i--) { const o = take(open, o => LESS.test(o.text)); if (o) S.code.push({ o, d: work(addDays(end, -r.int(30, 500))) }); } return null; });
+  for (let i = r.int(5, 6); i > 0; i--) program(r.int(45, 300), S.waiting, 'Change'); if (list[n]) setting(list[n], r.int(40, 250), S.waiting); for (const text of ['Change', 'New layout', 'Correct']) program(r.int(3, 9), S.recent, text); if (list[n + 1]) setting(list[n + 1], r.int(5, 20), S.open, { TRSTATUS: 'D' }); if (list[n + 2]) setting(list[n + 2], r.int(60, 200), S.waiting);
+  more.push(({ open }) => { for (let i = r.int(6, 7); i > 0; i--) { const o = take(open, o => LESS.test(o.text)); if (o) S.code.push({ o, d: work(addDays(end, -r.int(30, 500))) }); } return null; });
   sys.settleTransports = () => settle(sys, c);
 }
 
@@ -49,7 +50,7 @@ function settle(sys, c) {
   const { db } = sys, S = sys.systemsCase; if (S.settled) return; S.settled = true;
   const del = db.prep(`DELETE FROM TPALOG WHERE TRKORR=? AND TARSYSTEM='PRD'`); for (const x of [...S.waiting, ...S.recent]) if (x.ref.k) del.run(x.ref.k);
   for (const x of S.order) if (x.o) { let d = addDays(x.d2, 3); if (!weekday(d)) d = addDays(d, 1); x.late = d; db.prep(`UPDATE TPALOG SET TRTIME=?||SUBSTR(TRTIME,9) WHERE TRKORR=? AND TARSYSTEM='PRD'`).run(d, x.first.k);
-    // In one case somebody noticed it and imported the newer one again
+    // Sometimes somebody noticed it and imported the newer one again
     if (x.again) { let e = addDays(d, 1); if (!weekday(e)) e = addDays(e, 1); if (e <= c.end) db.prep(`INSERT INTO TPALOG (TRTIME,TRKORR,TARSYSTEM,TRCLI,TRSTEP,TRUSER,RETCODE,HOST,ADMIN) SELECT ?||SUBSTR(TRTIME,9),TRKORR,TARSYSTEM,TRCLI,TRSTEP,TRUSER,RETCODE,HOST,ADMIN FROM TPALOG WHERE TRKORR=? AND TARSYSTEM='PRD'`).run(e, x.second.k); else x.again = false; } }
   // What stands in the import queue of production: imported into the test system, not yet into production
   const DOM = db.one('TMSCDOM')?.DOMNAM || 'DOMAIN_DEV'; let n = 0;

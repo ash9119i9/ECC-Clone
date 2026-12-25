@@ -113,7 +113,7 @@ const OWN = /^PC(?!(1000|1100|1200|1999|2000|3000|3100|3200)$)/;
 // Runs twice: once the first materials are there, and again before the first posting, when every area has added its own.
 export function assignCentres(sys, c, last) {
   const { db } = sys; if (c.ledger !== 'new') return; for (const k of db.select('CSKS', {}, { fields: ['KOKRS', 'KOSTL', 'DATBI', 'BUKRS', 'WERKS', 'KOSAR', 'PRCTR'] })) if (!OWN.test(k.PRCTR)) db.update('CSKS', { KOKRS: k.KOKRS, KOSTL: k.KOSTL, DATBI: k.DATBI }, { PRCTR: ofCostCentre(k) });
-  for (const m of db.query(`SELECT c."MATNR" m,c."WERKS" w,a."MTART" t FROM "MARC" c JOIN "MARA" a ON a."MANDT"=c."MANDT" AND a."MATNR"=c."MATNR" ORDER BY 1,2`)) db.update('MARC', { MATNR: m.m, WERKS: m.w }, { PRCTR: ofMaterial(m.w, m.t) });
+  for (const m of db.query(`SELECT c."MATNR" m,c."WERKS" w,a."MTART" t FROM "MARC" c JOIN "MARA" a ON a."MANDT"=c."MANDT" AND a."MATNR"=c."MATNR" ORDER BY 1,2`)) if (!sys.group?.plants?.some(p => p.werks === m.w)) /* the plants of the large company are profit centres of their own */ db.update('MARC', { MATNR: m.m, WERKS: m.w }, { PRCTR: ofMaterial(m.w, m.t) });
   if (last) hidden(sys, c);
 }
 // A few materials and one cost centre group were created without a profit centre. Their postings end on the dummy profit centre PC1999.

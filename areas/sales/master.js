@@ -188,7 +188,7 @@ export function master(sys, c) {
   // Numbers follow the day of creation
   const dated = all.filter(x => !x.kunnr).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0); let nr = Math.max(200000, Number(db.one('NRIV', { OBJECT: 'DEBITOR', NRRANGENR: '01' }).NRLEVEL) + 1); for (const x of dated) x.kunnr = pad(nr++, 10);
   db.update('NRIV', { OBJECT: 'DEBITOR', NRRANGENR: '01' }, { NRLEVEL: pad(nr - 1, 20) });
-  const wrong = r.shuffle(all.filter(x => ['dealer', 'service'].includes(x.kind) && x.share > 0.001 && !twins.flat().includes(x))).slice(0, r.int(2, 4)); for (const x of wrong) x.limit *= 100;
+  const wrong = r.shuffle(all.filter(x => ['dealer', 'service'].includes(x.kind) && x.share > 0.001 && !twins.flat().includes(x))).slice(0, r.int(7, 10)); for (const x of wrong) x.limit *= 100;
   for (const x of all) { x.head = x.headOf?.kunnr; x.shipTo = x.places?.map(p => p.kunnr); const adrnr = up1('ADRNR'); for (const [t, row] of customerRows(x, { by: who(x.from), on: x.from, adrnr })) db.insert(t, row); x.adrnr = adrnr; if (x.head) put(sys, 'KNVH', { HITYP: 'A', KUNNR: x.kunnr, VKORG: x.vkorg, VTWEG: x.vtweg, SPART: '00', DATAB: x.from, DATBI: '99991231', HKUNNR: x.head, HVKORG: x.vkorg, HVTWEG: x.vtweg, HSPART: '00' }); }
   for (const [v, d, how] of twins) truth({ kind: 'CUSTOMER_DUP', key: `${v.kunnr}+${d.kunnr}`, objects: [v.kunnr, d.kunnr], fact: `${v.name} and ${d.name}: ${how}`, expected: 'one customer', note: 'KNA1' });
   for (const [v, d] of alike) truth({ kind: 'CUSTOMER_DUP_DECOY', key: `${v.kunnr}+${d.kunnr}`, objects: [v.kunnr, d.kunnr], fact: `${v.name} and ${d.name} have similar names but different tax numbers, towns and telephones`, expected: 'two customers', note: 'KNA1' });

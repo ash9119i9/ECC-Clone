@@ -20,7 +20,7 @@ function customizing(sys, c) {
   calendar(sys, c, by); for (const w of db.select('T001W', {})) db.update('T001W', { WERKS: w.WERKS }, { FABKL: w.LAND1 === 'DE' ? 'DE' : 'IN' });
   // The bank ranking of the payment program and the money it may use, which every company with payments needs
   for (const i of db.select('T042I', {}, { order: 'ZBUKR, ZLSCH, HBKID' })) { put(sys, 'T042A', { ZBUKR: i.ZBUKR, ZLSCH: i.ZLSCH, WAERS: i.WAERS, RANGF: 1, HBKID: i.HBKID }); put(sys, 'T042D', { BUKRS: i.ZBUKR, HBKID: i.HBKID, HKTID: i.HKTID, BISTG: 999, WAERS: i.WAERS, BETRA: 9999999999, BETRE: 0 }); }
-  const free = r.shuffle(['Z020', 'Z025', 'Z035', 'Z050', 'Z055', 'Z075', 'Z080', 'Z090', 'Z100', 'Z310', 'Z314', 'Z407']).filter(z => !db.count('T052', { ZTERM: z })), next = () => free.pop();
+  const free = r.shuffle(['Z020', 'Z025', 'Z035', 'Z050', 'Z055', 'Z075', 'Z080', 'Z090', 'Z100', 'Z310', 'Z314', 'Z407', 'Z012', 'Z018', 'Z028', 'Z033', 'Z040', 'Z065', 'Z070', 'Z085', 'Z095', 'Z110']).filter(z => !db.count('T052', { ZTERM: z })), next = () => free.pop();
 
   // Terms whose own text says something else than the days. Somebody changed one and forgot the other.
   const T = () => { const zterm = next(), n = +zterm.slice(1) > 200 ? 45 : +zterm.slice(1), wrong = r.pick([n + 15, n + 10, Math.max(7, n - 5)]); setTerm(db, zterm, term(wrong), say(n)); L.conflicts.push(['T052', zterm]); L.terms.push({ zterm, use: true }); };
@@ -32,8 +32,8 @@ function customizing(sys, c) {
     const on = '20160419', who = creator(c, r, on, 'accountant'), main = db.one('SKB1', { BUKRS: co, SAKNR: k.HKONT }), text = `Bank account ${waers} export earnings`;
     if (!db.count('SKA1', { KTOPL: 'RPCA', SAKNR: saknr })) { db.insert('SKA1', { KTOPL: 'RPCA', SAKNR: saknr, XBILK: 'X', KTOKS: db.one('SKA1', { KTOPL: 'RPCA', SAKNR: k.HKONT }).KTOKS, ERDAT: on, ERNAM: who, MCOD1: text.toUpperCase().slice(0, 25) }); db.insert('SKAT', { ...E, KTOPL: 'RPCA', SAKNR: saknr, TXT20: `Bank ${waers}`, TXT50: text, MCOD1: text.toUpperCase().slice(0, 25) }); }
     db.insert('SKB1', { BUKRS: co, SAKNR: saknr, ERDAT: on, ERNAM: who, FSTAG: main.FSTAG, WAERS: other || waers, XKRES: 'X', ZUAWA: '001', HBKID: k.HBKID, HKTID }); db.insert('T012K', { BUKRS: co, HBKID: k.HBKID, HKTID, BANKN: String(r.int(1, 8)) + pad(r.int(0, 9999999999), 10), BKONT: '11', WAERS: waers, HKONT: saknr }); if (!db.count('T012T', { ...E, BUKRS: co, HBKID: k.HBKID, HKTID })) db.insert('T012T', { ...E, BUKRS: co, HBKID: k.HBKID, HKTID, TEXT1: text.slice(0, 50) }); };
-  L.shipping = r.chance(0.7); T(); if (r.chance(0.5)) T(); if (r.chance(0.75)) bank(); const w = r.shuffle(['USD', 'EUR', 'GBP']); account(w[0], 'INR'); if (r.chance(0.35)) account(w[1], 'INR'); account(w[2]);
-  { const zterm = next(); setTerm(db, zterm, term(60), r.pick(['two months after the invoice date', 'net, two months'])); L.terms.push({ zterm, use: true }); } // says the same in words
+  L.shipping = r.chance(0.8); for (let i = r.int(3, 4); i > 0; i--) T(); bank(); if (r.chance(0.5)) bank(); const w = r.shuffle(['USD', 'EUR', 'GBP']); account(w[0], 'INR'); if (r.chance(0.5)) account(w[1], 'INR'); account(w[2]);
+  for (const text of ['two months after the invoice date', 'net, two months']) { const zterm = next(); setTerm(db, zterm, term(60), text); L.terms.push({ zterm, use: true }); } // says the same in words
 
   // Rules somebody made and nobody uses, and one that a single vendor uses
   const spare = r.shuffle([
@@ -44,9 +44,9 @@ function customizing(sys, c) {
   ]).slice(0, r.int(2, 3)); for (const f of spare) f();
   put(sys, 'T043G', { BUKRS: '1000', TOGRU: 'MSME', BETRS: 5, BETRH: 5, PROZS: 0.1, PROZH: 0.1, TOLER: 0 }); put(sys, 'T043GT', { ...E, BUKRS: '1000', TOGRU: 'MSME', TXT30: 'Small enterprises, pay in full' });
   // Terms that change: in the middle of the year, or on the first day of a new one
-  const last = c.end, days = [...'x'.repeat(r.int(2, 3))].map(() => addDays(c.start, r.int(170, 430))).map(d => ['03', '04', '05'].includes(d.slice(4, 6)) ? addDays(d, 95) : d).filter(d => d < addDays(last, -90));
+  const last = c.end, days = [...'x'.repeat(r.int(6, 8))].map(() => addDays(c.start, r.int(150, 610))).map(d => ['03', '04', '05'].includes(d.slice(4, 6)) ? addDays(d, 95) : d).filter(d => d < addDays(last, -90));
   const change = (on, k) => { const zterm = next(), n = r.pick([20, 25, 35, 40, 50]), p = r.pick([0, 0, 2]), a = p ? [n, p, 10] : [n], b = p ? [n, p - 0.5, 10] : [n + r.pick([15, 20, 25])]; setTerm(db, zterm, term(...a), say(...a)); L.terms.push({ zterm, on, to: b, k }); };
-  for (const d of days.length ? days : ['20250811']) change(d, 'mid'); change('20250331', 'year'); { const zterm = next(); setTerm(db, zterm, term(30), say(30)); L.terms.push({ zterm, k: 'hand' }); }
+  for (const d of days.length ? days : ['20250811']) change(d, 'mid'); change('20250331', 'year'); change('20260331', 'year'); { const zterm = next(); setTerm(db, zterm, term(30), say(30)); L.terms.push({ zterm, k: 'hand' }); }
 }
 // The new version of a term comes with a request, like every setting
 function master(sys, c) {
@@ -60,7 +60,7 @@ function history(h) {
   const { sys, q, run, U, last, rng } = h, { db } = sys, c = h.c, L = sys.menuCase, kinds = rng.shuffle(WHAT);
   for (const t of L.terms) {
     const [trade, kostl, hkont] = kinds.pop() || rng.pick(WHAT), r = rng.fork(t.zterm); let base = r.int(60, 700) * 50, hand = t.k === 'hand' ? 3 : 0;
-    const v = t.v = vendor(h, r, addDays(c.start, r.int(2, 20)), trade, { zterm: t.zterm, then: (e, v) => { if (t.k === 'year' && db.count('T043G', { TOGRU: 'MSME' })) { t.group = v.lifnr; run(e, 'FK02', U.masterData[0], { lifnr: v.lifnr, bukrs: '1000', lfb1: { TOGRU: 'MSME' } }); } } });
+    const v = t.v = vendor(h, r, addDays(c.start, r.int(2, 20)), trade, { zterm: t.zterm, then: (e, v) => { if (t.k === 'year' && t.on < '20260101' && db.count('T043G', { TOGRU: 'MSME' })) { t.group = v.lifnr; run(e, 'FK02', U.masterData[0], { lifnr: v.lifnr, bukrs: '1000', lfb1: { TOGRU: 'MSME' } }); } } });
     for (let d = addDays(c.start, r.int(26, 45)), i = 0; d <= last; d = addDays(d, r.int(24, 40)), i++) q.push(work(h, d), clock(r), e => {
       if (!v.lifnr) return; const x = run(e, 'FB60', h.mostly(U.ap), { bukrs: '1000', lifnr: v.lifnr, bldat: addDays(e.date, -r.int(1, 6)), budat: e.date, xblnr: `${v.name.slice(0, 2).toUpperCase()}/${e.date.slice(2, 4)}/${pad(100 + i, 4)}`, bktxt: trade, items: [{ hkont, kostl, wrbtr: Math.round(base * (0.9 + r.next() * 0.2)), mwskz: homeTax(db, v.lifnr, '1000') }] });
       if (hand && x.ok && i > 3 && r.chance(0.4)) { hand--; h.plan(e, 1, f => run(f, 'FB02', h.mostly(U.ap), { bukrs: '1000', belnr: x.result.belnr, gjahr: x.result.gjahr, buzei: '001', zbd1t: 15 })); }
@@ -73,7 +73,8 @@ function log(sys, c) {
   const { db } = sys, r = sys.rng.fork('edges/04/log'), seen = new Map(db.query('SELECT LOGDATE||LOGTIME k,MAX(LOGID) m FROM DBTABLOG GROUP BY 1').map(x => [x.k, +x.m])), T = t => DD[t], logged = new Set('T001 T001B T001K T001L T001W T003 T007A T007S T012 T012K T023 T023T T024 T024D T030 T030K T042A T042I T043T T047A T052 T052U T059Z T059P T077K T134 T156 T157D T161 T163K T169G T350 T399D T438A T554S T683S T685A T691A T691F TCURR TKA01 TQ80 TVAK TVAP TVBUR TVFK TVLK TVRO T003O TKB1A T811C T151 TVAG TPAER TDDAT TNRO'.split(' '));
   const write = (d, t, tab, key, who, tcode, prog, op) => { const k = d + t, n = (seen.get(k) || 0) + 1; seen.set(k, n); db.insert('DBTABLOG', { LOGDATE: d, LOGTIME: t, LOGID: pad(n, 18), TABNAME: tab, LOGKEY: key, HOSTNAME: 'sapprd01', USERNAME: who, TCODE: tcode, PROGNAME: prog, OPTYPE: op, VERSNO: '1', LANGUAGE: 'E', DATALN: T(tab).fields.reduce((s, f) => s + f.len, 0) }); };
   for (const k of db.query(`SELECT k.OBJNAME t,k.TABKEY k,h.AS4DATE d,h.TRKORR n,(SELECT MIN(TRTIME) FROM TPALOG l WHERE l.TRKORR=h.TRKORR AND l.TRSTEP='I' AND l.TARSYSTEM='PRD') at FROM E071K k JOIN E070 h ON h.TRKORR=k.TRKORR WHERE h.TRSTATUS='R' AND h.STRKORR='' AND h.TRFUNCTION='W' ORDER BY h.TRKORR,k.OBJNAME,k.TABKEY`)) { if (!logged.has(k.t) || k.k.endsWith('*')) continue; if (!k.at && k.d > addDays(c.end, -400)) continue; /* it never came into production */ const d = k.at?.slice(0, 8) || addDays(k.d, 1); if (d <= c.end) write(d, k.at?.slice(8) || `21${pad(+k.n.slice(-4) % 60, 2)}30`, k.t, k.k.replace(/^100/, db.mandt), 'DDIC', '', 'SAPLSTRF', 'U'); }
-  for (const x of db.query(`SELECT KURST,FCURR,TCURR,GDATU FROM TCURR ORDER BY GDATU DESC`)) { let d = String(99999999 - +x.GDATU); if (d < '20140401' || d > c.end) continue; while (!weekday(d)) d = addDays(d, 1); if (d <= c.end) write(d, '093000', 'TCURR', db.mandt + x.KURST.padEnd(4) + x.FCURR.padEnd(5) + x.TCURR.padEnd(5) + x.GDATU, sys.staff?.who?.(sys.users.accountant, 'FB50', d) ?? sys.users.accountant, 'OB08', 'SAPL0F00', 'I'); }
+  const typed = new Set(db.query(`SELECT LOGKEY k FROM DBTABLOG WHERE TABNAME='TCURR'`).map(x => x.k)); // typed in by hand (chains/21) and logged there
+  for (const x of db.query(`SELECT KURST,FCURR,TCURR,GDATU FROM TCURR ORDER BY GDATU DESC`)) { let d = String(99999999 - +x.GDATU); if (typed.has(db.mandt + x.KURST.padEnd(4) + x.FCURR.padEnd(5) + x.TCURR.padEnd(5) + x.GDATU)) continue; if (d < '20140401' || d > c.end) continue; while (!weekday(d)) d = addDays(d, 1); if (d <= c.end) write(d, '093000', 'TCURR', db.mandt + x.KURST.padEnd(4) + x.FCURR.padEnd(5) + x.TCURR.padEnd(5) + x.GDATU, sys.staff?.who?.(sys.users.accountant, 'FB50', d) ?? sys.users.accountant, 'OB08', 'SAPL0F00', 'I'); }
 }
 
 const Q = {
@@ -95,8 +96,13 @@ export function conflicts(db) {
 }
 // Terms with two different conditions among the invoices of one company and fiscal year, where a change of T052 lies between them
 export function changedTerms(db) {
-  const out = [], logs = Map.groupBy(db.query(`SELECT DISTINCT SUBSTR(LOGKEY,4,4) z,LOGDATE d FROM DBTABLOG WHERE TABNAME='T052' ORDER BY d`), x => x.z);
-  for (const [z, l] of logs) { let best; for (const { d } of l) { const rows = db.query(`SELECT k.GJAHR y,k.BUKRS b,CASE WHEN k.CPUDT>? THEN 1 ELSE 0 END late,s.ZBD1T||'/'||s.ZBD1P||'/'||s.ZBD2T c,COUNT(*) n FROM BSEG s JOIN BKPF k ON k.MANDT=s.MANDT AND k.BUKRS=s.BUKRS AND k.BELNR=s.BELNR AND k.GJAHR=s.GJAHR WHERE s.KOART='K' AND s.BSCHL='31' AND s.ZTERM=? GROUP BY 1,2,3,4`, d, z);
+  const out = [], logs = Map.groupBy(db.query(`SELECT DISTINCT SUBSTR(LOGKEY,4,4) z,LOGDATE d FROM DBTABLOG WHERE TABNAME='T052' ORDER BY d`), x => x.z); let all; // one read of all invoices, by day
+  const invoices = (d, z) => {
+    all ??= Map.groupBy(db.query(`SELECT s.ZTERM z,k.GJAHR y,k.BUKRS b,s.ZBD1T||'/'||s.ZBD1P||'/'||s.ZBD2T c,k.CPUDT p,COUNT(*) n FROM BSEG s JOIN BKPF k ON k.MANDT=s.MANDT AND k.BUKRS=s.BUKRS AND k.BELNR=s.BELNR AND k.GJAHR=s.GJAHR WHERE s.KOART='K' AND s.BSCHL='31' GROUP BY 1,2,3,4,5`), x => x.z);
+    const sums = new Map(); for (const x of all.get(z) || []) { const late = x.p > d ? 1 : 0, k = [x.y, x.b, late, x.c].join('|'); if (!sums.has(k)) sums.set(k, { y: x.y, b: x.b, late, c: x.c, n: 0 }); sums.get(k).n += x.n; }
+    return [...sums].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]);
+  };
+  for (const [z, l] of logs) { let best; for (const { d } of l) { const rows = invoices(d, z);
     // The change that explains most documents wins, when the term went through several requests
     for (const g of Map.groupBy(rows, x => x.b + x.y).values()) { const a = g.filter(x => !x.late), b = g.filter(x => x.late), top = l => l.toSorted((x, y) => y.n - x.n)[0], n = a.length && b.length && top(a).c !== top(b).c ? top(a).n + top(b).n : 0; if (n > (best?.n || 0)) best = { z, d, year: g[0].y, from: top(a).c, to: top(b).c, n }; } }
     if (best) out.push(best); }

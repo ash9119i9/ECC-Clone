@@ -35,11 +35,11 @@ TRFC_RETRY RSARFCEX daily 143000
 IDOC_ARCHIVE RSEXARCA monthly 030000
 STATISTICS_OPT SAPLSDB2 weekly 000100`.split('\n').forEach(l => job(...l.split(' ')));
   // Jobs that stop every time, because the user they run as left or their input is gone. The first runs of the two years were good.
-  const own = r.shuffle(sys.jobs.filter(j => j.custom && cat.objects.some(o => o.more && o.name === j.program))), gone = L.left.filter(x => x.to >= addDays(c.start, 60) && x.to <= addDays(end, -60)); L.failing = [];
+  const own = r.shuffle(sys.jobs.filter(j => j.custom && cat.objects.some(o => o.more && o.name === j.program))), gone = L.left.filter(x => x.to >= addDays(c.start, 60) && x.to <= addDays(end, -60)); L.failing = []; const stopped = r.int(6, 8);
   const made = j => cat.objects.find(o => o.name === j.program).on, fits = (j, list) => list.filter(x => x.to > addDays(made(j), 30) && L.team.find(t => t.id === x.id).from <= made(j));
-  own.slice(0, r.int(2, 3)).forEach((j, i) => { const g = i === 0 && fits(j, gone)[0]; j.failFrom = g ? addDays(g.to, 5) : addDays(end, -r.int(75, 260)); if (g) { j.user = g.id; j.owner = g.id; } L.failing.push({ name: j.name, program: j.program, from: j.failFrom, why: g ? `it runs as ${g.id}, who left` : 'every run stops at once' }); });
+  own.slice(0, stopped).forEach((j, i) => { const g = i < 2 && fits(j, gone).find(x => !L.failing.some(f => f.why.includes(x.id))); j.failFrom = g ? addDays(g.to, 5) : addDays(end, -r.int(60, 400)); if (g) { j.user = g.id; j.owner = g.id; } L.failing.push({ name: j.name, program: j.program, from: j.failFrom, why: g ? `it runs as ${g.id}, who left` : 'every run stops at once' }); });
   // Scheduled by somebody who left, but it runs as the background user.
-  L.orphans = own.slice(3).filter(j => fits(j, L.left).length).slice(0, r.int(2, 5)).map(j => { const o = r.pick(fits(j, L.left)); j.owner = o.id; return [j.name, o.id, o.to]; });
+  L.orphans = own.slice(stopped).filter(j => fits(j, L.left).length).slice(0, r.int(6, 8)).map(j => { const o = r.pick(fits(j, L.left)); j.owner = o.id; return [j.name, o.id, o.to]; });
   job('ZOLD_STOCK_MAIL', 'RM07MLBS', 'weekly', '060000', { to: addDays(c.start, r.int(60, 300)), variant: 'MAIL' });
 }
 

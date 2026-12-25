@@ -55,7 +55,7 @@ export function master(sys, c) {
   // count: machines or places that work side by side
   centre('SAW-01', 'Band saws', machine, { count: 3 }); centre('LASER-01', 'Laser cutting', machine, { count: 5 }); centre('LATHE-01', 'CNC turning cell 1', machine, { count: 16 }); centre('LATHE-02', 'CNC turning cell 2', machine, { count: 15 }); centre('MILL-01', 'Machining centres 1', machine, { count: 12 }); centre('MILL-02', 'Machining centres 2', machine, { count: 10 }); centre('DRILL-01', 'Radial drilling', machine, { count: 11 }); centre('GRIND-01', 'Grinding and deburring', machine, { count: 14 });
   centre('WIND-01', 'Winding and impregnation', assembly, { count: 22 }); centre('ASSY-01', 'Pre-assembly', assembly, { count: 36 }); centre('ASSY-02', 'Main assembly line A', assembly, { count: 23 }); centre('ASSY-03', 'Main assembly line B', assembly, { count: 16 }); centre('TEST-01', 'Test benches', paint, { count: 21 }); centre('PAINT-01', 'Paint shop', paint, { count: 15 }); centre('PACK-01', 'Packing', paint, { count: 10 });
-  for (const [a, t, k] of r.shuffle([['PLANER01', 'Planing machine', machine], ['SHOT-01', 'Shot blasting', machine], ['WELD-02', 'Welding booth 2', assembly], ['TEST-09', 'Old test bench', paint]]).slice(0, r.int(2, 3))) centre(a, t, k, { dead: true });
+  for (const [a, t, k] of r.shuffle([['PLANER01', 'Planing machine', machine], ['SHOT-01', 'Shot blasting', machine], ['WELD-02', 'Welding booth 2', assembly], ['TEST-09', 'Old test bench', paint], ['LATHE-09', 'Conventional lathe', machine], ['KEYSLOT1', 'Key slotting machine', machine], ['WIND-09', 'Hand winding table', assembly], ['PAINT-09', 'Small spray booth', paint], ['BALANCE1', 'Balancing stand, old', assembly]]).slice(0, r.int(6, 8))) centre(a, t, k, { dead: true });
 
   // ---- a new material, written like setup/master.js does it
   function material({ type, txt, werks = [PLANT], dispo, lead, weight, wish = day(2014, 2023), sobsl = '', mrp = {} }) {
@@ -237,18 +237,18 @@ function extras({ sys, c, r, P, bom, item, routing, version, material, other, N,
 
   // KIND BOM_COMPONENT_OBSOLETE, decoy: the obsolete part was already replaced in the BOM
   const oldPart = () => { const s = { x: material({ type: 'HALB', txt: unique(() => `${r.pick(N.parts).replace(/ blank$/, '')} old type ${model()}`), dispo: '005', lead: 5, weight: 5, wish: day(2014, 2016), mrp: { MMSTA: '02', MMSTD: day(2019, 2022), FEVOR: '002' } }), level: 2, items: [], ops: [] }; s.x.price = r.int(400, 3000); P.old.push(s); P.extra.push(s); return s; };
-  const n = r.int(2, 3), some = changed.slice(12); P.replaced = [];
+  const n = r.int(4, 5), some = [...changed.slice(12), ...changed.slice(0, 12).reverse()]; P.replaced = [];
   for (let i = 0; i < n; i++) { const p = some[i], s = oldPart(); if (!p) continue; const by = person('20150601', 'planner'), on = day(2015, 2017), off = day(2018, 2021), it = item(p.nr, '01', { x: s.x, menge: 1 }, 900 + i, on < p.x.from ? p.x.from : on, by); db.insert('STAS', { ...key(p.nr), STLAL: '01', STLKN: it.node, STASZ: 900 + i, DATUV: off, LKENZ: 'X', ANDAT: off, ANNAM: by, AENNR: String(++ecn) }); bom(s.x, [{ x: raw['01001'][i], menge: 3 }], {}); P.replaced.push(s.x.matnr); }
   // KIND MATERIAL_NO_VALID_BOM: we make it ourselves, but there is no BOM, or only an inactive one. Decoy: the same, but the material has a deletion flag.
-  for (let i = r.int(4, 6), k = 0; k < i; k++) {
-    const gone = k % 3 === 2, how = k % 2 ? 'none' : 'inactive', x = material({ type: 'HALB', txt: unique(() => `${r.pick(['Bracket', 'Support', 'Cover', 'Guide ring', 'Lever'])} ${model()}`), dispo: '005', lead: 5, weight: r.int(5, 90) / 10, wish: day(2015, 2023), mrp: { FEVOR: '002', ...(gone && { LVORM: 'X' }) } }); x.price = r.int(300, 2500); if (gone) db.update('MARA', { MATNR: x.matnr }, { LVORM: 'X' });
+  for (let i = r.int(9, 12), k = 0; k < i; k++) {
+    const gone = k % 3 === 2, how = k % 2 ? 'none' : 'inactive', x = material({ type: 'HALB', txt: unique(() => `${r.pick(['Bracket', 'Support', 'Cover', 'Guide ring', 'Lever', 'Spacer', 'Hinge plate', 'Drain plug', 'Clamp'])} ${model()}`), dispo: '005', lead: 5, weight: r.int(5, 90) / 10, wish: day(2015, 2023), mrp: { FEVOR: '002', ...(gone && { LVORM: 'X' }) } }); x.price = r.int(300, 2500); if (gone) db.update('MARA', { MATNR: x.matnr }, { LVORM: 'X' });
     if (how === 'inactive') bom(x, [{ x: raw['01002'][k], menge: r.int(2, 9) }], { status: '02' }); P.extra.push({ x, level: 2, items: [], ops: [], noBom: true, gone });
   }
   // KIND ROUTING_NO_TIME: a released routing in use where no operation has machine or labour time. Decoy: only one operation without time.
   const semis = r.shuffle([...machined, ...assemblies]), zero = (s, ops) => { for (const o of ops) db.update('PLPO', { PLNTY: 'N', PLNNR: s.plnnr, PLNKN: o }, { VGW01: 0, VGW02: 0, VGW03: 0 }); };
-  P.noTime = semis.splice(0, r.int(2, 3)); for (const s of P.noTime) zero(s, s.ops.map((_, i) => i + 1)); for (const s of semis.splice(0, 3)) zero(s, [s.ops.length]);
+  P.noTime = semis.splice(0, r.int(6, 8)); for (const s of P.noTime) zero(s, s.ops.map((_, i) => i + 1)); for (const s of semis.splice(0, 3)) zero(s, [s.ops.length]);
   // KIND STDPRICE_OFF: the price was typed in long ago and is far from what the part costs. Decoy: also typed in, but close.
-  P.wrong = semis.splice(0, r.int(2, 4)); P.wrong.forEach((s, i) => { s.wrong = i % 2 ? r.int(155, 210) / 100 : r.int(45, 62) / 100; }); for (const s of semis.splice(0, 2)) s.wrong = r.pick([0.92, 1.09]);
+  P.wrong = semis.splice(0, r.int(7, 9)); P.wrong.forEach((s, i) => { s.wrong = i % 2 ? r.int(155, 210) / 100 : r.int(45, 62) / 100; }); for (const s of semis.splice(0, 4)) s.wrong = r.pick([0.92, 0.94, 1.06, 1.09]);
   P.used = new Set([...P.products, ...P.semi].flatMap(s => s.items.map(i => i.x.matnr))); // what BOMs use: only this raw material needs to be bought for the plant
   void bolt; void sys; void eve;
 }

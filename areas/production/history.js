@@ -74,7 +74,7 @@ export function history(h) {
   const later = (e, o, n, go) => shop(e, rng.int(1, 2), f => { const l = missing(eye, o.rsnum), open = db.count('RESB', { RSNUM: o.rsnum, KZEAR: '', XLOEK: '', SCHGT: '' }); if (!open) return go?.(f); if (l.length < open) { const r = run(f, 'MB26', store(), { aufnr: o.aufnr, budat: f.date, force: true }); if (r.ok && !r.result.short.length) return go?.(f); } if (n === 40) { go?.(f); go = null; } if (n < 90) later(f, o, n + 1, go); });
 
   // ---- the work itself
-  const left = { twice: rng.int(6, 10), typo: rng.int(4, 7), noIssue: rng.int(2, 4), stuck: rng.int(4, 7), undone: rng.int(3, 5) }, share = { twice: 0.006, typo: 0.002, noIssue: 0.0015, stuck: 0.006, undone: 0.004 }, lucky = k => left[k] > 0 && rng.chance(share[k] * Math.max(1, 730 / days)) && left[k]-- > 0;
+  const left = { twice: rng.int(6, 10), typo: rng.int(4, 7), noIssue: rng.int(2, 4), stuck: rng.int(6, 9), undone: rng.int(3, 5) }, share = { twice: 0.006, typo: 0.002, noIssue: 0.0015, stuck: 0.009, undone: 0.004 }, lucky = k => left[k] > 0 && rng.chance(share[k] * Math.max(1, 730 / days)) && left[k]-- > 0;
   const who = () => mostly(crew), side = sys.rng.fork('by-products on the floor'), WHY = ['0010', '0010', '0020', '0020', '0030', '0030', '0040', '0050'], AGAIN = ['0110', '0110', '0120', '0120', '0130'];
   function make(e, o) {
     if (o.level > 0 && e.date < addDays(last, -340) && lucky('stuck')) { P.seen.stuck.push(o.aufnr); const n = Math.ceil(o.menge * 0.5), w = work(o, 0, n, now(e)); return book(w.to, f => run(f, 'CO11N', who(), { aufnr: o.aufnr, vornr: '0010', lmnga: n, share: w.pace, budat: f.date, times: [{ ...w.time, good: n, bad: 0 }] })); } // begun and then forgotten
@@ -141,7 +141,7 @@ export function history(h) {
     if (!closed(d)) { q.push(d, '0605' + pad(rng.int(0, 59), 2), releases); q.push(d, `07${pad(rng.int(5, 50), 2)}00`, convert); if (!off(d)) q.push(d, `16${pad(rng.int(0, 59), 2)}30`, e => { const l = accept.splice(0); if (l.length) run(e, 'QA16', mostly(inspector), { lots: l }); }); }
     if (d === c.start) q.push(d, '223000', e => run(e, 'MDBT', U.batch, { date: addDays(d, 1) })); else if (wd === 0) night(d, '2230', 'MDBT', { date: addDays(d, 1), lists: d > addDays(last, -7) });
     if (wd === 1) plan(d, 0, buy.desk); if (wd === 6 || (dd === '01' && off(d))) q.push(d, '130000', e => off(d) ? 0 : complete(e));
-    if (dd === '01' && d > c.start) { const budat = addDays(d, -1); ['CO43', 'KKAO', 'KKS1', 'CO88'].forEach((t, i) => night(d, `0${2 + (i >> 1)}${i % 2 ? 40 : 10}`, t, { budat })); if (d.slice(4, 6) !== '04') night(d, '0440', 'MP38', { date: d, since: c.start }); }
+    if (dd === '01' && d > c.start) { const budat = addDays(d, -1); ['CO43', 'KKAO', 'KKS1', 'CO88'].forEach((t, i) => night(d, `0${2 + (i >> 1)}${i % 2 ? 40 : 10}`, t, { budat })); night(d, '0225', 'CO8B', { budat }); if (d.slice(4, 6) !== '04') night(d, '0440', 'MP38', { date: d, since: c.start }); }
     if (dd === '02') plan(d, 0, e => run(e, 'MD61', planner[0], { werks: PLANT, date: e.date }));
     if (dd === '05') plan(d, 0, close);
     // The standard prices of the new year: estimated on 25 March, checked and marked, released in the first night. First the factory, then the plants it supplies.
@@ -153,10 +153,10 @@ export function history(h) {
   for (let i = Math.round(days / 40); i > 0; i--) q.push(h.workday(addDays(c.start, rng.int(10, Math.max(11, days - 5)))) <= last ? h.workday(addDays(c.start, rng.int(10, Math.max(11, days - 40)))) : c.start, h.clock(), e => {
     const s = rng.pick(P.semi.filter(x => x.level < 3 && !x.wrong && !P.noTime.includes(x))), it = s.items.find(x => x.x.type === 'ROH' && !x.bulk && x.x.meins === 'KG'); if (it && rng.chance(0.6)) return void run(e, 'CS02', engineer[0], { matnr: s.x.matnr, idnrk: it.x.matnr, menge: r3(it.menge * rng.pick([0.95, 0.97, 1.03, 1.05])) });
     const o = db.select('PLPO', { PLNTY: 'N', PLNNR: s.plnnr, VORNR: '0010' }, { fields: ['VGW03'] })[0]; if (o?.VGW03) run(e, 'CA02', engineer[0], { plnnr: s.plnnr, vornr: '0010', labour: r3(o.VGW03 * rng.pick([0.92, 0.95, 1.05, 1.08])) }); });
-  // KIND BOM_COMPONENT_OBSOLETE: in the last weeks two to four parts are blocked while BOMs still use them
-  const blockDay = h.workday(addDays(last, -rng.int(12, 25))); if (days > 60 && blockDay <= last) q.push(blockDay, '113000', e => {
-    const used = new Set([...P.products, ...P.semi].flatMap(s => s.items.filter(i => i.x.type === 'ROH' && !i.bulk && (!i.x.from || i.x.from < c.start)).map(i => i.x.matnr))), pick = rng.shuffle([...used].sort()).slice(0, rng.int(2, 4)); run(e, 'MM17', engineer[0], { matnrs: pick, mmsta: '01' });
-  });
+  // KIND BOM_COMPONENT_OBSOLETE: in the last weeks some parts are blocked, on two days, while BOMs still use them
+  for (const [lo, hi, few] of [[12, 25, 3], [30, 50, 3]]) { const blockDay = h.workday(addDays(last, -rng.int(lo, hi))); if (days > 60 && blockDay <= last) q.push(blockDay, '113000', e => {
+    const used = new Set([...P.products, ...P.semi].flatMap(s => s.items.filter(i => i.x.type === 'ROH' && !i.bulk && (!i.x.from || i.x.from < c.start)).map(i => i.x.matnr))), at = new Map(db.query('SELECT "IDNRK" m,COUNT(DISTINCT "STLNR") n FROM "STPO" WHERE "STLTY"=? GROUP BY 1', 'M').map(x => [x.m, x.n])), pick = rng.shuffle([...used].filter(n => at.get(n) <= 3).sort()).slice(0, rng.int(few, few + 1)); /* parts of one to three BOMs, nobody blocks a common screw */ run(e, 'MM17', engineer[0], { matnrs: pick, mmsta: '01' });
+  }); }
   // Created by mistake and never used: no costs, so nothing to worry about
   for (let i = 0; i < 4; i++) plan(addDays(c.start, rng.int(5, Math.max(6, Math.min(days, 300)))), 0, e => { const s = rng.pick(P.semi.filter(x => x.level < 3 && versions(db, x.x.matnr, PLANT).length)); run(e, 'CO01', planner.at(-1), { matnr: s.x.matnr, menge: rng.int(1, 5), gstrp: e.date, gltrp: addDays(e.date, 10) }); });
   // The scrap dealer empties the yard every few weeks

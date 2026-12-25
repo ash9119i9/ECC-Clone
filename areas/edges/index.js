@@ -5,7 +5,8 @@ const only = process.env.ECC_EDGES?.split(','), areas = process.env.ECC_AREAS?.s
 export const ROWS = []; for (const f of readdirSync(dir).filter(f => /^\d\d-[a-z-]+\.js$/.test(f)).sort()) if (!only || only.includes(f.slice(0, 2))) { const row = (await import(new URL(f, dir))).default; if (!areas || (row.needs || []).every(a => areas.includes(a))) ROWS.push({ nr: f.slice(0, 2), ...row }); }
 const all = part => (...a) => { for (const r of ROWS) r[part]?.(...a); }, list = part => ROWS.flatMap(r => r[part] || []), map = part => Object.assign({}, ...ROWS.map(r => r[part] || {}));
 // Every row draws from its own random stream, so a change in one doesn't move the others.
-const history = h => { for (const r of ROWS) r.history?.({ ...h, rng: h.sys.rng.fork('edges/' + r.nr) }); };
+import { closing } from './trade.js'; // every row alone needs the stock at the end of the last period too
+const history = h => { closing(h); for (const r of ROWS) r.history?.({ ...h, rng: h.sys.rng.fork('edges/' + r.nr) }); };
 const joined = part => { const out = {}; for (const r of ROWS) for (const [k, v] of Object.entries(r[part] || {})) out[k] = out[k] ? out[k] + ' ' + v : v; return out; };
 export default {
   customizing: all('customizing'), master: (sys, c) => { sys.edges = {}; all('master')(sys, c); }, opening: all('opening'), history, landscape: all('landscape'), after: all('after'), derive: all('derive'), damage: all('damage'), verify: all('verify'),

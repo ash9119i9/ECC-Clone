@@ -23,7 +23,7 @@ export function agreed(sys, c, assert) {
   assert.equal(n("TBTCP p WHERE VARIANT<>'' AND NOT EXISTS (SELECT 1 FROM VARID v WHERE v.REPORT=p.PROGNAME AND v.VARIANT=p.VARIANT)"), 0, 'job steps with a variant that does not exist');
   assert.equal(n("TRDIR WHERE (NAME GLOB '[ZY]*' OR NAME GLOB 'SAPLZ*' OR NAME GLOB 'LZ*')", ) - db.query("SELECT NAME n FROM TRDIR WHERE NAME GLOB '[ZY]*' OR NAME GLOB 'SAPLZ*' OR NAME GLOB 'LZ*'").filter(x => sys.sources.has(x.n)).length, 0, 'own programs without a source');
   // A second print (VL71) may come later, the first one may not
-  assert.equal(n("(SELECT a.OBJKY o, MIN(a.DATVR) d FROM NAST a WHERE a.KAPPL='V2' AND a.DATVR>'00000000' GROUP BY 1) x WHERE x.d>(SELECT l.WADAT_IST FROM LIKP l WHERE l.VBELN=x.o AND l.WADAT_IST>'00000000')"), 0, 'delivery notes printed after the goods left');
+  assert.equal(n("(SELECT a.OBJKY o, MIN(a.DATVR) d FROM NAST a WHERE a.KAPPL='V2' AND a.DATVR>'00000000' GROUP BY 1) x WHERE x.d>(SELECT l.WADAT_IST FROM LIKP l WHERE l.MANDT='800' AND l.VBELN=x.o AND l.WADAT_IST>'00000000')"), 0, 'delivery notes printed after the goods left');
   for (const [called, by] of [['Z_SD_LIMIT_CHECK', 'MV45AFZZ'], ['Z_SD_DISCOUNT_GET', 'MV45AFZZ'], ['Z_PP_SCRAP_PCT', 'ZXCOFU15']]) { const o = cat.objects.find(x => x.name === by); assert.ok((calls.get(called) ?? 0) >= (calls.get(o.exit) ?? 0), `${called} ran ${calls.get(called)} times, ${o.exit} ${calls.get(o.exit)} times`); }
   for (const t of db.query("SELECT t.PGNAM p, COUNT(*) n FROM TNAPR t JOIN NAST a ON a.KAPPL=t.KAPPL AND a.KSCHL=t.KSCHL AND a.NACHA=t.NACHA AND a.VSTAT='1' AND a.DATVR>=? GROUP BY 1", c.start)) assert.ok((calls.get(t.p) ?? 0) >= t.n * .98, `${t.p} printed ${t.n} documents and ran ${calls.get(t.p)} times`);
 }

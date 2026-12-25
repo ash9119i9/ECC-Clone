@@ -16,15 +16,16 @@ export function readers({ db, exists, readTable, fieldInfo, access, secret, hidd
     const at = f.map((x, i) => ({ f: t.byName[x.FIELDNAME], from: +x.OFFSET >> 1, len: Math.ceil(+x.INTLEN / 2) }));
     return r => { let s = ''; for (const { f: x, from, len } of at) s = s.padEnd(from) + (x.num || /RAW/.test(x.type) || secret(t.name, x.name) ? '#'.repeat(len) : String(r[x.name] || (x.type === 'DATS' ? '00000000' : initial(x))).padEnd(x.len)); return s.trimEnd(); };
   }
-  const select = (t, cond, args, limit) => db.query(`SELECT * FROM ${q(t.name)} WHERE ${[t.fields[0].type === 'CLNT' && t.name !== 'T000' && `${q(t.fields[0].name)}='${db.mandt}'`, hidden[t.name], cond].filter(Boolean).join(' AND ') || '1'}${t.keys.length ? ` ORDER BY ${t.keys.map(q).join(',')}` : ''}${limit ? ` LIMIT ${limit}` : ''}`, ...args);
+  const from = (t, cond) => `FROM ${q(t.name)} WHERE ${[t.fields[0].type === 'CLNT' && t.name !== 'T000' && `${q(t.fields[0].name)}='${db.mandt}'`, hidden[t.name], cond].filter(Boolean).join(' AND ') || '1'}`;
+  const select = (t, cond, args, limit) => db.query(`SELECT * ${from(t, cond)}${t.keys.length ? ` ORDER BY ${t.keys.map(q).join(',')}` : ''}${limit ? ` LIMIT ${limit}` : ''}`, ...args);
 
   // FROM_KEY, TO_KEY and GEN_KEY are keys in one piece, without the client. No fields to choose, no condition, and 512 characters of each row.
   function entries(p) {
     let t; try { t = access(p.TABLE_NAME); } catch (e) { raise(e.key === 'NOT_AUTHORIZED' ? 'INTERNAL_ERROR' : 'TABLE_NOT_FOUND', e.message); }
     const keys = t.keys.map(k => t.byName[k]).filter(f => f.type !== 'CLNT'), text = keys.map(f => f.num ? q(f.name) : `SUBSTR(${q(f.name)}||'${' '.repeat(f.len)}',1,${f.len})`).join('||') || "''", c = [], a = [];
     if (p.GEN_KEY) { c.push(`SUBSTR(${text},1,${p.GEN_KEY.length})=?`); a.push(p.GEN_KEY); } if (p.FROM_KEY) { c.push(`${text}>=?`); a.push(p.FROM_KEY); } if (p.TO_KEY) { c.push(`SUBSTR(${text},1,${p.TO_KEY.length})<=?`); a.push(p.TO_KEY); }
-    const all = select(t, c.join(' AND '), a), rows = p.MAX_ENTRIES ? all.slice(0, p.MAX_ENTRIES) : all, line = memory(t); if (!all.length) raise('TABLE_EMPTY', `Table ${t.name} has no entries for this key`);
-    return { E: { NUMBER_OF_ENTRIES: all.length }, T: { ENTRIES: rows.map(r => ({ WA: line(r).slice(0, 512) })) } };
+    const rows = select(t, c.join(' AND '), a, p.MAX_ENTRIES), all = p.MAX_ENTRIES ? db.query(`SELECT COUNT(*) n ${from(t, c.join(' AND '))}`, ...a)[0].n : rows.length, line = memory(t); if (!all) raise('TABLE_EMPTY', `Table ${t.name} has no entries for this key`);
+    return { E: { NUMBER_OF_ENTRIES: all }, T: { ENTRIES: rows.map(r => ({ WA: line(r).slice(0, 512) })) } };
   }
   // The conditions stand in SEL_TAB as in OPTIONS, the rows have up to 2048 characters. Made for the time of ten-letter table names.
   function viaRfc(p) {

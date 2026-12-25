@@ -28,7 +28,7 @@ export * from './org.js';
 
 const DONE = ['COMPLETED', 'CANCELLED'], ADMIN = 'WF-BATCH';
 export const tables = 'SWWWIHEAD SWWLOGHIST SWW_CONTOB SWW_CONT SWW_WI2OBJ SWP_HEADER SWPSTEPLOG SWWORGTASK SWWUSERWI SWWWIDEADL SWWWIRET SWEINSTCOU SWELOG HRUS_D2 SOOD SOFM SOC3 SOUD'.split(' ');
-export const indexes = [['SWWUSERWI', 'WI_ID'], ['SWWWIHEAD', 'TOP_WI_ID'], ['SWEINSTCOU', 'OBJKEY'], ['SWEINSTCOU', 'RECID'], ['SWW_CONTOB', 'OBJKEY'], ['SWPSTEPLOG', 'WI_ID'], ['HRP1001', 'OBJID'], ['PA0105', 'USRID']];
+export const indexes = [['SWWUSERWI', 'WI_ID'], ['SWWWIHEAD', 'TOP_WI_ID'], ['SWEINSTCOU', 'OBJKEY'], ['SWEINSTCOU', 'RECID'], ['SWW_CONTOB', 'OBJKEY'], ['SWPSTEPLOG', 'WI_ID'], ['HRP1001', 'OBJID'], ['PA0105', 'USRID'], ['SWW_WI2OBJ', 'CLIENT', 'WI_ID']];
 const DEFS = new Map(), METHODS = new Map(), REACT = new Map(); export const react = (task, fn) => REACT.set(task, fn); export const define = (wf, d) => DEFS.set(wf, d), method = (task, fn) => METHODS.set(task, fn), definition = wf => DEFS.get(wf);
 
 // ---------- what the engine remembers of one system ----------
@@ -89,7 +89,7 @@ export function decide(ctx, item, { how = 'done', user = ctx.user, text, event =
   close(ctx, w, 'COMPLETED', { user: event ? '' : user, time, result: how === 'done' ? '' : how === 'approve' ? '0001' : '0002' });
   const x = { flow: w.TOP_WI_ID, item, task: w.WI_RH_TASK, how, user, text, data }; if (headOf(db, w.TOP_WI_ID).WI_STAT === 'STARTED') DEFS.get(w.TOP_TASK)?.next?.(ctx, x); return { flow: x.flow, task: x.task, how };
 }
-const live = (db, flow) => db.select('SWWWIHEAD', { TOP_WI_ID: flow }, { order: 'WI_ID' }).filter(x => x.WI_ID !== flow && !DONE.includes(x.WI_STAT));
+const live = (db, flow) => db.select('SWWWIHEAD', { TOP_WI_ID: flow }, { order: '+WI_ID' }).filter(x => x.WI_ID !== flow && !DONE.includes(x.WI_STAT));
 export function finish(ctx, flow) { const f = headOf(ctx.db, flow); if (DONE.includes(f.WI_STAT)) return; for (const w of live(ctx.db, flow)) close(ctx, w, 'CANCELLED', { time: log(ctx, w.WI_ID, 'SWW_WI_STATUS_CHANGE_NEW', ADMIN) }); close(ctx, f, 'COMPLETED', { time: log(ctx, flow, 'SWW_WI_STATUS_CHANGE_NEW', ADMIN) }); }
 export function cancel(ctx, flow, why = '', user = ADMIN) { const f = headOf(ctx.db, flow); if (DONE.includes(f.WI_STAT)) return; for (const w of live(ctx.db, flow)) close(ctx, w, 'CANCELLED', { time: log(ctx, w.WI_ID, why === 'event' ? 'SWW_WI_COMP_EVENT_RECEIVE_IBF' : 'SWW_WI_STATUS_CHANGE_NEW', user) }); close(ctx, f, 'CANCELLED', { time: log(ctx, flow, 'SWW_WI_STATUS_CHANGE_NEW', ADMIN) }); }
 export function fail(ctx, item, { code = 5, message, name = '', variable = '', area = 'SO', number = '013' }) {

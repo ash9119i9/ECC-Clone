@@ -37,7 +37,7 @@ function create(ctx, s, own) {
 }
 const place = s => ({ LBBSA: KIND[s.INSMK] || '01', B_WERK: s.WERKS, B_LAGER: s.LGORT, B_CHARGE: s.CHARG || '', SOBKZ: s.SOBKZ || '', KDAUF: s.SOBKZ === 'E' ? s.MAT_KDAUF : '', KDPOS: s.SOBKZ === 'E' ? s.MAT_KDPOS : '000000', PS_PSP_PNR: s.SOBKZ === 'Q' ? s.MAT_PSPNR : '00000000', LIFNR: 'KO'.includes(s.SOBKZ || '-') ? s.LIFNR : '' });
 const PICK = 'SELECT q."EQUNR" equnr, q."SERNR" sernr FROM "EQUI" q', FREE = 'NOT EXISTS (SELECT 1 FROM "EQBS" b WHERE b."MANDT"=q."MANDT" AND b."EQUNR"=q."EQUNR")';
-const listed = (db, table, where, ...a) => db.query(`SELECT o."EQUNR" equnr, o."SERNR" sernr FROM "${table}" h JOIN "OBJK" o ON o."MANDT"=h."MANDT" AND o."OBKNR"=h."OBKNR" WHERE h."MANDT"='800' AND ${where} ORDER BY o."OBKNR" DESC, o."OBZAE"`, ...a);
+const listed = (db, table, where, ...a) => db.query(`SELECT o."EQUNR" equnr, o."SERNR" sernr FROM "${table}" h CROSS JOIN "OBJK" o ON o."MANDT"=h."MANDT" AND o."OBKNR"=h."OBKNR" WHERE h."MANDT"='800' AND ${where} ORDER BY o."OBKNR" DESC, o."OBZAE"`, ...a);
 const inStock = (db, equnr) => db.count('EQBS', { EQUNR: equnr }) > 0;
 
 // One document header with its list of serial numbers
@@ -68,7 +68,7 @@ function candidates(ctx, s) {
   const { db } = ctx; if (+s.SMBLN) return listed(db, 'SER03', 'h."MBLNR"=? AND h."MJAHR"=? AND h."ZEILE"=?', s.SMBLN, s.SJAHR, s.SMBLP);
   if (s.VBELN_IM) return ['651', '653'].includes(s.BWART) ? returned(db, s) : [];
   if (s.EBELN) { // from another plant, or from the factory to the company that exports
-    const sent = db.query(`SELECT o."EQUNR" equnr, o."SERNR" sernr FROM "MSEG" m JOIN "SER03" h ON h."MANDT"=m."MANDT" AND h."MBLNR"=m."MBLNR" AND h."MJAHR"=m."MJAHR" AND h."ZEILE"=m."ZEILE" JOIN "OBJK" o ON o."MANDT"=h."MANDT" AND o."OBKNR"=h."OBKNR" WHERE m."MANDT"='800' AND m."EBELN"=? AND m."EBELP"=? AND m."SHKZG"='H' ORDER BY 1`, s.EBELN, s.EBELP); if (sent.length) return sent;
+    const sent = db.query(`SELECT o."EQUNR" equnr, o."SERNR" sernr FROM "EKBE" e CROSS JOIN "MSEG" m ON m."MANDT"=e."MANDT" AND m."MBLNR"=e."BELNR" AND m."MJAHR"=e."GJAHR" AND m."ZEILE"=e."BUZEI" AND m."SHKZG"='H' CROSS JOIN "SER03" h ON h."MANDT"=m."MANDT" AND h."MBLNR"=m."MBLNR" AND h."MJAHR"=m."MJAHR" AND h."ZEILE"=m."ZEILE" CROSS JOIN "OBJK" o ON o."MANDT"=h."MANDT" AND o."OBKNR"=h."OBKNR" WHERE e."MANDT"='800' AND e."EBELN"=? AND e."EBELP"=? AND e."VGABE" IN ('1','6') ORDER BY 1`, s.EBELN, s.EBELP); if (sent.length) return sent;
     const buyer = db.one('T001W', { WERKS: s.WERKS })?.KUNNR; return buyer ? db.query(`${PICK} WHERE q."MANDT"='800' AND q."MATNR"=? AND q."KUNDE"=? AND ${FREE} ORDER BY q."AULDT", 1`, s.MATNR, buyer) : [];
   }
   if (s.AUFNR && s.KZBEW !== 'F') return db.query(`SELECT o."EQUNR" equnr, o."SERNR" sernr FROM "MSEG" m JOIN "SER03" h ON h."MANDT"=m."MANDT" AND h."MBLNR"=m."MBLNR" AND h."MJAHR"=m."MJAHR" AND h."ZEILE"=m."ZEILE" JOIN "OBJK" o ON o."MANDT"=h."MANDT" AND o."OBKNR"=h."OBKNR" WHERE m."MANDT"='800' AND m."AUFNR"=? AND m."MATNR"=? AND m."SHKZG"='H' ORDER BY 1`, s.AUFNR, s.MATNR);
@@ -81,7 +81,7 @@ function into(ctx, s, held) {
 }
 function outOf(ctx, s) {
   const { db } = ctx, p = place(s), keys = Object.keys(p), back = +s.SMBLN ? listed(db, 'SER03', 'h."MBLNR"=? AND h."MJAHR"=? AND h."ZEILE"=?', s.SMBLN, s.SJAHR, s.SMBLP).map(x => x.equnr) : [];
-  let here = db.query(`${PICK} JOIN "EQBS" b ON b."MANDT"=q."MANDT" AND b."EQUNR"=q."EQUNR" WHERE q."MANDT"='800' AND q."MATNR"=? AND ${keys.map(k => `b."${k}"=?`).join(' AND ')} ORDER BY q."KUNDE", 1`, s.MATNR, ...keys.map(k => p[k] || (k === 'KDPOS' ? '000000' : k === 'PS_PSP_PNR' ? '00000000' : '')));
+  let here = db.query(`${PICK} CROSS JOIN "EQBS" b ON b."MANDT"=q."MANDT" AND b."EQUNR"=q."EQUNR" WHERE q."MANDT"='800' AND q."MATNR"=? AND ${keys.map(k => `b."${k}"=?`).join(' AND ')} ORDER BY +q."KUNDE", 1`, s.MATNR, ...keys.map(k => p[k] || (k === 'KDPOS' ? '000000' : k === 'PS_PSP_PNR' ? '00000000' : '')));
   if (back.length) here = [...here.filter(x => back.includes(x.equnr)), ...here.filter(x => !back.includes(x.equnr))]; const out = here.slice(0, s.MENGE); while (out.length < s.MENGE) out.push(create(ctx, s, profile(db, s.MATNR, s.WERKS) === PROFILE)); // stock that never got a number gets one now
   for (const x of out) { db.delete('EQBS', { EQUNR: x.equnr }); if (isStatus(db, objectOf(x.equnr), IN_STORE)) text(ctx, x.equnr, [], [IN_STORE]); } return out;
 }

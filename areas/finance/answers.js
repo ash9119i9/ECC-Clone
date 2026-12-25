@@ -1,4 +1,5 @@
 // What can be checked in this area's books, the rules that must hold, and the answers to the hidden problems. All answers are worked out from the finished data by the definitions in KINDS.md.
+import * as reverse from './reverse.js';
 import * as india from './india.js';
 import * as ledger from './ledger.js';
 import { addDays, pad, r2, sum, weekday } from '../../core/util.js';
@@ -47,7 +48,7 @@ export function verify(sys, c, assert) {
   none('a noted item is on no totals and is settled by a payment', `SELECT b.BELNR FROM BSAK b JOIN BKPF k ON k.BUKRS=b.BUKRS AND k.BELNR=b.AUGBL AND k.GJAHR=b.AUGGJ WHERE b.BSTAT='S' AND k.BLART<>'KZ'`);
   // GST: every taxed line of an Indian document since July 2017 names partner and, for a domestic one, the place of supply. The kind of tax on sales follows the state the goods go to. Every line has a code unless its material has none.
   none('taxed lines name the GST partner', `SELECT b.BUKRS,b.BELNR,b.GJAHR FROM BKPF k CROSS JOIN BSEG b ON k.MANDT=b.MANDT AND k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.BUKRS IN ('1000','2000') AND b.MWSKZ<>'' AND b.GST_PART='' AND k.BSTAT='' AND k.BUDAT>=? AND EXISTS (SELECT 1 FROM BSEG p WHERE p.MANDT=b.MANDT AND p.BUKRS=b.BUKRS AND p.BELNR=b.BELNR AND p.GJAHR=b.GJAHR AND p.KOART IN ('D','K'))`, c.start);
-  none('the billed tax fits the state of the customer', `SELECT b.BUKRS,b.BELNR,b.KTOSL,b.PLC_SUP FROM BKPF k CROSS JOIN BSEG b ON k.MANDT=b.MANDT AND k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.AWTYP='VBRK' AND b.BUKRS IN ('1000','2000') AND b.BUZID='T' AND b.PLC_SUP<>'' AND (b.KTOSL IN ('JOC','JOS'))<>(b.PLC_SUP=(SELECT w.REGIO FROM T001W w WHERE w.MANDT=b.MANDT AND w.VKORG=b.BUKRS ORDER BY w.WERKS LIMIT 1)) AND NOT EXISTS (SELECT 1 FROM VBRP p JOIN VBAK o ON o.MANDT=p.MANDT AND o.VBELN=p.AUBEL WHERE p.MANDT=k.MANDT AND p.VBELN=substr(k.AWKEY,1,10) AND o.VGBEL<>'')`); // an order copied from another keeps the tax of the first
+  none('the billed tax fits the state of the customer', `SELECT b.BUKRS,b.BELNR,b.KTOSL,b.PLC_SUP FROM BKPF k CROSS JOIN BSEG b ON k.MANDT=b.MANDT AND k.BUKRS=b.BUKRS AND k.BELNR=b.BELNR AND k.GJAHR=b.GJAHR WHERE k.AWTYP='VBRK' AND b.BUKRS IN ('1000','2000') AND b.BUZID='T' AND b.PLC_SUP<>'' AND (b.KTOSL IN ('JOC','JOS'))<>(b.PLC_SUP=${sys.group ? `COALESCE((SELECT w.REGIO FROM VBRP i JOIN T001W w ON w.MANDT=i.MANDT AND w.WERKS=i.WERKS WHERE i.MANDT=k.MANDT AND i.VBELN=substr(k.AWKEY,1,10) AND i.WERKS IN (${sys.group.plants.map(x => `'${x.werks}'`).join(',')}) LIMIT 1),` : '('}(SELECT w.REGIO FROM T001W w WHERE w.MANDT=b.MANDT AND w.VKORG=b.BUKRS ORDER BY w.WERKS LIMIT 1))) AND NOT EXISTS (SELECT 1 FROM VBRP p JOIN VBAK o ON o.MANDT=p.MANDT AND o.VBELN=p.AUBEL WHERE p.MANDT=k.MANDT AND p.VBELN=substr(k.AWKEY,1,10) AND o.VGBEL<>'')`); // an order copied from another keeps the tax of the first
   if (db.count('FAGL_ACTIVEC', { ACTIVE: 'X' })) {
     none('profit centre and segment on every line of the new ledger', `SELECT RBUKRS,BELNR,GJAHR,RACCT FROM FAGLFLEXA WHERE PRCTR='' OR SEGMENT=''`);
     none('the segment is that of the profit centre', `SELECT f.BELNR,f.PRCTR,f.SEGMENT FROM FAGLFLEXA f CROSS JOIN CEPC p ON p.MANDT=f.RCLNT AND p.PRCTR=f.PRCTR AND p.KOKRS=f.KOKRS WHERE p.SEGMENT<>f.SEGMENT`);
@@ -57,7 +58,7 @@ export function verify(sys, c, assert) {
   const T = sys.truth.filter(t => FINANCE_KINDS.has(t.kind.replace('_DECOY', ''))); assert.equal(new Set(T.map(t => t.kind + t.key)).size, T.length, 'no answer twice'); for (const t of T) if (!t.kind.endsWith('_DECOY')) assert.ok(!T.some(x => x.kind === t.kind + '_DECOY' && x.key === t.key), `${t.key} is answer and decoy`);
 }
 
-const FINANCE_KINDS = new Set(['INTERCO_DIFFERENCE', 'DOWNPAYMENT_OPEN', 'BANK_ITEM_OLD', 'PARKED_OLD', 'RECURRING_AFTER_END', 'CUST_INVOICE_DUPLICATE', 'SUNDAY_POSTING', 'POSTING_BACKDATED', 'BANK_DETAIL_SWAP', 'FX_VALUATION_MISSING', 'CHEQUE_NOT_CASHED', 'GSTIN_OTHER_STATE', 'GST_WRONG_TAX', 'HSN_MISSING', 'DUMMY_PROFIT_CENTRE', 'SPLIT_TYPE_UNCLASSIFIED']);
+const FINANCE_KINDS = new Set(['INTERCO_DIFFERENCE', 'DOWNPAYMENT_OPEN', 'BANK_ITEM_OLD', 'PARKED_OLD', 'RECURRING_AFTER_END', 'CUST_INVOICE_DUPLICATE', 'SUNDAY_POSTING', 'POSTING_BACKDATED', 'BANK_DETAIL_SWAP', 'FX_VALUATION_MISSING', 'CHEQUE_NOT_CASHED', 'GSTIN_OTHER_STATE', 'GST_WRONG_TAX', 'HSN_MISSING', 'DUMMY_PROFIT_CENTRE', 'SPLIT_TYPE_UNCLASSIFIED', ...reverse.KINDS]);
 export function derive(sys, c) {
   const { db } = sys, end = sys.now || c.end, r = sys.rng.fork('finance/answers'), q = (s, ...a) => db.query(s, ...a), T = sys.truth, add = (kind, key, more = {}) => T.push({ kind, sub: 'transactions', key, ...more }), ago = n => addDays(end, -n), decoys = (kind, list, n, note) => { for (const x of r.shuffle([...new Set(list)]).slice(0, n)) add(kind + '_DECOY', x, { note }); };
   // Between the companies: one reference, two books
@@ -90,7 +91,7 @@ export function derive(sys, c) {
     if (q(`SELECT 1 x FROM BKPF WHERE BUKRS=? AND BUDAT=? AND TCODE='FBB1' LIMIT 1`, b, d).length) continue; const rates = {}, n = ['BSIK', 'BSAK', 'BSID', 'BSAD'].flatMap(t => q(`SELECT WAERS w,WRBTR v,DMBTR d FROM "${t}" WHERE BUKRS=? AND WAERS<>? AND BSTAT<>'S' AND BUDAT<=? AND (AUGDT IN ('','00000000') OR AUGDT>?)`, b, w, d, d)).filter(x => Math.abs(r2(x.v * (rates[x.w] ??= exchangeRate({ db }, x.w, w, d, true))) - x.d) > 0.005).length;
     if (n) add('FX_VALUATION_MISSING', `${b}/${d.slice(0, 6)}`, { expected: { items: n } }); else if (++idle <= 2) add('FX_VALUATION_MISSING_DECOY', `${b}/${d.slice(0, 6)}`, { note: 'Nothing to value on that day' });
   }
-  india.derive(sys, c, { add, decoys }); ledger.derive(sys, { add, decoys });
+  india.derive(sys, c, { add, decoys }); ledger.derive(sys, { add, decoys }); reverse.derive(sys, c, { add, decoys: (kind, list, n, note) => decoys(kind, list, n, note) });
   // Master data and roles of this area
   for (const v of sys.master.finance.vendors) if (!['BSIK', 'BSAK', 'EKKO'].some(t => db.count(t, { LIFNR: v.id }))) T.push({ kind: 'VENDOR_UNUSED', sub: 'master', key: v.id });
   const ran = new Set([...sys.usage.keys()].map(k => k.split('|')).filter(k => k[0] === 'T').map(k => k[2] + '|' + k[1])), members = Map.groupBy(db.select('AGR_USERS', {}, { fields: ['AGR_NAME', 'UNAME'] }), x => x.AGR_NAME), used = (role, t) => (members.get(role) || []).some(m => ran.has(m.UNAME + '|' + t)), known = new Set();

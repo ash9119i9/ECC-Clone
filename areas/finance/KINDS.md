@@ -20,6 +20,9 @@ Same form as `truth/KINDS.md`. "On the last day" is the day of the system copy. 
 | HSN_MISSING | transactions | A material was billed (VBRP), but has no HSN code in the plant it was billed from (MARC-STEUC) | MATNR |
 | DUMMY_PROFIT_CENTRE | transactions | New general ledger only: document lines with this material stand on the dummy profit centre (TKA01-DPRCT), because the material has none in its plant (MARC-PRCTR) | MATNR |
 | SPLIT_TYPE_UNCLASSIFIED | transactions | New general ledger only: a document type is assigned to business transaction 0000 (T8G12), so nothing is split. More than two documents of this type with a customer or vendor line lie on the central profit centre as a whole | BLART |
+| RCM_FOREIGN_MISSED | transactions | Vendor bill (KR or RE) of an Indian company, not reversed, from a vendor abroad (LFA1-LAND1), for a service (BSEG-HSN_SAC starts with 99) that is taxed in India, posted without any tax line (BSET). Not taxed in India are places abroad: transport and handling there (9965, 9967), land and buildings (9972), fairs (998596) | `BUKRS/BELNR/GJAHR` |
+| RCM_DOMESTIC_MISSED | transactions | Vendor bill of an Indian company, not reversed, from a vendor in India for goods transport (HSN_SAC 9965) or a lawyer (99821), posted without any tax line, although other bills of the same vendor were posted with tax owed by us (BSET-KTOSL JRC, JRS or JRI) | `BUKRS/BELNR/GJAHR` |
+| RCM_CREDIT_EARLY | transactions | A document that moves input tax of the reverse charge (accounts 154013 to 154015) to the normal input tax, although the tax owed in the same bill (175013 to 175015) was still open on that day: BSEG-AUGDT of the input tax lies before BSEG-AUGDT of the tax owed, or that is not cleared at all | `BUKRS/BELNR/GJAHR` of the clearing document |
 
 This area also adds to SOD_CONFLICT, VENDOR_UNUSED and ROLE_UNUSED_TCODE, as defined in `truth/KINDS.md`.
 

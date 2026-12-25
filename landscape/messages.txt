@@ -262,6 +262,7 @@ GA 717 No receiver tracing factors defined
 GA 838 No value fields assigned to cost element &2
 HRTIM00REC 014 Not enough quota &1 for attendance/absence &2 on &3 for personnel no. &4
 HRTIM00REC 075 Absence type &1 for grouping &2 not found on &3
+HUDIALOG 138 Handling unit &1 has status &2
 IE 063 Equipment & does not exist
 IL 100 Functional location & does not exist
 IL 101 Functional location & already exists
